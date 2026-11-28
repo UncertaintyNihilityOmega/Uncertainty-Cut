@@ -1,0 +1,73 @@
+extends RefCounted
+## A kunai thrown with the vine infusion roots and poisons the scout it hits.
+## A kunai that lands on the floor grows a snare that roots a scout walking into it.
+
+
+func _park(lvl: Level) -> void:
+	for r in lvl.robots():
+		r.set_physics_process(false)
+		r.global_position += Vector3(0, 80, 0)
+
+
+func run(c) -> Array:
+	var errs: Array = []
+	Save.data.loadout = ["kunai", "", ""]
+	Save.data.infusion = "vine"
+	var lvl: Level = c.make_level(5, {"biome": "verdant", "encounter": "wave", "enemy": "scout"})
+	await c.arrive(lvl)
+	_park(lvl)
+	var st: Station = lvl.current_station()
+	# 1: a direct hit
+	var a: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -2.0)))
+	a.active = false
+	a.hp = 30.0
+	await c.frames(5)
+	var hp0: float = a.hp
+	lvl.thrower.throw_toward(Projectile.chest(a))
+	for i in 60:
+		await c.frames(1)
+		if a.hp < hp0 - 0.01:
+			break
+	var rooted: bool = a.has_status("root")
+	var poisoned: bool = a.has_status("burn")
+	var dps: float = float(a.statuses["burn"].get("dps", 0.0)) if poisoned else 0.0
+	await c.frames(70)
+	var hp_poisoned: float = a.hp
+	var loss_first: float = hp0 - hp_poisoned
+	a.global_position += Vector3(0, 80, 0)   # out of the way for the snare test
+	# 2: a snare from a floor hit; a fresh scout is walked into it
+	var before: int = lvl.get_tree().get_nodes_in_group("vine_snares").size()
+	var spot: Vector3 = st.to_world(Vector3(0, 0, -3.0))
+	lvl.thrower.throw_toward(spot)
+	await c.frames(40)
+	var snares: Array = lvl.get_tree().get_nodes_in_group("vine_snares")
+	var made: int = snares.size() - before
+	var b: Robot = null
+	var rooted_b: bool = false
+	if made > 0:
+		var s: Node3D = snares[snares.size() - 1]
+		b = st.spawn_robot("scout", s.global_position + Vector3(0.0, 0.05, -3.5))
+		b.hp = 30.0
+		b.active = false
+		await c.frames(5)
+		var t: Tween = lvl.create_tween()
+		t.tween_property(b, "global_position", s.global_position + Vector3(0.0, 0.05, 0.3), 0.5)
+		for i in 60:
+			await c.frames(1)
+			if b.has_status("root"):
+				rooted_b = true
+				break
+	var e = Registry.elements["vine"]
+	print("DATA vine: hit rooted=%s poisoned=%s (dps %.2f), poison+hit loss %.2f of %.2f dmg, snares made %d, snare rooted walker=%s, damage_mult %.2f" % [str(rooted), str(poisoned), dps, loss_first, Registry.weapons["kunai"].damage * e.damage_mult, made, str(rooted_b), e.damage_mult])
+	if not rooted:
+		errs.append("the hit scout is not rooted")
+	if not poisoned or absf(dps - 0.6) > 0.01:
+		errs.append("the hit scout is not poisoned at 0.6 dps (poisoned=%s, dps %.2f)" % [str(poisoned), dps])
+	if loss_first < Registry.weapons["kunai"].damage * e.damage_mult + 0.3:
+		errs.append("the poison took no extra hp off the scout (total loss %.2f)" % loss_first)
+	if made < 1:
+		errs.append("a floor hit grew no vine snare")
+	elif not rooted_b:
+		errs.append("a scout walking into the snare was not rooted")
+	await c.free_level(lvl)
+	return errs

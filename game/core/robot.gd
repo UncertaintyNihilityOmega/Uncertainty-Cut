@@ -300,12 +300,12 @@ func set_overlay(m: Material) -> void:
 func _status_overlay() -> Material:
 	if has_status("freeze"):
 		return Mk.glow(Color(0.55, 0.85, 1.0, 0.45), 1.2)
+	if has_status("root"):
+		return Mk.glow(Color(0.4, 0.9, 0.3, 0.3), 1.0)
 	if has_status("burn"):
 		return Mk.glow(Color(1.0, 0.45, 0.1, 0.25 + 0.15 * sin(age * 20.0)), 1.2)
 	if has_status("shock"):
 		return Mk.glow(Color(0.75, 0.6, 1.0, 0.4), 1.5)
-	if has_status("root"):
-		return Mk.glow(Color(0.4, 0.9, 0.3, 0.3), 1.0)
 	return null
 
 

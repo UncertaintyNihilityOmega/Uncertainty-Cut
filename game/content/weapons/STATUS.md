@@ -5,7 +5,7 @@
 | P1 | sunstar, leafrang, mallet | written | 2026-11-28 09:24 |
 | P2 | seedbomb, thornspear, storm | written | 2026-11-28 09:30 |
 | P3 | gearsaw, bamboo_darts, frost | written | 2026-11-28 09:36 |
-| P4 | riverstone, beehive, vine | open |  |
+| P4 | riverstone, beehive, vine | written | 2026-11-28 09:42 |
 | P5 | anchor, prism, magnet_bola | open |  |
 | P6 | echo, chakram, coconut | open |  |
 | P7 | wrench, gale, swallow | open |  |
@@ -21,3 +21,5 @@
 - 2026-11-28 09:30 done WRITE P2: seedbomb, thornspear, storm. Thornspear roots every robot hit (not only the last) so a single hit roots; see Writer's notes. Seedbomb bursts ~2 m before the aimed floor point because of hit_radius 0.2 and the descending arc.
 - 2026-11-28 09:34 claim P3
 - 2026-11-28 09:36 done WRITE P3: gearsaw dmg 1.6/cd 0.45 (deviates from package 1.3/0.5 for dps floor); bamboo_darts all-three dps 7.5; frost shatter thaws the robot, boss freeze 0.8 s; frost not tested with a second odd weapon
+- 2026-11-28 09:37 claim P4
+- 2026-11-28 09:42 done WRITE P4: riverstone, beehive, vine. Riverstone adds a minimum hop on floor skips (robot hitboxes start ~0.4 m up). Bee is inner class; bees inherit infusion, vine skips snares for bees. Vine burn overlay hides the green root overlay in Robot._status_overlay (engine order). DATA: riverstone dps 4.0; beehive 5 bees, dps 4.4; vine root 1.4 + burn 0.6x3, mult 0.9.
