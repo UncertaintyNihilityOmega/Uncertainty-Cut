@@ -6,13 +6,15 @@ launches background agents with the Agent tool and handles their reports.
 ## Limits (the one home of these numbers)
 - At most **2 Sonnet Writers** (WRITE / FIX / READER) and **1 Opus Specialist** (REVIEW) at a time.
 - Two Writers never work in the same area at the same time (shared plan/status files).
-- Usage gate (Pro plan, read `get_usage` before every launch):
-  - Writer launch only if 5-hour window ≤ 65% (≈ 15 points for the new one + 10 per running agent
-    must stay under 90).
-  - Review/FIX launch only if ≤ 70%.
-  - Nothing if weekly ≥ 85%.
-  - Otherwise: launch nothing, let running agents finish, write "waiting for the reset at <time>" in
-    ROADMAP Now, end the run cleanly.
+- Usage gate (USER RULE 2026-11-28: keep working as long as the 5-hour window never reaches 100%).
+  Read `get_usage` before every launch and before every heavy Organizer step. Projected =
+  meter + cost of the new agent + 6 for each agent still running. Costs measured here: Sonnet WRITE/FIX
+  ≈ 8, Opus REVIEW ≈ 12, Organizer engine step ≈ 2–4.
+  - Launch only if projected ≤ 92 (keeps an 8-point margin below 100 for the Organizer's own
+    checks, commits and the end-of-run save).
+  - At meter ≥ 90: launch nothing, finish what is running, save state (ROADMAP Now + commit), stop.
+  - Nothing at all if the weekly window is ≥ 95.
+  - When the gate blocks: write "waiting for the reset at <time>" in ROADMAP Now and end the run cleanly.
 - Reviews: the kit refuses `claim` when 8 packages wait for review; the Organizer starts a REVIEW after
   every 4 written packages of an area.
 

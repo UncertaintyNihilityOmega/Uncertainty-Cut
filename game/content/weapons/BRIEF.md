@@ -61,8 +61,7 @@ and with one odd weapon, e.g. a bomb or boomerang, if it exists).
 - (REVIEW P1-P4) Lobbed items that burst or land on the floor (bombs, hives, anything with gravity ≥ 9
   that ends on contact) use `hit_radius` 0 (a ray) or ≤ 0.05, and act at `res.position`, not
   `p.global_position` (the projectile is still at the start of the tick). A 0.2 m sphere touched the
-  floor ~1.5 m before the aimed point. To land exactly on the aimed point add
-  `p.vel.y += 0.5 * p.gravity / Engine.physics_ticks_per_second` in on_throw (see seedbomb).
+  floor ~1.5 m before the aimed point. The Thrower compensates the gravity step since 2026-11-28: do not add a lift in on_throw.
 - (REVIEW P1-P4) Infusion extras that deal damage per hit (chains, bursts, shatters) scale with
   `h.damage` or skip children (`p.data["child"]`), so bees, darts and splits do not multiply them.
   Every child projectile sets `p.data["child"] = true` in its on_throw.

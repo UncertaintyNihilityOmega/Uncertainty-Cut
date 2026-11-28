@@ -120,7 +120,9 @@ func throw_toward(target: Vector3) -> Array[Projectile]:
 	var to := target - start
 	var t := maxf(to.length() / spd, 0.02)
 	var v := to / t
-	v.y += 0.5 * w.gravity * t
+	# Projectile applies gravity before it moves (semi-implicit Euler), so add half a tick of lift
+	var tick := Engine.time_scale / float(Engine.physics_ticks_per_second)
+	v.y += 0.5 * w.gravity * (t + tick)
 	var out: Array[Projectile] = []
 	for k in w.count:
 		var off := (k - (w.count - 1) * 0.5) * deg_to_rad(w.spread_deg)

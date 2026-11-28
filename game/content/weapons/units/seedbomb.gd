@@ -54,8 +54,8 @@ func build_mesh() -> Node3D:
 
 ## The engine steps gravity before moving, so a lobbed throw lands g*dt*t/2 low
 ## (~0.4 m short on a flat arc). This small lift puts the pod on the aimed point.
-func on_throw(p: Projectile) -> void:
-	p.vel.y += 0.5 * p.gravity / float(Engine.physics_ticks_per_second)
+func on_throw(_p: Projectile) -> void:
+	pass  # the Thrower now compensates the gravity step (Organizer, REQUESTS 2026-11-28)
 
 
 func on_hit(p: Projectile, h: Dictionary) -> void:

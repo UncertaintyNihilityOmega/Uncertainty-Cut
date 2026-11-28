@@ -42,6 +42,6 @@
 - 1 Engine core + gold units: Godot project, autoloads, throwing, slow-mo toggle, robots with scrap deaths, seeded level generator, HUD, menus, satchel inventory, settings page, 54 generated sounds, headless checker, screenshot tour, area kits; gold kunai/solar/scout/verdant/wave; LEAD (plans, briefs, 24 package files) for weapons, enemies, worlds (2026-11-28).
 
 ## For the user
-- **Play the gold level (item 2).** Open `game/project.godot` in Godot 4.6.1 (Desktop/Godot), press F5. Try:
+- **Play the gold level (item 2).** Double-click `Uncertainty Cut.lnk` in the project folder. Try:
   throw with left mouse, hold for rapid throws, 1/2/3 or wheel to switch, Q or the top-right switch for
   slow-mo, Esc for pause and settings. Tell the Organizer what feels wrong (speed, size, camera, sounds).

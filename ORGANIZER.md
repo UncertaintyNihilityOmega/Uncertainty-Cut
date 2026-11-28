@@ -17,6 +17,10 @@ look, names and content. Never copy a specific existing game's name, characters 
 - Agents: **at most 2 Sonnet Writers + 1 Opus Specialist** at a time. **No scheduled sessions**: runs
   happen only inside a live session the user started.
 - The roadmap queue (ROADMAP.md) is the project's main tracking file.
+- Keep working through the queue as long as usage never hits 100% of the 5-hour window (gate in
+  AGENT-RUN.md). The user clears the chat between runs: save state in files before stopping.
+- Play with the shortcut `Uncertainty Cut.lnk` in the project root (game icon; recreate with
+  `powershell -ExecutionPolicy Bypass -File engine/make_launcher.ps1`).
 
 ## Roles here
 | Role | Model | Where | Does |
