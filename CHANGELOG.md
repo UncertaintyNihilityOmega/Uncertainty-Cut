@@ -11,6 +11,8 @@ GitHub.
 - **Moving bars fix:** faint blurred bars that slid up and down at the left edge of the screen (every mode)
   came from the Glow / bloom effect on Intel UHD graphics. Glow is now off by default, and switched off once
   for existing players (settings version 2). It can be turned back on in Settings > Video.
+- Measured with glow off: Open World at render distance 8 runs at 30 fps (289 chunks), at 12 at 31 fps
+  (625 chunks); the islands run at 31–33 fps on the same PC at 1600x900.
 - **Daily seed:** a DAILY button in the Open World picker starts today's world (the seed is the date, e.g.
   2026-11-28), the same world for everyone that day. The best run of the day (longest time, then most robots)
   is kept for 14 days and shown under the button and on the end screen ("NEW DAILY BEST!").

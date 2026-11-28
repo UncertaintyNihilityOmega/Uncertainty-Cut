@@ -34,10 +34,9 @@
 ### v0.5 — Open World biomes and menu (current)
 Done so far (2026-11-28): start-up crash fix (D3D12), dash/sprint on E, compass strip, new-robot cards,
 landmarks with seed pods, daily seed, glow off (moving bars on Intel); five blended biomes with their own props, robot mix and music; Islands biome picker;
-menu background follows the last mode; frame rate measured at render distance 5.
+menu background follows the last mode; frame rate measured: render distance 5 → 29–31 fps, 8 → 30 fps
+(289 chunks, full ring in 7.7 s), 12 → 31 fps (625 chunks, 15.6 s) on this PC at 1600x900.
 - [ ] USER: play Open World and Islands on foot and say what feels wrong (speed, jump, mouse, density, colours).
-- [ ] Frame time at render distance 8 and 12 on the user's PC; if low, a far-chunk LOD (8 m cells) and
-  fewer props beyond 100 m.
 - [ ] README and CHANGELOG for v0.1–v0.5 checked against the game by the user, then this snapshot closes.
 
 ## Open items
