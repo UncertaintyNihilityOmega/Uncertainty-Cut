@@ -10,12 +10,15 @@ func _ready() -> void:
 	var v := UiKit.vbox(12)
 	p.add_child(v)
 	v.add_child(UiKit.title("PAUSED", 52, UiKit.SUN))
-	v.add_child(UiKit.label("Level %d" % (Game.level.n if Game.level else 0), 18, UiKit.MOSS, HORIZONTAL_ALIGNMENT_CENTER))
+	var sub := "Level %d" % (Game.level.n if Game.level else 0)
+	if Game.level is OpenWorld:
+		sub = "Open World  ·  seed %s" % (Game.level as OpenWorld).seed_text
+	v.add_child(UiKit.label(sub, 18, UiKit.MOSS, HORIZONTAL_ALIGNMENT_CENTER))
 	var resume := UiKit.button("RESUME", func(): Game.pause(false))
 	v.add_child(resume)
 	v.add_child(UiKit.button("INVENTORY", func(): _root().show_inventory()))
 	v.add_child(UiKit.button("SETTINGS", func(): _root().show_settings()))
-	v.add_child(UiKit.button("RESTART LEVEL", func(): Game.restart()))
+	v.add_child(UiKit.button("RESTART" if Game.level is OpenWorld else "RESTART LEVEL", func(): Game.restart()))
 	v.add_child(UiKit.button("MAIN MENU", func(): Game.show_menu()))
 	resume.grab_focus.call_deferred()
 

@@ -168,7 +168,7 @@ func refresh() -> void:
 	var lvl: Level = Game.level
 	if lvl == null or not is_instance_valid(lvl) or lvl.preview:
 		return
-	_level_lbl.text = "LEVEL %d" % lvl.n
+	_level_lbl.text = "OPEN WORLD" if lvl is OpenWorld else "LEVEL %d" % lvl.n
 	_slow_switch.set_pressed_no_signal(TimeCtl.enabled)
 	_update_slow_hint()
 	var cur := 0
@@ -206,10 +206,14 @@ func _process(_dt: float) -> void:
 	var lvl: Level = Game.level
 	if lvl and is_instance_valid(lvl) and not lvl.preview:
 		_hearts.text = "♥".repeat(lvl.hearts) + "♡".repeat(maxi(0, lvl.max_hearts - lvl.hearts))
-		var p := ""
-		for i in lvl.gen.stations.size():
-			p += ("●" if i < lvl.current else ("◉" if i == lvl.current else "○")) + " "
-		_pips.text = p
+		if lvl is OpenWorld:
+			var ow := lvl as OpenWorld
+			_pips.text = "%s  ·  seed %s  ·  %d scrapped  ·  %d:%02d" % [ow.biome_name(), ow.seed_text, int(lvl.stats.kills), int(lvl.stats.time) / 60, int(lvl.stats.time) % 60]
+		else:
+			var p := ""
+			for i in lvl.gen.stations.size():
+				p += ("●" if i < lvl.current else ("◉" if i == lvl.current else "○")) + " "
+			_pips.text = p
 	_vig_mat.set_shader_parameter("amount", TimeCtl.slowness)
 	_fps.visible = Settings.v("show_fps")
 	if _fps.visible:

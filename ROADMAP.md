@@ -1,7 +1,7 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 2 started 2026-11-28 ~13:45 UTC (5h window 2%, week 56%). v0.1, v0.2 and v0.3 finished and committed; working on v0.4.
+- Run 2 started 2026-11-28 ~13:45 UTC (5h window 2%, week 56%). v0.1–v0.4 finished and committed; v0.5 mostly done (see its list).
 - The user's plan of 2026-11-28 is split into snapshots v0.1–v0.5 below. The content track (old queue items
   2–8) can resume: walking is in, and the checker keeps the autopilot for unit tests.
 - GitHub remote `origin` added (https://github.com/UncertaintyNihilityOmega/Uncertainty-Cut, branch main holds
@@ -28,24 +28,17 @@
 
 ### v0.3 — Clean cuts (done 2026-11-28; notes in CHANGELOG.md)
 
-### v0.4 — Open World (core) (current)
-- [ ] Play button opens a **mode picker**: Islands (the current levels) or Open World.
-- [ ] Open World: a seeded endless world (seed box; empty = random seed, shown so it can be shared; the same
-  seed always gives the same world). Terrain is built in chunks around the player, on a worker thread when
-  possible; chunks beyond the render distance are dropped.
-- [ ] Settings > Video: **Render distance** (in chunks), applied live.
-- [ ] Robots spawn in a ring around the player (not on screen, not too near), up to a cap that grows with
-  time played; far robots are removed.
-- [ ] Hearts, death and respawn, a score (kills, distance, time) and a result screen for Open World.
+### v0.4 — Open World (core) (done 2026-11-28; notes in CHANGELOG.md)
 
-### v0.5 — Open World biomes and menu
-- [ ] Several biomes in one Open World (verdant terraces, canopy, scrap fields, greenhouse glades, …),
-  chosen by smooth noise (temperature / moisture), blended at their borders, each with its own props and
-  robot mix.
-- [ ] Islands mode: pick the biome before starting (or "Any" for the old rotation).
-- [ ] The main menu background follows the chosen mode (islands orbit, or a slow fly-over of the open world).
-- [ ] Performance pass: frame time at render distance 4/8/12 on the user's PC, chunk build time, node counts;
-  README and CHANGELOG brought up to date for v0.1–v0.5.
+### v0.5 — Open World biomes and menu (current)
+Done so far (2026-11-28): five blended biomes with their own props, robot mix and music; Islands biome picker;
+menu background follows the last mode; frame rate measured at render distance 5.
+- [ ] USER: play Open World and Islands on foot and say what feels wrong (speed, jump, mouse, density, colours).
+- [ ] Frame time at render distance 8 and 12 on the user's PC; if low, a far-chunk LOD (8 m cells) and
+  fewer props beyond 100 m.
+- [ ] Landmarks per biome (greenhouse ruins, scrap towers, frozen turbines) a few hundred metres apart, so
+  the world has places to walk to.
+- [ ] README and CHANGELOG for v0.1–v0.5 checked against the game by the user, then this snapshot closes.
 
 ## Open items
 - Checker: on the lift encounter Godot prints NaN-axis / non-finite transform errors while it shuts down,
@@ -72,7 +65,11 @@
    GitHub release with the exe.
 
 ## Done (current snapshot only)
-- (v0.4 in progress: game/world/world_gen.gd and open_world.gd written, not wired to the menu yet)
+- Five Open World biomes blended by temperature/moisture noise, props, robot bias and music per biome.
+- Islands: biome picker in the Play menu (Save.island_biome → LevelGen.forced_biome).
+- Main menu background: islands orbit, or an Open World fly-over when the last mode was Open World.
+- Measured on this PC at 1600x900: islands 31 fps, Open World render distance 5 (121 chunks) 29–31 fps, the
+  full ring loads in 1.6–2.3 s after the first 3x3 chunks.
 
 ## For the user
 - **Play the gold level (item 2).** Double-click `Uncertainty Cut.lnk` in the project folder. Tell the

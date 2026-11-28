@@ -15,6 +15,9 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(UiKit.dim(0.35))
 	var won: bool = stats.get("won", false)
+	if stats.get("mode", "") == "open":
+		_open_world()
+		return
 	var col := UiKit.vbox(14)
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(UiKit.center(col))
@@ -61,6 +64,36 @@ func _ready() -> void:
 	btns.add_child(UiKit.button("INVENTORY", func(): (get_parent().get_parent() as UiRoot).show_inventory(), 200))
 	btns.add_child(UiKit.button("MENU", func(): Game.show_menu(), 160))
 	main_btn.grab_focus.call_deferred()
+
+
+## End of an Open World run.
+func _open_world() -> void:
+	var col := UiKit.vbox(14)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(UiKit.center(col))
+	col.add_child(UiKit.title("Wilted...", 96, Color("ff9a8a")))
+	var p := UiKit.panel(Vector2(560, 0))
+	var pc := CenterContainer.new()
+	pc.add_child(p)
+	col.add_child(pc)
+	var v := UiKit.vbox(6)
+	p.add_child(v)
+	var t := float(stats.get("time", 0.0))
+	v.add_child(UiKit.label("Survived: %d:%02d    in %s" % [int(t) / 60, int(t) % 60, stats.get("biome", "")], 20))
+	v.add_child(UiKit.label("Robots scrapped: %d    Walked: %d m" % [stats.get("kills", 0), int(stats.get("distance", 0.0))], 20))
+	v.add_child(UiKit.label("Throws: %d    Accuracy: %d%%" % [stats.get("throws", 0), int(100.0 * float(stats.get("accuracy", 0.0)))], 20))
+	v.add_child(UiKit.label("Seed: %s" % stats.get("seed", ""), 20, UiKit.TEAL))
+	var best: Dictionary = Save.data.get("open_best", {})
+	v.add_child(UiKit.label("Best: %d:%02d, %d robots, %d m" % [int(best.get("time", 0.0)) / 60, int(best.get("time", 0.0)) % 60, int(best.get("kills", 0)), int(best.get("distance", 0.0))], 16, Color(UiKit.MOSS, 0.7)))
+	v.add_child(UiKit.label("+%d ✿ seeds" % int(stats.get("kills", 0)), 20, UiKit.LEAF))
+	var btns := UiKit.hbox(12)
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(btns)
+	var again := UiKit.button("SAME SEED", func(): Game.start_open_world(String(stats.get("seed", ""))), 220)
+	btns.add_child(again)
+	btns.add_child(UiKit.button("NEW SEED", func(): Game.start_open_world(""), 200))
+	btns.add_child(UiKit.button("MENU", func(): Game.show_menu(), 160))
+	again.grab_focus.call_deferred()
 
 
 func refresh() -> void:

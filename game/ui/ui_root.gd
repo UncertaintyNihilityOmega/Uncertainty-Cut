@@ -86,6 +86,10 @@ func show_inventory() -> void:
 	push(InventoryMenu.new())
 
 
+func show_play() -> void:
+	push(PlayMenu.new())
+
+
 func show_library() -> void:
 	for s in _stack:
 		if s is LibraryMenu:

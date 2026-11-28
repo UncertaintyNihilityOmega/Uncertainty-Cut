@@ -29,8 +29,7 @@ func _ready() -> void:
 	col.add_child(sub)
 	col.add_child(UiKit.spacer(18))
 
-	var lvl := int(Save.data.level)
-	var play := UiKit.button("PLAY  ·  LEVEL %d" % lvl, func(): Game.start_level(int(Save.data.level)), 340)
+	var play := UiKit.button("PLAY", func(): get_parent().get_parent().show_play(), 340)
 	play.add_theme_font_size_override("font_size", 26)
 	play.custom_minimum_size.y = 64
 	col.add_child(play)

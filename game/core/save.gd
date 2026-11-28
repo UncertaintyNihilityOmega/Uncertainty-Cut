@@ -19,6 +19,10 @@ func defaults() -> Dictionary:
 		"slot": 0,
 		"seen": [],              # item ids already announced as unlocked
 		"stats": {"kills": 0, "throws": 0, "hits": 0, "levels": 0},
+		"mode": "islands",       # last mode played: islands | open (also picks the menu background)
+		"island_biome": "",      # "" = the usual rotation
+		"seed_text": "",         # last Open World seed box text
+		"open_best": {"time": 0.0, "kills": 0, "distance": 0.0},
 	}
 
 
@@ -98,6 +102,17 @@ func record(stats: Dictionary) -> Array[String]:
 			data.seen.append(id)
 	save()
 	return newly
+
+
+## Records an Open World run (best time, kills, distance; seeds for kills).
+func record_open(stats: Dictionary) -> void:
+	var b: Dictionary = data.get("open_best", {"time": 0.0, "kills": 0, "distance": 0.0}).duplicate()
+	b.time = maxf(float(b.get("time", 0.0)), float(stats.get("time", 0.0)))
+	b.kills = maxi(int(b.get("kills", 0)), int(stats.get("kills", 0)))
+	b.distance = maxf(float(b.get("distance", 0.0)), float(stats.get("distance", 0.0)))
+	data.open_best = b
+	data.seeds = int(data.seeds) + int(stats.get("kills", 0))
+	save()
 
 
 func total_stars() -> int:

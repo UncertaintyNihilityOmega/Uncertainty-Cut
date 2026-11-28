@@ -1,0 +1,453 @@
+class_name WorldGen
+extends RefCounted
+## Open World terrain from a seed. Pure functions of (seed, x, z): the same seed
+## always gives the same hills, biomes and props. build_chunk() only reads noise,
+## so it runs on worker threads; make_chunk_node() turns its data into nodes on
+## the main thread.
+##
+## Height = blend of each biome's own hills (base + amp * hills + rough * detail),
+## weighted by how close the spot's temperature / moisture is to the biome's.
+## A slow "continent" noise sinks some areas below the sea.
+
+const CHUNK := 32.0
+const CELLS := 16              # quads per chunk side
+const CELL := CHUNK / CELLS    # 2 m
+const SEA := 0.0
+## Metres past which each prop part is hidden.
+const FADE := {"flower": 45.0, "stem": 70.0, "cap": 70.0, "rock": 110.0, "post": 70.0, "panel": 110.0,
+	"cactus": 120.0, "trunk": 150.0, "crown": 170.0, "cone": 170.0, "pole": 400.0, "blade": 400.0}
+
+## Biomes of the open world. t, m = temperature / moisture centre (noise units).
+const BIOMES := [
+	{"id": "verdant", "name": "Verdant Meadows", "music": "music_verdant", "t": 0.0, "m": 0.0,
+		"base": 7.0, "amp": 9.0, "rough": 1.5,
+		"top": Color("74b65a"), "top2": Color("9fcf6a"), "cliff": Color("8a6a4a"), "sand": Color("d9c98f"),
+		"sky_top": Color("4f9fd6"), "sky_horizon": Color("cfe9e4"), "sky_ground": Color("2c4a3a"), "fog": Color("bfe0da"), "sun": Color("fff1d0"),
+		"props": {"tree": 1.0, "rock": 0.35, "panel": 0.12, "turbine": 0.04, "flower": 1.4},
+		"bias": {}},
+	{"id": "canopy", "name": "Mistwood", "music": "music_canopy", "t": -0.05, "m": 0.42,
+		"base": 10.0, "amp": 12.0, "rough": 2.0,
+		"top": Color("4e8a4a"), "top2": Color("6aa35a"), "cliff": Color("6b5440"), "sand": Color("b9b08a"),
+		"sky_top": Color("6f9fb0"), "sky_horizon": Color("d6e6dc"), "sky_ground": Color("27412f"), "fog": Color("c9ddd2"), "sun": Color("ffe6c2"),
+		"props": {"tall": 1.4, "tree": 0.6, "rock": 0.25, "mushroom": 0.8},
+		"bias": {"spitter": 1.6, "drone": 1.3}},
+	{"id": "dunes", "name": "Sunglass Dunes", "music": "music_dunes", "t": 0.42, "m": -0.36,
+		"base": 4.0, "amp": 6.0, "rough": 0.6,
+		"top": Color("e3c98a"), "top2": Color("efd9a2"), "cliff": Color("c79a63"), "sand": Color("f0dca6"),
+		"sky_top": Color("5aa7e0"), "sky_horizon": Color("f3e6c4"), "sky_ground": Color("8a6f4a"), "fog": Color("f1e2bd"), "sun": Color("fff0c8"),
+		"props": {"cactus": 0.7, "panel": 0.45, "rock": 0.35},
+		"bias": {"mite": 1.6, "bomber": 1.4}},
+	{"id": "fjord", "name": "Frostglass Fjord", "music": "music_fjord", "t": -0.45, "m": 0.02,
+		"base": 9.0, "amp": 16.0, "rough": 2.5,
+		"top": Color("e9f1f2"), "top2": Color("cfe0e4"), "cliff": Color("7d8a93"), "sand": Color("b9c3c4"),
+		"sky_top": Color("7fb2d9"), "sky_horizon": Color("e6f0f4"), "sky_ground": Color("5d6d78"), "fog": Color("dde9ee"), "sun": Color("f2f6ff"),
+		"props": {"pine": 1.3, "rock": 0.6},
+		"bias": {"stilt": 1.5, "shieldbot": 1.3}},
+	{"id": "foundry", "name": "Rust Foundry Flats", "music": "music_foundry", "t": 0.32, "m": 0.32,
+		"base": 5.0, "amp": 5.0, "rough": 1.0,
+		"top": Color("9a8a5a"), "top2": Color("b0794a"), "cliff": Color("6e5a48"), "sand": Color("a8946a"),
+		"sky_top": Color("8aa6b5"), "sky_horizon": Color("e3d3b8"), "sky_ground": Color("4a3f35"), "fog": Color("d8c8ae"), "sun": Color("ffe0b0"),
+		"props": {"scrap": 1.0, "panel": 0.3, "turbine": 0.08, "tree": 0.2},
+		"bias": {"brute": 1.6, "shieldbot": 1.5, "bomber": 1.2}},
+]
+
+var seed_value := 0
+var _hills := FastNoiseLite.new()
+var _detail := FastNoiseLite.new()
+var _continent := FastNoiseLite.new()
+var _temp := FastNoiseLite.new()
+var _moist := FastNoiseLite.new()
+
+
+## A seed box text to a seed: digits are used as they are, any other text is hashed.
+static func seed_from_text(text: String) -> int:
+	var t := text.strip_edges()
+	if t.is_valid_int():
+		return int(t)
+	return hash(t)
+
+
+func _init(s: int) -> void:
+	seed_value = s
+	_hills.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_hills.seed = s
+	_hills.frequency = 0.0045
+	_hills.fractal_octaves = 4
+	_detail.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_detail.seed = s + 101
+	_detail.frequency = 0.03
+	_detail.fractal_octaves = 2
+	_continent.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_continent.seed = s + 202
+	_continent.frequency = 0.0011
+	_continent.fractal_octaves = 2
+	_temp.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_temp.seed = s + 303
+	_temp.frequency = 0.0019
+	_temp.fractal_octaves = 2
+	_moist.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_moist.seed = s + 404
+	_moist.frequency = 0.0019
+	_moist.fractal_octaves = 2
+
+
+## Biome weights at a spot (sum 1).
+func weights_at(x: float, z: float) -> PackedFloat32Array:
+	var t := _temp.get_noise_2d(x, z)
+	var m := _moist.get_noise_2d(x, z)
+	var w := PackedFloat32Array()
+	w.resize(BIOMES.size())
+	var sum := 0.0
+	for i in BIOMES.size():
+		var b: Dictionary = BIOMES[i]
+		var dt: float = t - float(b.t)
+		var dm: float = m - float(b.m)
+		var v := exp(-(dt * dt + dm * dm) / 0.03)
+		w[i] = v
+		sum += v
+	if sum < 0.000001:
+		w[0] = 1.0
+		return w
+	for i in w.size():
+		w[i] /= sum
+	return w
+
+
+func biome_at(x: float, z: float) -> int:
+	var w := weights_at(x, z)
+	var best := 0
+	for i in w.size():
+		if w[i] > w[best]:
+			best = i
+	return best
+
+
+func height_at(x: float, z: float) -> float:
+	return _height(x, z, weights_at(x, z))
+
+
+func _height(x: float, z: float, w: PackedFloat32Array) -> float:
+	var hn := _hills.get_noise_2d(x, z)
+	var dn := _detail.get_noise_2d(x, z)
+	var h := 0.0
+	for i in w.size():
+		if w[i] < 0.001:
+			continue
+		var b: Dictionary = BIOMES[i]
+		h += w[i] * (float(b.base) + float(b.amp) * hn + float(b.rough) * dn)
+	var c := _continent.get_noise_2d(x, z)
+	if c < -0.22:
+		h = lerpf(h, -14.0, smoothstep(-0.22, -0.5, c))
+	return h
+
+
+## The nearest dry, gentle spot to `near` (spiral search), as a point on the ground.
+func find_land(near: Vector2) -> Vector3:
+	for ring in 60:
+		var steps := maxi(1, ring * 6)
+		for s in steps:
+			var a := TAU * s / steps
+			var p := near + Vector2(cos(a), sin(a)) * ring * 12.0
+			var h := height_at(p.x, p.y)
+			if h > SEA + 2.0 and absf(height_at(p.x + 2.0, p.y) - h) < 1.2 and absf(height_at(p.x, p.y + 2.0) - h) < 1.2:
+				return Vector3(p.x, h, p.y)
+	return Vector3(near.x, maxf(height_at(near.x, near.y), SEA + 1.0), near.y)
+
+
+# ---------------------------------------------------------------- chunk data (any thread)
+
+## Everything a chunk needs, as plain arrays (no nodes).
+func build_chunk(k: Vector2i) -> Dictionary:
+	var ox := k.x * CHUNK
+	var oz := k.y * CHUNK
+	var n := CELLS + 3                  # one extra sample on every side, for normals
+	var hs := PackedFloat32Array()
+	hs.resize(n * n)
+	var cols := PackedColorArray()
+	cols.resize((CELLS + 1) * (CELLS + 1))
+	for gz in n:
+		for gx in n:
+			var x := ox + (gx - 1) * CELL
+			var z := oz + (gz - 1) * CELL
+			var w := weights_at(x, z)
+			hs[gz * n + gx] = _height(x, z, w)
+			if gx >= 1 and gx <= CELLS + 1 and gz >= 1 and gz <= CELLS + 1:
+				cols[(gz - 1) * (CELLS + 1) + (gx - 1)] = _ground_color(x, z, w)
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var vcols := PackedColorArray()
+	var heights := PackedFloat32Array()  # collision, (CELLS+1)^2, halved for the x2 shape scale
+	heights.resize((CELLS + 1) * (CELLS + 1))
+	for gz in CELLS + 1:
+		for gx in CELLS + 1:
+			var i := (gz + 1) * n + (gx + 1)
+			var h := hs[i]
+			var nx := hs[i - 1] - hs[i + 1]
+			var nz := hs[i - n] - hs[i + n]
+			var nrm := Vector3(nx, 2.0 * CELL, nz).normalized()
+			verts.append(Vector3(gx * CELL, h, gz * CELL))
+			norms.append(nrm)
+			var c := cols[gz * (CELLS + 1) + gx]
+			# steep ground shows rock
+			if nrm.y < 0.8:
+				c = c.lerp(_cliff_color(ox + gx * CELL, oz + gz * CELL), clampf((0.8 - nrm.y) * 4.0, 0.0, 1.0))
+			vcols.append(c)
+			heights[gz * (CELLS + 1) + gx] = h * 0.5
+	var idx := PackedInt32Array()
+	for gz in CELLS:
+		for gx in CELLS:
+			var a := gz * (CELLS + 1) + gx
+			var b := a + 1
+			var c2 := a + CELLS + 1
+			var d := c2 + 1
+			idx.append_array([a, b, c2, b, d, c2])
+	return {"k": k, "verts": verts, "norms": norms, "cols": vcols, "idx": idx, "heights": heights,
+		"props": _props(k)}
+
+
+func _ground_color(x: float, z: float, w: PackedFloat32Array) -> Color:
+	var c := Color(0, 0, 0)
+	var dn := _detail.get_noise_2d(x * 1.7, z * 1.7) * 0.5 + 0.5
+	for i in w.size():
+		if w[i] < 0.001:
+			continue
+		var b: Dictionary = BIOMES[i]
+		var bc: Color = (b.top as Color).lerp(b.top2, dn)
+		c += bc * w[i]
+	var h := _height(x, z, w)
+	if h < SEA + 1.3:
+		var sand := Color(0, 0, 0)
+		for i in w.size():
+			sand += (BIOMES[i].sand as Color) * w[i]
+		c = c.lerp(sand, clampf((SEA + 1.3 - h) / 1.0, 0.0, 1.0))
+	if h < SEA - 0.5:
+		c = c.darkened(clampf((SEA - 0.5 - h) * 0.05, 0.0, 0.4))
+	c.a = 1.0
+	return c
+
+
+func _cliff_color(x: float, z: float) -> Color:
+	return BIOMES[biome_at(x, z)].cliff
+
+
+## Prop transforms and colours for a chunk, from a chunk-seeded RNG.
+func _props(k: Vector2i) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(k.x, k.y, seed_value))
+	var out := {}
+	var shapes := []                   # [kind, Transform3D] for collision
+	var tries := 26
+	for t in tries:
+		var lx := rng.randf() * CHUNK
+		var lz := rng.randf() * CHUNK
+		var x := k.x * CHUNK + lx
+		var z := k.y * CHUNK + lz
+		var w := weights_at(x, z)
+		var h := _height(x, z, w)
+		if h < SEA + 0.8:
+			continue
+		var slope := absf(_height(x + 1.5, z, w) - h) + absf(_height(x, z + 1.5, w) - h)
+		if slope > 1.6:
+			continue
+		# the biome at this spot by its weight, then a prop by the biome's densities
+		var bi := 0
+		var r := rng.randf()
+		for i in w.size():
+			r -= w[i]
+			if r <= 0.0:
+				bi = i
+				break
+		var props: Dictionary = BIOMES[bi].props
+		var total := 0.0
+		for p in props:
+			total += float(props[p])
+		var pick := rng.randf() * maxf(total, 2.2)   # leaves some tries empty
+		var kind := ""
+		for p in props:
+			pick -= float(props[p])
+			if pick <= 0.0:
+				kind = p
+				break
+		if kind == "":
+			continue
+		var at := Vector3(lx, h, lz)
+		var yaw := rng.randf() * TAU
+		var s := rng.randf_range(0.8, 1.3)
+		_add_prop(out, shapes, kind, at, yaw, s, rng, BIOMES[bi])
+	out["_shapes"] = shapes
+	return out
+
+
+func _put(out: Dictionary, part: String, xf: Transform3D, col: Color) -> void:
+	if not out.has(part):
+		out[part] = {"xf": [], "col": PackedColorArray()}
+	out[part].xf.append(xf)
+	out[part].col.append(col)
+
+
+func _add_prop(out: Dictionary, shapes: Array, kind: String, at: Vector3, yaw: float, s: float, rng: RandomNumberGenerator, b: Dictionary) -> void:
+	var rot := Basis(Vector3.UP, yaw)
+	var wood := Color("7a5a3c").lerp(Color("5e452f"), rng.randf())
+	match kind:
+		"tree":
+			_put(out, "trunk", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 1.5 * s), wood)
+			var g := (b.top as Color).darkened(0.15).lerp(Color("4f9f4c"), 0.5).lerp(Color("8fcf5a"), rng.randf() * 0.4)
+			_put(out, "crown", Transform3D(rot.scaled(Vector3(s, s * 0.85, s)), at + Vector3.UP * 3.6 * s), g)
+			shapes.append(["trunk", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 1.5 * s)])
+		"tall":
+			var t2 := s * 1.4
+			_put(out, "trunk", Transform3D(rot.scaled(Vector3(t2 * 1.6, t2 * 3.0, t2 * 1.6)), at + Vector3.UP * 4.5 * t2), wood.darkened(0.1))
+			_put(out, "crown", Transform3D(rot.scaled(Vector3(t2 * 2.4, t2 * 0.8, t2 * 2.4)), at + Vector3.UP * 9.2 * t2), Color("3f7a44").lerp(Color("5c9a4e"), rng.randf()))
+			shapes.append(["trunk", Transform3D(rot.scaled(Vector3(t2 * 1.6, t2 * 3.0, t2 * 1.6)), at + Vector3.UP * 4.5 * t2)])
+		"pine":
+			_put(out, "trunk", Transform3D(rot.scaled(Vector3(s * 0.8, s * 0.8, s * 0.8)), at + Vector3.UP * 1.2 * s), wood)
+			var snow: bool = b.id == "fjord"
+			_put(out, "cone", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 3.4 * s), Color("2f5a3c").lerp(Color("e9f1f2") if snow else Color("3f6e44"), 0.25 if snow else rng.randf() * 0.3))
+			shapes.append(["trunk", Transform3D(rot.scaled(Vector3(s * 0.8, s * 0.8, s * 0.8)), at + Vector3.UP * 1.2 * s)])
+		"cactus":
+			_put(out, "cactus", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 1.25 * s), Color("4f8a4a").lerp(Color("6fa35a"), rng.randf()))
+			shapes.append(["trunk", Transform3D(rot.scaled(Vector3(s, s * 0.85, s)), at + Vector3.UP * 1.25 * s)])
+		"rock":
+			var rs := Vector3(rng.randf_range(0.8, 2.0), rng.randf_range(0.5, 1.3), rng.randf_range(0.8, 2.0)) * s
+			var xf := Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.3, 0.3), yaw, rng.randf_range(-0.3, 0.3))).scaled(rs), at + Vector3.UP * rs.y * 0.3)
+			_put(out, "rock", xf, (b.cliff as Color).lerp(Color("9a9a90"), 0.5).lerp(Color.WHITE, rng.randf() * 0.15))
+			shapes.append(["rock", xf])
+		"scrap":
+			var ss := Vector3(rng.randf_range(0.8, 2.2), rng.randf_range(0.6, 1.6), rng.randf_range(0.8, 2.2)) * s
+			var xf2 := Transform3D(Basis.from_euler(Vector3(rng.randf_range(-0.4, 0.4), yaw, rng.randf_range(-0.4, 0.4))).scaled(ss), at + Vector3.UP * ss.y * 0.35)
+			_put(out, "rock", xf2, Color("8a5a3a").lerp(Color("6f7f76"), rng.randf()))
+			shapes.append(["rock", xf2])
+		"panel":
+			_put(out, "post", Transform3D(rot, at + Vector3.UP * 0.6), Color("6f7f76"))
+			_put(out, "panel", Transform3D(rot * Basis(Vector3.RIGHT, -0.5), at + Vector3.UP * 1.25), Color("2d5d8a"))
+		"turbine":
+			_put(out, "pole", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 7.0 * s), Color("eef0ea"))
+			for i in 3:
+				var bb := rot * Basis(Vector3.BACK, TAU * i / 3.0 + yaw)
+				_put(out, "blade", Transform3D(bb.scaled(Vector3(s, s, s)), at + Vector3.UP * 14.0 * s + rot * Vector3(0, 0, 0.5) + bb * Vector3(0, 2.6 * s, 0)), Color("f4f4ee"))
+			shapes.append(["trunk", Transform3D(rot.scaled(Vector3(s * 0.7, s * 4.6, s * 0.7)), at + Vector3.UP * 7.0 * s)])
+		"flower":
+			_put(out, "flower", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 0.2), [Color("ff8ab0"), Color("ffd34d"), Color("c9a0ff"), Color("ffffff")][rng.randi() % 4])
+		"mushroom":
+			_put(out, "stem", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 0.5 * s), Color("efe6cf"))
+			_put(out, "cap", Transform3D(rot.scaled(Vector3(s, s * 0.6, s)), at + Vector3.UP * 1.0 * s), [Color("d9553f"), Color("6fd3c0"), Color("f2b33d")][rng.randi() % 3])
+
+
+# ---------------------------------------------------------------- nodes (main thread)
+
+## Meshes and materials shared by every chunk (one set per world).
+static func shared_props() -> Dictionary:
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.85
+	var glossy := StandardMaterial3D.new()
+	glossy.vertex_color_use_as_albedo = true
+	glossy.vertex_color_is_srgb = true
+	glossy.roughness = 0.25
+	glossy.metallic = 0.5
+	var ground := StandardMaterial3D.new()
+	ground.vertex_color_use_as_albedo = true
+	ground.vertex_color_is_srgb = true
+	ground.roughness = 0.95
+	var meshes := {
+		"trunk": Mk.cyl_mesh(0.22, 3.0, 0.16, 7),
+		"crown": Mk.sphere_mesh(1.7, 8),
+		"cone": _cone(1.5, 4.2, 8),
+		"cactus": Mk.cyl_mesh(0.3, 2.5, 0.26, 8),
+		"rock": Mk.sphere_mesh(1.0, 6),
+		"post": Mk.cyl_mesh(0.06, 1.2, -1.0, 6),
+		"panel": Mk.box_mesh(Vector3(1.6, 0.05, 1.0)),
+		"pole": Mk.cyl_mesh(0.18, 14.0, 0.12, 8),
+		"blade": Mk.box_mesh(Vector3(0.3, 5.2, 0.06)),
+		"flower": Mk.sphere_mesh(0.09, 6),
+		"stem": Mk.cyl_mesh(0.12, 1.0, -1.0, 6),
+		"cap": Mk.sphere_mesh(0.55, 8),
+	}
+	return {"mat": m, "glossy": glossy, "ground": ground, "meshes": meshes}
+
+
+static func _cone(r: float, h: float, sides: int) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = 0.0
+	c.bottom_radius = r
+	c.height = h
+	c.radial_segments = sides
+	c.rings = 1
+	return c
+
+
+static func make_chunk_node(data: Dictionary, shared: Dictionary) -> Node3D:
+	var k: Vector2i = data.k
+	var root := Node3D.new()
+	root.name = "Chunk_%d_%d" % [k.x, k.y]
+	root.position = Vector3(k.x * CHUNK, 0.0, k.y * CHUNK)
+	# ground mesh
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = data.verts
+	arr[Mesh.ARRAY_NORMAL] = data.norms
+	arr[Mesh.ARRAY_COLOR] = data.cols
+	arr[Mesh.ARRAY_INDEX] = data.idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var mi := MeshInstance3D.new()
+	mi.mesh = am
+	mi.material_override = shared.ground
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # hills only receive shadows
+	root.add_child(mi)
+	# collision: one height map (x2 uniform scale) + simple shapes for trunks and rocks
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	root.add_child(body)
+	var hm := HeightMapShape3D.new()
+	hm.map_width = CELLS + 1
+	hm.map_depth = CELLS + 1
+	hm.map_data = data.heights
+	var cs := CollisionShape3D.new()
+	cs.shape = hm
+	cs.scale = Vector3(CELL, CELL, CELL)
+	cs.position = Vector3(CHUNK * 0.5, 0.0, CHUNK * 0.5)
+	body.add_child(cs)
+	var props: Dictionary = data.props
+	for sh in props.get("_shapes", []):
+		var pcs := CollisionShape3D.new()
+		var xf: Transform3D = sh[1]
+		if sh[0] == "trunk":
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.3 * xf.basis.get_scale().x
+			cyl.height = 3.0 * xf.basis.get_scale().y
+			pcs.shape = cyl
+			pcs.position = xf.origin
+		else:
+			var bx := BoxShape3D.new()
+			bx.size = xf.basis.get_scale() * 1.4
+			pcs.shape = bx
+			pcs.transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
+		body.add_child(pcs)
+	# props as one MultiMesh per part
+	for part in props:
+		if part == "_shapes":
+			continue
+		var list: Array = props[part].xf
+		var cols: PackedColorArray = props[part].col
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = shared.meshes[part]
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+			mm.set_instance_color(i, cols[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = shared.glossy if part == "panel" else shared.mat
+		if part in ["flower", "blade", "cap", "stem", "post"]:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# small things fade out with distance; big landmarks stay
+		mmi.visibility_range_end = float(FADE.get(part, 150.0))
+		mmi.visibility_range_end_margin = 10.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		root.add_child(mmi)
+	return root

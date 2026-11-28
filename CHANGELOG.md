@@ -3,6 +3,27 @@
 Snapshots (v0.1, v0.2, …) are notes of what was done, not releases. Full versions (v1, v2, …) are released on
 GitHub.
 
+## v0.4 — Open World (2026-11-28)
+- **PLAY** now opens a world picker: **Islands** (the levels, with a biome choice: Any, Verdant Terraces,
+  Mistwood Canopy) or **Open World** (a seed box: empty picks a random seed; the seed is shown on the HUD,
+  in the pause menu and at the end, and the same seed always builds the same world).
+- Open World terrain is made in 32 m chunks around you on worker threads (about 5.6 ms of work per chunk) and
+  dropped one ring past the render distance. The 3x3 chunks under you are built at once so you land on ground.
+- Five biomes blend into each other: Verdant Meadows (trees, rocks, solar panels, wind turbines, flowers),
+  Mistwood (giant trees, mushrooms), Sunglass Dunes (cacti, solar fields), Frostglass Fjord (snowy pines, high
+  hills) and Rust Foundry Flats (scrap heaps). Each has its own sky, fog, ground colours, music and robot mix;
+  the HUD names the biome you are in and a banner shows when you cross into another. Seas cover lower land.
+  Trunks, rocks and scrap have collision; small props fade out with distance.
+- Settings > Video: **Render distance** (2–16 chunks, default 5), applied live; the fog follows it.
+- Robots spawn in a ring 26–44 m around you (mostly at the sides and behind), more the longer you survive
+  (4 at first, up to 16), tougher kinds over time; robots more than 110 m away are removed.
+- 5 hearts, one back after 45 s without damage. The run ends when they are gone: time survived, robots
+  scrapped, metres walked, accuracy, the seed, your best run, and seeds earned; Same seed / New seed / Menu.
+- The main menu background follows the last mode played (an Open World fly-over, or the islands).
+- Checker: same seed = same heights and chunks, different seeds differ, 5 biomes in a 4.8 km square, 82%
+  land, the ring of chunks loads, the player stands on ground, robots spawn 26–44 m away, chunks unload.
+- Measured on this PC at 1600x900: islands 31 fps; Open World at render distance 5 (121 chunks) 29–31 fps.
+
 ## v0.3 — Clean cuts (2026-11-28)
 - Sharp throwables (blades, discs, darts, spear, saw, leafrang) cut the robot apart along a plane through the
   last hit: the plane holds the throw's direction and is tilted at random, every part it crosses is sliced in

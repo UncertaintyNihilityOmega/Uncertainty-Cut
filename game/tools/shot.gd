@@ -104,6 +104,10 @@ func _ready() -> void:
 	await wait(0.3)
 	wl.player.look_at_point(wl.gen.stations[0].look_target())
 	await wait(1.4)
+	var wf0 := Engine.get_frames_drawn()
+	var wt := TimeCtl.real_now()
+	await wait(1.5)
+	print("DATA islands walk: %.0f fps" % ((Engine.get_frames_drawn() - wf0) / (TimeCtl.real_now() - wt)))
 	await snap("walk")
 	RobotMarkers.enabled = false
 	var st1: Station = wl.gen.stations[1] if wl.gen.stations.size() > 1 else wl.gen.stations[0]
@@ -112,6 +116,51 @@ func _ready() -> void:
 	wl.player.rotation.y += 0.5
 	await wait(0.5)
 	await snap("bridge")
+	# Open World: the mode picker, then a world, timed
+	if only == "" or only.begins_with("open") or only == "play_menu":
+		Game.show_menu()
+		await wait(0.5)
+		main.ui.show_play()
+		await wait(0.4)
+		await snap("play_menu")
+		var t0 := TimeCtl.real_now()
+		Game.start_open_world("uncertainty")
+		var ow: OpenWorld = Game.level
+		ow.god = true
+		var full := (ow.render_chunks * 2 + 1) * (ow.render_chunks * 2 + 1)
+		while ow.chunks.size() < full and TimeCtl.real_now() - t0 < 20.0:
+			await get_tree().process_frame
+		var load_s := TimeCtl.real_now() - t0
+		ow.player.head.rotation.x = -0.08
+		await wait(2.0)
+		var frames0 := Engine.get_frames_drawn()
+		var tf := TimeCtl.real_now()
+		await wait(2.0)
+		var sun_shadow := false
+		for ch in ow.get_children():
+			if ch is DirectionalLight3D:
+				sun_shadow = ch.shadow_enabled
+				ch.shadow_enabled = false
+		var f1 := Engine.get_frames_drawn()
+		var t1 := TimeCtl.real_now()
+		await wait(1.5)
+		print("DATA open without sun shadows: %.0f fps" % ((Engine.get_frames_drawn() - f1) / (TimeCtl.real_now() - t1)))
+		for ch in ow.get_children():
+			if ch is DirectionalLight3D:
+				ch.shadow_enabled = sun_shadow
+		print("DATA open: %d chunks (render distance %d) in %.2f s, %.0f fps" % [ow.chunks.size(), ow.render_chunks, load_s, (Engine.get_frames_drawn() - frames0) / (TimeCtl.real_now() - tf)])
+		await snap("open")
+		print("DATA yaw before ", ow.player.rotation.y)
+		ow.player.rotation.y += 2.2
+		ow.player.head.rotation.x = -0.2
+		await wait(0.6)
+		print("DATA yaw after wait ", ow.player.rotation.y, " basis ", ow.player.global_basis.z)
+		await snap("open_2")
+		Save.data.mode = "open"
+		Save.data.seed_text = "uncertainty"
+		Game.show_menu()
+		await wait(2.5)
+		await snap("open_menu")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().quit()
 

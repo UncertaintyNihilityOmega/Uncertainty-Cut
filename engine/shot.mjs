@@ -10,4 +10,4 @@ const out = join(ROOT, "shots").split("\\").join("/");
 mkdirSync(out, { recursive: true });
 const r = spawnSync(cfg.godot, ["--path", join(ROOT, "game"), "--resolution", "1600x900", "res://tools/shot.tscn", "--", "--out", out, ...process.argv.slice(2)], { encoding: "utf8", timeout: 240000 });
 const lines = ((r.stdout || "") + (r.stderr || "")).split(/\r?\n/);
-for (const l of lines) if (/^SHOT |SCRIPT ERROR|^ERROR/.test(l)) console.log(l);
+for (const l of lines) if (/^SHOT |^DATA |SCRIPT ERROR|^ERROR/.test(l)) console.log(l);

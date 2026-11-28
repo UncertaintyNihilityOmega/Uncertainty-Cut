@@ -2,7 +2,8 @@
 
 A free 3D game for Windows about cutting rogue robots down to scrap. You walk across floating solarpunk gardens and
 throw blades, boomerangs, mallets, seed bombs and more at the machines that came to wreck them. Levels are made
-at random from a seed, so every level is new but the same level is always the same when you retry it. A slow-mo
+at random from a seed, so every level is new but the same level is always the same when you retry it. In Open World you walk an endless seeded land of five biomes while
+robots close in from all sides. A slow-mo
 switch slows time while you throw, items unlock as you go, and robots break into physical pieces you can watch
 tumble off the edge. It needs no internet and no account.
 
@@ -22,7 +23,7 @@ source (below).
 
 | Part | State |
 | --- | --- |
-| Islands mode: seeded random levels of 2–4 robot platforms joined by bridges | working |
+| Islands mode: seeded random levels of 2–4 robot platforms joined by bridges, biome picker | working |
 | Throwing with the mouse, 3 loadout slots, slow-mo switch | working |
 | Throwables (10) and infusions (4): blades, boomerang, mallet, darts, saw, stone, seed bomb, spear, beehive; sun, frost, storm, vine | working; more in the content track |
 | Robots (8) and the Grand Harvester boss every 10 levels | working; more in the content track |
@@ -31,8 +32,8 @@ source (below).
 | Library: every robot, item and world in tabs | v0.1 |
 | Settings: audio, video, gameplay, key rebinding | working |
 | Walking (WASD, jump, mouse look), Creative Mode flying, robot highlight (Z), railed bridges, robots that stay on their island | v0.2 |
-| Clean cuts: sharp items slice robots along the last hit | planned for v0.3 |
-| Open World: a seeded endless world with biomes, render distance, robots around you | planned for v0.4–v0.5 |
+| Clean cuts: sharp items slice robots along the last hit; poison | v0.3 |
+| Open World: a seeded endless world, 5 blended biomes, render distance, robots all around you | v0.4 |
 | Windows download | planned for v1 |
 
 The build queue and what is next: `ROADMAP.md`. What changed: `CHANGELOG.md`.
@@ -84,7 +85,8 @@ Requirements: Godot 4.6.1 (the path is set in `engine/config.json`). For the too
 | `game/project.godot`, `game/main.gd` | the Godot project and its entry scene |
 | `game/core/` | the engine: registry, settings, save, audio, effects, time control, projectiles, robots, unit base classes |
 | `game/levels/` | the level generator, stations and the running level |
-| `game/player/` | the player's throwing arm |
+| `game/world/` | Open World: seeded terrain, biomes and props (`world_gen.gd`), the running world (`open_world.gd`) |
+| `game/player/` | the player on foot and the throwing arm |
 | `game/ui/` | every screen: menu, HUD, satchel, library, settings, pause, results |
 | `game/content/` | the three content areas (units, checks, briefs, packages, reviews) |
 | `game/tools/` | the headless checker, the screenshot tour, the icon maker |

@@ -51,7 +51,21 @@ func start_level(n: int) -> void:
 		main.ui.show_hud()
 
 
+func start_open_world(seed_text: String) -> void:
+	_clear_level()
+	level = OpenWorld.new(seed_text)
+	level.won.connect(_on_won)
+	level.lost.connect(_on_lost)
+	main.world.add_child(level)
+	_set_state("playing")
+	if main.ui:
+		main.ui.show_hud()
+
+
 func restart() -> void:
+	if level is OpenWorld:
+		start_open_world((level as OpenWorld).seed_text)
+		return
 	start_level(level.n if level else int(Save.data.level))
 
 
@@ -61,7 +75,12 @@ func next_level() -> void:
 
 func show_menu() -> void:
 	_clear_level()
-	level = Level.new(maxi(1, int(Save.data.level)), true)
+	# the menu background follows the last mode played
+	if Save.data.get("mode", "islands") == "open":
+		var st := String(Save.data.get("seed_text", ""))
+		level = OpenWorld.new(st if st != "" else "menu", true)
+	else:
+		level = Level.new(maxi(1, int(Save.data.level)), true)
 	main.world.add_child(level)
 	Audio.music("music_menu" if Audio.has_sound("music_menu") else "music_verdant")
 	_set_state("menu")
@@ -87,7 +106,10 @@ func _on_won(stats: Dictionary) -> void:
 
 
 func _on_lost(stats: Dictionary) -> void:
-	Save.record(stats)
+	if stats.get("mode", "") == "open":
+		Save.record_open(stats)
+	else:
+		Save.record(stats)
 	_set_state("result")
 	main.ui.show_result(stats, [])
 

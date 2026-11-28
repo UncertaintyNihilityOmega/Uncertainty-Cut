@@ -34,6 +34,7 @@ func _ready() -> void:
 	_toggle(video, "Glow / bloom", "glow")
 	_toggle(video, "Ambient occlusion (SSAO)", "ssao")
 	_slider(video, "Render scale", "render_scale", 0.5, 1.0, 0.05, true)
+	_slider(video, "Render distance (Open World, chunks of 32 m)", "render_distance", 2.0, 16.0, 1.0, false, "%d")
 	_choice(video, "Frame limit", "max_fps", ["Unlimited", "30", "60", "120", "144"], [0, 30, 60, 120, 144])
 	_toggle(video, "Show FPS", "show_fps")
 
@@ -123,7 +124,7 @@ func _slider(parent: Control, text: String, key: String, lo: float, hi: float, s
 		val.text = ("%d%%" % int(round(x * 100.0))) if percent else (fmt % x)
 	show.call(s.value)
 	s.value_changed.connect(func(x: float):
-		Settings.set_v(key, x)
+		Settings.set_v(key, int(x) if key == "render_distance" else x)
 		show.call(x)
 		if key == "sfx" or key == "master":
 			Audio.play("hit_metal", null, -6.0))

@@ -87,6 +87,7 @@ func _run() -> void:
 			await smoke_level(n)
 		await check_walking()
 		await check_cuts()
+		await check_open_world()
 
 
 # ---------------------------------------------------------------- helpers
@@ -555,4 +556,85 @@ func check_cuts() -> void:
 			fail(id, "%s: blunt kill left %d pieces for %d parts (expected one per part)" % [key, pieces, parts])
 	report[id] = data
 	await free_level(lvl)
+	ok(id)
+
+
+## Open World (v0.4): same seed = same world, chunks stream in and out with the
+## render distance, several biomes exist, robots spawn in the ring around the player.
+func check_open_world() -> void:
+	var id := "open_world"
+	var a := WorldGen.new(WorldGen.seed_from_text("uncertainty"))
+	var b := WorldGen.new(WorldGen.seed_from_text("uncertainty"))
+	var c := WorldGen.new(WorldGen.seed_from_text("cut"))
+	var same := true
+	var differ := false
+	for i in 40:
+		var x := i * 137.0 - 2000.0
+		var z := i * -91.0 + 700.0
+		if absf(a.height_at(x, z) - b.height_at(x, z)) > 0.0001:
+			same = false
+		if absf(a.height_at(x, z) - c.height_at(x, z)) > 0.5:
+			differ = true
+	if not same:
+		fail(id, "the same seed gave different heights")
+	if not differ:
+		fail(id, "two different seeds gave the same heights")
+	var d1 := a.build_chunk(Vector2i(3, -2))
+	var d2 := b.build_chunk(Vector2i(3, -2))
+	if d1.verts != d2.verts or d1.cols != d2.cols or str(d1.props.keys()) != str(d2.props.keys()):
+		fail(id, "the same seed built a different chunk")
+	var t0 := Time.get_ticks_usec()
+	for k in 6:
+		a.build_chunk(Vector2i(k, 7))
+	var chunk_ms := (Time.get_ticks_usec() - t0) / 6000.0
+	var seen := {}
+	var land := 0
+	for gz in 30:
+		for gx in 30:
+			var x := (gx - 15) * 160.0
+			var z := (gz - 15) * 160.0
+			seen[a.biome_at(x, z)] = true
+			if a.height_at(x, z) > WorldGen.SEA:
+				land += 1
+	if seen.size() < 4:
+		fail(id, "only %d biomes in a 4.8 km square (expected 4+)" % seen.size())
+	# a live world
+	Settings.values["render_distance"] = 4
+	var ow := OpenWorld.new("uncertainty")
+	ow.god = true
+	Game.level = ow
+	add_child(ow)
+	var want := 9 * 9
+	var t := 0.0
+	while ow.chunks.size() < want and t < 20.0:
+		await frames(6)
+		t += 0.1
+	var load_s := t
+	if ow.chunks.size() < want:
+		fail(id, "only %d of %d chunks loaded in 20 s" % [ow.chunks.size(), want])
+	var on_ground := ow.player.is_on_floor() or absf(ow.player.global_position.y - ow.wg.height_at(ow.player.global_position.x, ow.player.global_position.z)) < 1.0
+	if not on_ground:
+		fail(id, "the player is not standing on the ground at the spawn point")
+	t = 0.0
+	while ow.robots().is_empty() and t < 15.0:
+		await frames(30)
+		t += 0.5
+	var spawned := ow.robots().size()
+	if spawned == 0:
+		fail(id, "no robot spawned in 15 s")
+	else:
+		for dist in ow.spawn_dists:
+			if dist < OpenWorld.SPAWN_MIN - 0.5 or dist > OpenWorld.SPAWN_MAX + 0.5:
+				fail(id, "a robot spawned %.1f m from the player (expected %d-%d)" % [dist, OpenWorld.SPAWN_MIN, OpenWorld.SPAWN_MAX])
+	ow.set_render_distance(2)
+	await frames(10)
+	# chunks are dropped one ring past the render distance (no flicker at the border)
+	if ow.chunks.size() > 7 * 7:
+		fail(id, "render distance 2 kept %d chunks (expected at most 49)" % ow.chunks.size())
+	report[id] = {"chunk_ms": snappedf(chunk_ms, 0.1), "biomes_in_4.8km": seen.size(), "land_share": snappedf(land / 900.0, 0.01),
+		"load_81_chunks_frames": int(load_s * 60.0), "robots_after_spawn": spawned, "chunks_at_rd2": ow.chunks.size()}
+	Settings.values["render_distance"] = Settings.DEFAULTS["render_distance"]
+	ow.queue_free()
+	Game.level = null
+	await frames(3)
 	ok(id)

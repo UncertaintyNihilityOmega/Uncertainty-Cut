@@ -97,6 +97,8 @@ func _apply_test_overrides() -> void:
 	gen.forced_biome = o.get("biome", "")
 	gen.forced_encounter = o.get("encounter", "")
 	gen.forced_enemy = o.get("enemy", "")
+	if gen.forced_biome == "" and not Game.headless:
+		gen.forced_biome = String(Save.data.get("island_biome", ""))
 
 
 func _look_xf(from: Vector3, target: Vector3) -> Transform3D:

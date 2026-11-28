@@ -20,6 +20,7 @@ const DEFAULTS := {
 	"glow": true,
 	"ssao": false,
 	"render_scale": 1.0,
+	"render_distance": 5,    # Open World: chunks (32 m) loaded around the player
 	"fov": 72.0,
 	"shake": 1.0,            # 0..1.5
 	"slowmo_scale": 0.25,    # game speed while slow-mo is active
@@ -133,6 +134,9 @@ func _apply(key: String) -> void:
 			get_viewport().scaling_3d_scale = float(values[key])
 		"glow", "ssao", "shadows", "fov":
 			_apply_to_level()
+		"render_distance":
+			if Game.level is OpenWorld:
+				(Game.level as OpenWorld).set_render_distance(int(values[key]))
 		_:
 			if key.begins_with("key_"):
 				_setup_input()
