@@ -13,6 +13,12 @@ GitHub.
   for existing players (settings version 2). It can be turned back on in Settings > Video.
 - Measured with glow off: Open World at render distance 8 runs at 30 fps (289 chunks), at 12 at 31 fps
   (625 chunks); the islands run at 31–33 fps on the same PC at 1600x900.
+- Robots may step down from a ledge or a crate top onto ground up to 5 m below (only a real void stops
+  them); in level 12 a spitter and four mites were stuck on a 2.2 m top and the level could not end.
+- Content: weapons P1–P4 review fixes; new throwables Anchor, Prism, Magnet Bola (P5); new Islands biome
+  Sunglass Dunes (from level 12) and the Ambush encounter (from level 14, robots climb over the edges).
+- Checker: when a whole-level test fails it now lists the robots left, where they stand and what blocks the
+  shot.
 - **Daily seed:** a DAILY button in the Open World picker starts today's world (the seed is the date, e.g.
   2026-11-28), the same world for everyone that day. The best run of the day (longest time, then most robots)
   is kept for 14 days and shown under the button and on the end screen ("NEW DAILY BEST!").

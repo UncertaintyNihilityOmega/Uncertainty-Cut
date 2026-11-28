@@ -228,7 +228,7 @@ func _ground_step(dt: float, move: Vector3) -> void:
 
 
 ## Robots never walk off an edge on their own: probe the ground a step ahead; if
-## there is none (or a drop of more than 1.6 m), try sliding left or right of the
+## there is none within 5 m below (a crate top or a ledge may be stepped off; the void may not), try sliding left or right of the
 ## wanted direction, else stand still. Knockback (vel) is not limited, so ring-outs
 ## still work.
 func _avoid_edge(space: PhysicsDirectSpaceState3D, move: Vector3) -> Vector3:
@@ -245,7 +245,7 @@ func _avoid_edge(space: PhysicsDirectSpaceState3D, move: Vector3) -> Vector3:
 
 
 func _ground_at(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
-	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.9, at + Vector3.DOWN * 1.6, 1)
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.9, at + Vector3.DOWN * 5.0, 1)
 	return not space.intersect_ray(q).is_empty()
 
 

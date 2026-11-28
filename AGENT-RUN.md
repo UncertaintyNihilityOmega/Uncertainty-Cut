@@ -66,3 +66,5 @@ Reply in at most 8 lines.
 - 2026-11-28 | weapons FIX P1-P4 done (92k tokens, 4 min) | sonnet | 5h ~80% | none
 - 2026-11-28 | weapons WRITE P5 | sonnet | 5h 79% wk 66% | none
 - 2026-11-28 | weapons P5 done (113k tokens, 3 min) | sonnet | run 3 ended | none
+- 2026-11-28 | worlds WRITE P4 | sonnet | 5h 83% wk 67% | none (last launch of the window)
+- 2026-11-28 | worlds P4 done (124k tokens, 4.5 min) | sonnet | run 3 ended | none

@@ -435,6 +435,18 @@ func smoke_level(n: int) -> void:
 	report["level%d" % n] = {"won": won, "time": snappedf(lvl.stats.time, 0.1), "throws": lvl.stats.throws, "kills": lvl.stats.kills, "biome": lvl.gen.biome.id}
 	if not won:
 		fail("level%d" % n, "auto-player could not finish level %d in 150 s" % n)
+		# say who is left and what blocks the shot, so the cause is in the log
+		var space := lvl.get_world_3d().direct_space_state
+		for r in lvl.robots():
+			var st: Station = r.station
+			var eye := lvl.player_eye()
+			var q := PhysicsRayQueryParameters3D.create(eye, aim_point(r), 1 | 8)
+			var hit := space.intersect_ray(q)
+			var what := "clear"
+			if not hit.is_empty():
+				var col: Object = hit.collider
+				what = "%s at %s" % [str(col.get_parent().name if col is Node and col.get_parent() else col), str(hit.position.snapped(Vector3.ONE * 0.1))]
+			note("level%d" % n, "left: %s station %d local %s active %s state %s hp %.1f, shot from the eye: %s" % [r.id, st.index if st else -1, str(st.to_local(r.global_position).snapped(Vector3.ONE * 0.1)) if st else "-", r.active, r.state, r.hp, what])
 	await free_level(lvl)
 	ok("level%d" % n)
 

@@ -5,9 +5,11 @@
   Committed, not pushed (push only with the user's yes).
 - Done in run 3: crash fix (D3D12), moving-bars fix (glow off by default, settings v2), dash/sprint on E,
   compass, new-robot cards, landmarks, daily seed, checker fail-fast, render distance 8/12 timing, weapons
-  FIX P1–P4, weapons P5. 42 checks pass.
+  FIX P1–P4, weapons P5, worlds P4, robots may step down ledges up to 5 m (they were stuck on a 2.2 m
+  top in level 12). 44 checks pass.
 - Waiting for the user: a playtest.
-- Next steps: user feedback → content track: weapons P6, enemies REVIEW P1–P4 (Opus) then P5, worlds P4.
+- Next steps: user feedback → content track: weapons P6, enemies REVIEW P1–P4 (Opus) then P5, worlds REVIEW
+  P1–P4 (Opus) then P5.
   Never run the checker with --import while the user has the Godot editor open (use --no-import).
 
 ## Rules
@@ -58,7 +60,8 @@ menu background follows the last mode; frame rate measured: render distance 5 �
    reviews → READER → FIX → REVIEW FINAL. Done when: all 16 units pass and every boss is beatable.
    Open: Opus REVIEW P1–P4 (enemies/REVIEW.md has Organizer notes), then P5.
 5. **Worlds** (`game/content/worlds`): LEAD done → P1–P8 (6 biomes + 9 encounters) → reviews → READER → FIX →
-   REVIEW FINAL. Open: P4, then REVIEW P1–P4 (worlds/REVIEW.md has Organizer notes).
+   REVIEW FINAL. P4 written 2026-11-28 (Sunglass Dunes biome from level 12, Ambush encounter from 14). Open:
+   REVIEW P1–P4 (worlds/REVIEW.md has Organizer notes), then P5.
 6. **Juice pass** (Organizer): hit-stop, camera shake tuning, kill-cam on last robot, combo counter, per-biome
    music variation. Done when: shown to the user on one level and approved.
 7. **Balance + progression pass** (Specialist): difficulty curve, unlock pacing, stars, seed currency use.
