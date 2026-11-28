@@ -9,6 +9,11 @@
       "state": "written",
       "when": "2026-11-28 09:30",
       "summary": "seedbomb, thornspear, storm. Thornspear roots every robot hit (not only the last) so a single hit roots; see Writer's notes. Seedbomb bursts ~2 m before the aimed floor point because of hit_radius 0.2 and the descending arc."
+    },
+    "P3": {
+      "state": "written",
+      "when": "2026-11-28 09:36",
+      "summary": "gearsaw dmg 1.6/cd 0.45 (deviates from package 1.3/0.5 for dps floor); bamboo_darts all-three dps 7.5; frost shatter thaws the robot, boss freeze 0.8 s; frost not tested with a second odd weapon"
     }
   },
   "reviews": [],
@@ -17,6 +22,8 @@
     "2026-11-28 09:20 claim P1",
     "2026-11-28 09:24 done WRITE P1: sunstar, leafrang, mallet. Leafrang deviates from the package: late curve, 0.5 s/15 m range, slow-start homing return (see Writer's notes). Mallet adds a small shockwave shove.",
     "2026-11-28 09:25 claim P2",
-    "2026-11-28 09:30 done WRITE P2: seedbomb, thornspear, storm. Thornspear roots every robot hit (not only the last) so a single hit roots; see Writer's notes. Seedbomb bursts ~2 m before the aimed floor point because of hit_radius 0.2 and the descending arc."
+    "2026-11-28 09:30 done WRITE P2: seedbomb, thornspear, storm. Thornspear roots every robot hit (not only the last) so a single hit roots; see Writer's notes. Seedbomb bursts ~2 m before the aimed floor point because of hit_radius 0.2 and the descending arc.",
+    "2026-11-28 09:34 claim P3",
+    "2026-11-28 09:36 done WRITE P3: gearsaw dmg 1.6/cd 0.45 (deviates from package 1.3/0.5 for dps floor); bamboo_darts all-three dps 7.5; frost shatter thaws the robot, boss freeze 0.8 s; frost not tested with a second odd weapon"
   ]
 }

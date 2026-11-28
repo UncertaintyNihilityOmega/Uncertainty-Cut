@@ -1,0 +1,81 @@
+extends WeaponDef
+## Gear Saw: a toothed brass disc that spins through a robot and then swings
+## round to the nearest other robot, up to three times, before it drops. Throw
+## it into the middle of a crowd and let it do the walking.
+
+const RICOCHET_RANGE := 8.0   # metres from the saw to the next robot it may chase
+
+
+func _init() -> void:
+	id = "gearsaw"
+	display_name = "Gear Saw"
+	description = "A toothed brass disc that spins through a robot, then swings round to the nearest one still standing, up to three times."
+	unlock_level = 13
+	category = "disc"
+	speed = 34.0
+	gravity = 0.5
+	damage = 1.6
+	knockback = 2.0
+	cooldown = 0.45
+	stick = false
+	pierce = 3
+	bounces = 1
+	bounce_keep = 0.7
+	spin = 26.0
+	spin_axis = Vector3.UP
+	align_to_velocity = true
+	hit_radius = 0.22
+	color = Color("f2b33d")
+	trail_color = Color(1.0, 0.85, 0.4, 0.6)
+	sound_throw = "whirr"
+	sound_hit = "saw_spin"
+
+
+func build_mesh() -> Node3D:
+	var root := Node3D.new()
+	var brass := Color("f2b33d")
+	var dark := Color("b57f1d")
+	var iron := Color("6d7a73")
+	# flat brass disc, 0.4 m across, lying flat so it spins around Y
+	root.add_child(Mk.cyl(0.2, 0.035, brass, Vector3.ZERO, Vector3.ZERO, -1.0, 24, 0.0, 0.35, 0.85))
+	# eight teeth around the rim, each a little diamond block turned 45 degrees
+	for i in 8:
+		var a: float = i * TAU / 8.0
+		var pos := Vector3(sin(a) * 0.215, 0.0, -cos(a) * 0.215)
+		root.add_child(Mk.box(Vector3(0.07, 0.03, 0.07), dark, pos, Vector3(0, rad_to_deg(-a) + 45.0, 0), 0.0, 0.4, 0.8))
+	# hub: an iron boss with a sun-amber ring around it
+	root.add_child(Mk.cyl(0.055, 0.07, iron, Vector3.ZERO, Vector3.ZERO, -1.0, 10, 0.0, 0.4, 0.8))
+	root.add_child(Mk.torus(0.05, 0.1, Color("ffb13b"), Vector3(0, 0.02, 0), Vector3.ZERO, 0.25, 0.4, 0.6))
+	return root
+
+
+func on_hit(p: Projectile, h: Dictionary) -> void:
+	if p.pierce_left <= 0:
+		return  # the last cut: the saw drops where it is
+	var next: Robot = _next_target(p, h)
+	if next == null:
+		p.pierce_left = 0  # nobody left to chase: drop here
+		return
+	var speed_now: float = maxf(p.vel.length(), 1.0)
+	p.vel = (Projectile.chest(next) - p.global_position).normalized() * speed_now
+	p.data["ricochets"] = int(p.data.get("ricochets", 0)) + 1
+	Fx.sparks(h.pos, color, 8, 4.0)
+	Audio.play("hit_metal", h.pos, -6.0)
+
+
+## The nearest living robot the saw has not cut yet, within range.
+func _next_target(p: Projectile, h: Dictionary) -> Robot:
+	var lvl: Level = Game.level
+	if lvl == null:
+		return null
+	var from: Vector3 = p.global_position
+	var best: Robot = null
+	var best_d: float = RICOCHET_RANGE
+	for r in lvl.robots():
+		if not is_instance_valid(r) or r.dead or r == h.robot or p.hit_robots.has(r):
+			continue
+		var d: float = r.global_position.distance_to(from)
+		if d < best_d:
+			best_d = d
+			best = r
+	return best
