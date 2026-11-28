@@ -36,8 +36,17 @@ if (!noImport) {
     process.exit(1);
   }
 }
+// a parse error in the checker itself would leave Godot open with nothing to run: test it first
+const pre = run(["--check-only", "-s", "res://tools/check.gd"], 60000);
+// (autoloads are not loaded with --check-only, so only parse errors count here)
+if (/Parse Error/.test(pre.out)) {
+  writeFileSync(LOG, log + pre.out);
+  console.log(pre.out.split(/\r?\n/).filter((l) => /SCRIPT ERROR|Parse Error|at: GDScript/.test(l)).slice(0, 10).join("\n"));
+  console.log(`check: the checker script does not compile (see ${LOG})`);
+  process.exit(1);
+}
 const t0 = Date.now();
-const r = run(["--fixed-fps", "60", "res://tools/check.tscn", "--", ...pass], 1500000);
+const r = run(["--fixed-fps", "60", "res://tools/check.tscn", "--", ...pass], 900000);
 log += r.out;
 writeFileSync(LOG, log);
 const lines = r.out.split(/\r?\n/);
