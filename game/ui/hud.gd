@@ -1,0 +1,237 @@
+class_name Hud
+extends Control
+## In-level overlay: level and station progress, hearts, slow-mo switch,
+## loadout bar, crosshair, banners, hurt flash and the slow-mo vignette.
+
+const VIGNETTE := """
+shader_type canvas_item;
+uniform float amount = 0.0;
+uniform vec4 tint : source_color = vec4(0.12, 0.55, 0.5, 1.0);
+void fragment() {
+	vec2 uv = UV - 0.5;
+	uv.x *= 1.6;
+	float v = smoothstep(0.35, 0.95, length(uv));
+	float lines = step(0.985, fract(UV.y * 90.0 + TIME * 0.6)) * 0.08;
+	COLOR = vec4(tint.rgb, (v * 0.6 + lines) * amount);
+}
+"""
+
+var _level_lbl: Label
+var _pips: Label
+var _hearts: Label
+var _slow_switch: CheckButton
+var _slow_panel: PanelContainer
+var _slots: Array[PanelContainer] = []
+var _slot_prev: Array[ItemPreview] = []
+var _slot_names: Array[Label] = []
+var _inf_prev: ItemPreview
+var _inf_panel: PanelContainer
+var _banner: Control
+var _banner_lbl: Label
+var _flash: ColorRect
+var _vig: ColorRect
+var _vig_mat: ShaderMaterial
+var _cross: Crosshair
+var _fps: Label
+var _combo_lbl: Label
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_vig = ColorRect.new()
+	_vig.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sh := Shader.new()
+	sh.code = VIGNETTE
+	_vig_mat = ShaderMaterial.new()
+	_vig_mat.shader = sh
+	_vig.material = _vig_mat
+	add_child(_vig)
+
+	_flash = ColorRect.new()
+	_flash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_flash.color = Color(0.85, 0.15, 0.1, 0.0)
+	_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flash)
+
+	# top-left: level, stations, hearts
+	var tl := UiKit.vbox(2)
+	tl.position = Vector2(28, 18)
+	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tl)
+	_level_lbl = UiKit.title("LEVEL 1", 40)
+	_level_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	tl.add_child(_level_lbl)
+	_pips = UiKit.label("", 22, UiKit.CREAM)
+	_pips.add_theme_color_override("font_outline_color", UiKit.MOSS)
+	_pips.add_theme_constant_override("outline_size", 6)
+	tl.add_child(_pips)
+	_hearts = UiKit.label("", 34, Color("ff6b5a"))
+	_hearts.add_theme_color_override("font_outline_color", UiKit.MOSS)
+	_hearts.add_theme_constant_override("outline_size", 8)
+	tl.add_child(_hearts)
+
+	# top-right: slow-mo switch + pause
+	_slow_panel = UiKit.panel()
+	_slow_panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.PAPER, 14, UiKit.TEAL, 2, 14))
+	_slow_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_slow_panel.position = Vector2(-300, 18)
+	add_child(_slow_panel)
+	var sr := UiKit.vbox(0)
+	_slow_panel.add_child(sr)
+	_slow_switch = CheckButton.new()
+	_slow_switch.text = "SLOW-MO"
+	_slow_switch.focus_mode = Control.FOCUS_NONE
+	_slow_switch.add_theme_font_size_override("font_size", 22)
+	_slow_switch.toggled.connect(_on_switch)
+	sr.add_child(_slow_switch)
+	var hint := UiKit.label("slows time while you throw", 13, Color(UiKit.MOSS, 0.7))
+	sr.add_child(hint)
+	TimeCtl.toggled.connect(_on_slow_toggled)
+
+	var pause_btn := UiKit.small_button("II", func(): Game.pause(true), UiKit.MOSS)
+	pause_btn.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	pause_btn.position = Vector2(-70, 24)
+	pause_btn.custom_minimum_size = Vector2(46, 46)
+	pause_btn.focus_mode = Control.FOCUS_NONE
+	add_child(pause_btn)
+
+	# bottom: loadout
+	var bar := UiKit.hbox(10)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.position.y -= 118
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bar)
+	for i in 3:
+		var p := UiKit.panel(Vector2(96, 96))
+		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var v := UiKit.vbox(0)
+		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(v)
+		var pv := ItemPreview.new("", 62)
+		v.add_child(pv)
+		var nm := UiKit.label("%d" % (i + 1), 13, UiKit.MOSS, HORIZONTAL_ALIGNMENT_CENTER)
+		v.add_child(nm)
+		bar.add_child(p)
+		_slots.append(p)
+		_slot_prev.append(pv)
+		_slot_names.append(nm)
+	_inf_panel = UiKit.panel(Vector2(80, 96))
+	_inf_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var iv := UiKit.vbox(0)
+	_inf_panel.add_child(iv)
+	_inf_prev = ItemPreview.new("", 50)
+	iv.add_child(_inf_prev)
+	iv.add_child(UiKit.label("infusion", 12, UiKit.MOSS, HORIZONTAL_ALIGNMENT_CENTER))
+	bar.add_child(_inf_panel)
+
+	# centre banner
+	_banner = Control.new()
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.visible = false
+	add_child(_banner)
+	var band := ColorRect.new()
+	band.color = Color(UiKit.CLAY, 0.85)
+	band.size = Vector2(2400, 110)
+	band.position = Vector2(-1200, -150)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_banner.add_child(band)
+	_banner_lbl = UiKit.title("", 64)
+	_banner_lbl.size = Vector2(1200, 110)
+	_banner_lbl.position = Vector2(-600, -150)
+	_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_banner.add_child(_banner_lbl)
+
+	_combo_lbl = UiKit.title("", 34, UiKit.SUN)
+	_combo_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	_combo_lbl.position = Vector2(-320, -40)
+	add_child(_combo_lbl)
+
+	_fps = UiKit.label("", 16, UiKit.CREAM)
+	_fps.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_fps.position = Vector2(12, -30)
+	add_child(_fps)
+
+	_cross = Crosshair.new()
+	add_child(_cross)
+
+	Fx.hurt.connect(_on_hurt)
+	refresh()
+
+
+func refresh() -> void:
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl) or lvl.preview:
+		return
+	_level_lbl.text = "LEVEL %d" % lvl.n
+	_slow_switch.set_pressed_no_signal(TimeCtl.enabled)
+	_update_slow_hint()
+	var cur := 0
+	if lvl.thrower:
+		cur = lvl.thrower.slot
+	for i in 3:
+		var id := Save.loadout_id(i)
+		_slot_prev[i].set_item(id)
+		_slot_names[i].text = "%d  %s" % [i + 1, Registry.item_name(id) if id != "" else "-"]
+		var on := i == cur
+		_slots[i].add_theme_stylebox_override("panel", UiKit.box(UiKit.PAPER if on else Color(UiKit.PAPER, 0.55), 14, UiKit.SUN if on else Color(0, 0, 0, 0), 3 if on else 0, 8))
+		_slots[i].visible = id != "" or i == 0
+	var inf: String = Save.data.infusion
+	_inf_prev.set_item(inf)
+	_inf_panel.visible = inf != ""
+
+
+func _on_switch(on: bool) -> void:
+	if on != TimeCtl.enabled:
+		TimeCtl.set_enabled(on)
+
+
+func _on_slow_toggled(on: bool) -> void:
+	_slow_switch.set_pressed_no_signal(on)
+	_update_slow_hint()
+
+
+func _update_slow_hint() -> void:
+	_slow_panel.add_theme_stylebox_override("panel", UiKit.box(UiKit.PAPER if not TimeCtl.enabled else Color("d9f2ea"), 14, UiKit.TEAL if TimeCtl.enabled else Color(0, 0, 0, 0.15), 3, 14))
+
+
+func _process(_dt: float) -> void:
+	if not visible:
+		return
+	var lvl: Level = Game.level
+	if lvl and is_instance_valid(lvl) and not lvl.preview:
+		_hearts.text = "♥".repeat(lvl.hearts) + "♡".repeat(maxi(0, lvl.max_hearts - lvl.hearts))
+		var p := ""
+		for i in lvl.gen.stations.size():
+			p += ("●" if i < lvl.current else ("◉" if i == lvl.current else "○")) + " "
+		_pips.text = p
+	_vig_mat.set_shader_parameter("amount", TimeCtl.slowness)
+	_fps.visible = Settings.v("show_fps")
+	if _fps.visible:
+		_fps.text = "%d fps" % Engine.get_frames_per_second()
+
+
+func show_banner(text: String) -> void:
+	_banner_lbl.text = text
+	_banner.visible = true
+	_banner.modulate.a = 0.0
+	_banner.scale = Vector2(1.3, 1.3)
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.set_parallel(true)
+	tw.tween_property(_banner, "modulate:a", 1.0, 0.15)
+	tw.tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_interval(1.3)
+	tw.chain().tween_property(_banner, "modulate:a", 0.0, 0.3)
+	tw.chain().tween_callback(func(): _banner.visible = false)
+
+
+func _on_hurt() -> void:
+	_flash.color.a = 0.45
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(_flash, "color:a", 0.0, 0.45)

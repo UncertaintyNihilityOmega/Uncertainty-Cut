@@ -1,0 +1,7 @@
+insipiration/
+.godot/
+.run/
+*.tmp
+/game/.godot/
+/export/
+/shots/

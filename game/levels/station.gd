@@ -1,0 +1,78 @@
+class_name Station
+extends Node3D
+## One stop of a level: a platform where robots wait, and the perch the player
+## throws from. The node sits at the platform's top centre, rotated by yaw, so
+## local -Z points away from the player (toward the back of the platform).
+
+var index := 0
+var center := Vector3.ZERO
+var size := Vector3(9, 4, 9)
+var yaw := 0.0
+var perch := Vector3.ZERO      # player's feet while fighting this station
+var budget := 2.0
+var is_last := false
+var encounter: EncounterDef
+var gen: LevelGen
+var robots: Array[Robot] = []
+var active := false
+var data := {}                 # scratch space for encounters
+
+
+## Spawn position for robot i of total, spread over the back two thirds.
+func spawn_point(i: int, total: int, rng: RandomNumberGenerator) -> Vector3:
+	var cols := mini(total, 4)
+	var row := i / cols
+	var col := i % cols
+	var w := size.x * 0.7
+	var x := -w * 0.5 + (col + 0.5) * w / cols + rng.randf_range(-0.4, 0.4)
+	var z := -size.z * 0.05 - row * 1.6 - rng.randf_range(0.0, 0.8)
+	return to_world(Vector3(x, 0.0, z))
+
+
+## Converts a point in station space to world space.
+func to_world(local: Vector3) -> Vector3:
+	return center + Basis(Vector3.UP, yaw) * local
+
+
+## Spawns a robot by id at a world position, facing the player.
+func spawn_robot(enemy_id: String, world_pos: Vector3, start_active := false) -> Robot:
+	var r := Registry.make_enemy(enemy_id)
+	if r == null:
+		push_error("unknown enemy id: %s" % enemy_id)
+		return null
+	r.position = world_pos
+	r.rotation.y = yaw + PI
+	r.station = self
+	robots.append(r)
+	var lvl := _level()
+	if lvl:
+		lvl.add_robot(r)
+	else:
+		gen.root.add_child(r)
+	if start_active or active:
+		r.activate()
+	return r
+
+
+func activate() -> void:
+	active = true
+	for r in robots:
+		if is_instance_valid(r) and not r.dead:
+			r.activate()
+
+
+func alive_count() -> int:
+	var c := 0
+	for r in robots:
+		if is_instance_valid(r) and not r.dead:
+			c += 1
+	return c
+
+
+func look_target() -> Vector3:
+	return center + Vector3.UP * 0.9
+
+
+func _level() -> Level:
+	var p := gen.root
+	return p as Level

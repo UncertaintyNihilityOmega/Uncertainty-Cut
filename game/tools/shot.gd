@@ -1,0 +1,89 @@
+extends Node
+## Screenshot tour (needs a real window, not --headless):
+##   godot --path game res://tools/shot.tscn -- [--level n] [--out <abs dir>] [--only name]
+## Saves menu, play, slowmo, hit, inventory, settings, result PNGs.
+
+var out_dir := "user://shots"
+var level_n := 4
+var only := ""
+var main: Node
+
+
+func _ready() -> void:
+	Save.disabled = true
+	Save.data = Save.defaults()
+	Save.data.best = 12
+	Save.data.loadout = ["kunai", "", ""]
+	var a := OS.get_cmdline_user_args()
+	for i in a.size():
+		if a[i] == "--out" and i + 1 < a.size():
+			out_dir = a[i + 1]
+		elif a[i] == "--level" and i + 1 < a.size():
+			level_n = int(a[i + 1])
+		elif a[i] == "--only" and i + 1 < a.size():
+			only = a[i + 1]
+	DirAccess.make_dir_recursive_absolute(out_dir)
+	main = load("res://main.tscn").instantiate()
+	add_child(main)
+	await wait(1.2)
+	await snap("menu")
+	Game.start_level(level_n)
+	var lvl: Level = Game.level
+	lvl.god = true
+	while lvl.traveling:
+		await get_tree().process_frame
+	await wait(0.4)
+	await snap("play")
+	TimeCtl.set_enabled(true)
+	for i in 5:
+		var r := _target(lvl)
+		if r:
+			lvl.thrower.throw_toward(r.global_position + Vector3.UP * 1.2)
+		TimeCtl.notify_throw()
+		await wait(0.12)
+	await snap("slowmo")
+	await wait(0.6)
+	await snap("hit")
+	TimeCtl.set_enabled(false)
+	Game.pause(true)
+	main.ui.show_inventory()
+	await wait(0.5)
+	await snap("inventory")
+	main.ui.back()
+	main.ui.show_settings()
+	await wait(0.3)
+	await snap("settings")
+	main.ui.back()
+	Game.pause(false)
+	var t := 0.0
+	while lvl.result == "" and t < 60.0:
+		var r := _target(lvl)
+		if r and not lvl.traveling:
+			lvl.thrower.throw_toward(r.global_position + Vector3.UP * 1.2)
+		await wait(0.25)
+		t += 0.25
+	await wait(2.2)
+	await snap("result")
+	get_tree().quit()
+
+
+func _target(lvl: Level) -> Robot:
+	var st := lvl.current_station()
+	for r in lvl.robots():
+		if r.station == st:
+			return r
+	var all := lvl.robots()
+	return all[0] if not all.is_empty() else null
+
+
+func wait(s: float) -> void:
+	await get_tree().create_timer(s, true, false, true).timeout
+
+
+func snap(shot_name: String) -> void:
+	if only != "" and only != shot_name:
+		return
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(out_dir.path_join(shot_name + ".png"))
+	print("SHOT ", out_dir.path_join(shot_name + ".png"))

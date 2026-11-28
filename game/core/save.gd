@@ -1,0 +1,107 @@
+extends Node
+## Progress (user://save.cfg): level reached, stars, seeds, loadout, unlocks.
+## Items unlock by level: an item is owned when its unlock_level <= best + 1.
+
+const PATH := "user://save.cfg"
+
+var data := {}
+var disabled := false        # tests run without touching the real save
+
+
+func defaults() -> Dictionary:
+	return {
+		"level": 1,              # next level to play
+		"best": 0,               # highest level completed
+		"stars": {},             # "n" -> 0..3
+		"seeds": 0,              # currency (sun seeds)
+		"loadout": ["kunai", "", ""],
+		"infusion": "",
+		"slot": 0,
+		"seen": [],              # item ids already announced as unlocked
+		"stats": {"kills": 0, "throws": 0, "hits": 0, "levels": 0},
+	}
+
+
+func _ready() -> void:
+	data = defaults()
+	var cf := ConfigFile.new()
+	if cf.load(PATH) == OK:
+		for k in data:
+			if cf.has_section_key("p", k):
+				data[k] = cf.get_value("p", k)
+
+
+func save() -> void:
+	if disabled:
+		return
+	var cf := ConfigFile.new()
+	for k in data:
+		cf.set_value("p", k, data[k])
+	cf.save(PATH)
+
+
+func wipe() -> void:
+	data = defaults()
+	save()
+
+
+func loadout_id(i: int) -> String:
+	var l: Array = data.loadout
+	return String(l[i]) if i < l.size() else ""
+
+
+func owns(item_unlock_level: int) -> bool:
+	return item_unlock_level <= int(data.best) + 1
+
+
+func owns_id(id: String) -> bool:
+	if Registry.weapons.has(id):
+		return owns(Registry.weapons[id].unlock_level)
+	if Registry.elements.has(id):
+		return owns(Registry.elements[id].unlock_level)
+	return false
+
+
+func equip(slot_i: int, id: String) -> void:
+	var l: Array = data.loadout.duplicate()
+	for i in l.size():
+		if l[i] == id:
+			l[i] = l[slot_i]  # swap if it was already in another slot
+	l[slot_i] = id
+	if String(l[0]) == "":
+		l[0] = id
+	data.loadout = l
+	save()
+
+
+func set_infusion(id: String) -> void:
+	data.infusion = id if data.infusion != id else ""
+	save()
+
+
+## Records a finished level; returns ids of items newly unlocked by it.
+func record(stats: Dictionary) -> Array[String]:
+	var n: int = stats.level
+	var before := int(data.best)
+	if stats.won:
+		var key := str(n)
+		data.stars[key] = maxi(int(data.stars.get(key, 0)), int(stats.stars))
+		data.best = maxi(before, n)
+		data.level = n + 1
+		data.seeds = int(data.seeds) + int(stats.kills) + int(stats.stars) * 5
+		data.stats.levels = int(data.stats.levels) + 1
+	var newly: Array[String] = []
+	for id in Registry.all_item_ids():
+		var lvl := Registry.unlock_level_of(id)
+		if lvl > before + 1 and owns(lvl) and not (id in data.seen):
+			newly.append(id)
+			data.seen.append(id)
+	save()
+	return newly
+
+
+func total_stars() -> int:
+	var t := 0
+	for k in data.stars:
+		t += int(data.stars[k])
+	return t

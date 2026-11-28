@@ -1,0 +1,438 @@
+extends Node
+## Headless checker. Run through engine/check.mjs (or the area kit):
+##   godot --headless --fixed-fps 60 --audio-driver Dummy --path game res://tools/check.tscn -- [--area a] [--unit id] [--quick]
+## Prints "FAIL <id>: <why>" for errors, "NOTE <id>: <what>" for review items,
+## then "RESULT errors=N notes=M". Exit code 1 when any error.
+## Every unit gets the generic tests of its kind, plus content/<area>/checks/<id>.gd
+## if that file exists (a script with `func run(c) -> Array` of error strings;
+## it may await; c is this checker, see the helper functions below).
+
+const AREAS := {"weapons": ["weapon", "element"], "enemies": ["enemy"], "worlds": ["biome", "encounter"]}
+const GOLD := {"weapons": "kunai", "enemies": "scout", "worlds": "verdant"}
+
+var errors := 0
+var notes := 0
+var area := ""
+var unit := ""
+var quick := false
+var report := {}   # id -> measured numbers, printed as DATA lines
+
+
+func _ready() -> void:
+	Save.disabled = true
+	Save.data = Save.defaults()
+	Save.data.best = 9999
+	var a := OS.get_cmdline_user_args()
+	for i in a.size():
+		if a[i] == "--area" and i + 1 < a.size():
+			area = a[i + 1]
+		elif a[i] == "--unit" and i + 1 < a.size():
+			unit = a[i + 1]
+		elif a[i] == "--quick":
+			quick = true
+	await get_tree().process_frame
+	await _run()
+	for id in report:
+		print("DATA %s %s" % [id, JSON.stringify(report[id])])
+	print("RESULT errors=%d notes=%d" % [errors, notes])
+	get_tree().quit(1 if errors > 0 else 0)
+
+
+func fail(id: String, why: String) -> void:
+	errors += 1
+	print("FAIL %s: %s" % [id, why])
+
+
+func note(id: String, what: String) -> void:
+	notes += 1
+	print("NOTE %s: %s" % [id, what])
+
+
+func ok(id: String, what := "") -> void:
+	print("PASS %s %s" % [id, what])
+
+
+func _wants(kind_area: String, id: String) -> bool:
+	if area != "" and area != kind_area:
+		return false
+	return unit == "" or unit == id
+
+
+func _run() -> void:
+	for e in Registry.errors:
+		fail("registry", e)
+	for ar in GOLD:
+		var gid: String = GOLD[ar]
+		if not Registry.sources.has(gid):
+			fail("registry", "gold unit '%s' of area %s is missing" % [gid, ar])
+	_check_sfx_names()
+	for w in Registry.weapon_list():
+		if _wants("weapons", w.id):
+			await check_weapon(w)
+	for e in Registry.element_list():
+		if _wants("weapons", e.id):
+			await check_element(e)
+	for id in Registry.enemies:
+		if _wants("enemies", id):
+			await check_enemy(id)
+	for b in Registry.biome_list():
+		if _wants("worlds", b.id):
+			await check_biome(b)
+	for e in Registry.encounter_list():
+		if _wants("worlds", e.id):
+			await check_encounter(e)
+	if unit == "" and area == "" and not quick:
+		await check_progression()
+		for n in [1, 6, 12]:
+			await smoke_level(n)
+
+
+# ---------------------------------------------------------------- helpers
+
+func make_level(n: int, overrides := {}) -> Level:
+	Game.test_overrides = overrides
+	var lvl := Level.new(n)
+	lvl.god = true
+	Game.level = lvl
+	add_child(lvl)
+	Game.test_overrides = {}
+	return lvl
+
+
+func free_level(lvl: Level) -> void:
+	if is_instance_valid(lvl):
+		lvl.queue_free()
+	Game.level = null
+	TimeCtl.reset()
+	await frames(2)
+
+
+func frames(k: int) -> void:
+	for i in k:
+		await get_tree().physics_frame
+
+
+func arrive(lvl: Level, limit := 6.0) -> void:
+	var t := 0.0
+	while lvl.traveling and t < limit:
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+
+
+func robots_hp(lvl: Level) -> float:
+	var s := 0.0
+	for r in lvl.robots():
+		s += r.hp
+	return s
+
+
+func nearest_target(lvl: Level) -> Robot:
+	var best: Robot = null
+	var bd := INF
+	var feet := lvl.player_feet()
+	var st := lvl.current_station()
+	for r in lvl.robots():
+		var d := r.global_position.distance_to(feet)
+		if st and r.station == st:
+			d -= 100.0
+		if d < bd:
+			bd = d
+			best = r
+	return best
+
+
+func aim_point(r: Robot) -> Vector3:
+	return r.global_position + Vector3.UP * (1.1 * r.scale_factor + r.hover_height * 0.0)
+
+
+## Auto-player: throws at the nearest robot every `gap` seconds until the level
+## ends or `limit` seconds pass. Returns true when the level was won.
+func autoplay(lvl: Level, limit := 90.0, gap := 0.3) -> bool:
+	var t := 0.0
+	var next := 0.0
+	while t < limit and not lvl.finished:
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+		if lvl.traveling or t < next:
+			continue
+		var r := nearest_target(lvl)
+		if r:
+			lvl.thrower.throw_toward(aim_point(r))
+			next = t + gap
+	await frames(100)
+	return lvl.result == "won"
+
+
+func count_nodes(n: Node) -> int:
+	var c := 1
+	for ch in n.get_children():
+		c += count_nodes(ch)
+	return c
+
+
+func mesh_count(n: Node) -> int:
+	var c := 1 if n is MeshInstance3D else 0
+	for ch in n.get_children():
+		c += mesh_count(ch)
+	return c
+
+
+func node_size(n: Node3D) -> Vector3:
+	var aabb := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var rel := n.global_transform.affine_inverse() * m.global_transform if n.is_inside_tree() else m.transform
+		var box := rel * m.mesh.get_aabb()
+		aabb = box if first else aabb.merge(box)
+		first = false
+	return aabb.size
+
+
+func run_unit_check(kind_area: String, id: String) -> void:
+	var path := "res://content/%s/checks/%s.gd" % [kind_area, id]
+	if not ResourceLoader.exists(path):
+		note(id, "no unit check script (content/%s/checks/%s.gd)" % [kind_area, id])
+		return
+	var s := load(path) as GDScript
+	if s == null:
+		fail(id, "unit check script does not load")
+		return
+	var obj = s.new()
+	var errs = await obj.run(self)
+	for e in errs:
+		fail(id, "check: %s" % e)
+
+
+func _check_sfx_names() -> void:
+	# every sound a unit names must exist
+	for w in Registry.weapons.values():
+		for snd in [w.sound_throw, w.sound_hit]:
+			if snd != "" and not Audio.has_sound(snd):
+				fail(w.id, "sound '%s' not in res://sfx" % snd)
+	for b in Registry.biomes.values():
+		if not Audio.has_sound(b.music):
+			fail(b.id, "music '%s' not in res://sfx" % b.music)
+
+
+# ---------------------------------------------------------------- weapons
+
+func check_weapon(w: WeaponDef) -> void:
+	var id := w.id
+	if w.display_name == "" or w.description.length() < 20:
+		fail(id, "needs display_name and a description of 20+ characters")
+	if w.unlock_level < 1 or w.speed <= 0.0 or w.damage <= 0.0 or w.cooldown < 0.08 or w.count < 1:
+		fail(id, "bad stats (unlock_level>=1, speed>0, damage>0, cooldown>=0.08, count>=1)")
+	var m := w.build_mesh()
+	var size := node_size(m)
+	if mesh_count(m) == 0:
+		fail(id, "build_mesh() has no MeshInstance3D")
+	elif size.length() > 2.2 or size.length() < 0.15:
+		fail(id, "mesh size %s is outside 0.15..2.2 m" % size)
+	m.free()
+	Save.data.loadout = [id, "", ""]
+	Save.data.infusion = ""
+	var lvl := make_level(3, {"biome": "verdant", "encounter": "wave", "enemy": "scout"})
+	await arrive(lvl)
+	var before := robots_hp(lvl)
+	var throws := 0
+	var t0 := Time.get_ticks_msec()
+	for i in 12:
+		var r := nearest_target(lvl)
+		if r == null:
+			break
+		lvl.thrower.throw_toward(aim_point(r))
+		throws += 1
+		await frames(24)
+		if robots_hp(lvl) < before - 0.01 or lvl.stats.kills > 0:
+			break
+	await frames(60)
+	var dealt := before - robots_hp(lvl)
+	if dealt <= 0.01 and lvl.stats.kills == 0:
+		fail(id, "12 throws straight at a Scout did no damage (aim, speed or hit code)")
+	else:
+		report[id] = {"throws_to_first_damage": throws, "ms": Time.get_ticks_msec() - t0}
+	var won := await autoplay(lvl, 60.0, maxf(0.25, w.cooldown))
+	if not won:
+		fail(id, "auto-player could not clear level 3 with only this weapon in 60 s")
+	else:
+		report[id]["clear_s"] = snappedf(lvl.stats.time, 0.1)
+		report[id]["throws"] = lvl.stats.throws
+	await free_level(lvl)
+	await run_unit_check("weapons", id)
+	ok(id)
+
+
+func check_element(e: ElementDef) -> void:
+	var id := e.id
+	if e.display_name == "" or e.description.length() < 20:
+		fail(id, "needs display_name and a description of 20+ characters")
+	if Registry.weapons.has(id):
+		fail(id, "id clashes with a weapon")
+	Save.data.loadout = ["kunai", "", ""]
+	Save.data.infusion = id
+	var lvl := make_level(3, {"biome": "verdant", "encounter": "wave", "enemy": "scout"})
+	await arrive(lvl)
+	var won := await autoplay(lvl, 60.0, 0.3)
+	if not won:
+		fail(id, "kunai + this infusion could not clear level 3 in 60 s")
+	else:
+		report[id] = {"clear_s": snappedf(lvl.stats.time, 0.1), "throws": lvl.stats.throws}
+	Save.data.infusion = ""
+	await free_level(lvl)
+	await run_unit_check("weapons", id)
+	ok(id)
+
+
+# ---------------------------------------------------------------- enemies
+
+func check_enemy(id: String) -> void:
+	var info: Dictionary = Registry.enemies[id]
+	var r := Registry.make_enemy(id)
+	if r.display_name == "" or r.description.length() < 15:
+		fail(id, "needs display_name and a description")
+	if r.max_hp <= 0.0 or r.threat <= 0.0 or r.min_level < 1:
+		fail(id, "bad stats (max_hp>0, threat>0, min_level>=1)")
+	r.free()
+	var n := maxi(int(info.min_level), 2)
+	var lvl := make_level(n, {"biome": "verdant", "encounter": "boss_test" if info.boss else "wave", "enemy": id})
+	if lvl.gen.stations[0].robots.is_empty():
+		var st := lvl.gen.stations[0]
+		st.spawn_robot(id, st.spawn_point(0, 1, lvl.gen.rng))
+	var first: Robot = lvl.gen.stations[0].robots[0]
+	if first.parts.size() < 3:
+		fail(id, "only %d part() meshes; robots need 3+ to break apart" % first.parts.size())
+	var weak := false
+	for p in first.parts:
+		for c in p.get_children():
+			if c is Area3D and c.get_meta("weakspot", false):
+				weak = true
+	if not weak and not info.boss:
+		note(id, "no weak spot (part(..., true))")
+	var h := node_size(first.body_root)
+	if h.y < 0.3 or h.y > 6.0 * maxf(1.0, first.scale_factor):
+		fail(id, "body height %.2f m looks wrong" % h.y)
+	await arrive(lvl)
+	var p0 := first.global_position
+	var feet := lvl.player_feet()
+	await frames(150)
+	if is_instance_valid(first) and not first.dead:
+		var moved := p0.distance_to(feet) - first.global_position.distance_to(feet)
+		report[id] = {"approach_m_in_2.5s": snappedf(moved, 0.01), "hp": first.max_hp}
+	var won := await autoplay(lvl, 90.0, 0.3)
+	if not won:
+		fail(id, "auto-player with the Kunai could not clear a level of these robots in 90 s")
+	else:
+		report[id]["clear_s"] = snappedf(lvl.stats.time, 0.1)
+		report[id]["throws"] = lvl.stats.throws
+		if lvl.scrap_root.get_child_count() == 0 and lvl.stats.falls < lvl.stats.kills:
+			fail(id, "died without leaving scrap")
+	await free_level(lvl)
+	await run_unit_check("enemies", id)
+	ok(id)
+
+
+# ---------------------------------------------------------------- worlds
+
+func check_biome(b: BiomeDef) -> void:
+	var id := b.id
+	if b.display_name == "" or b.description.length() < 15:
+		fail(id, "needs display_name and a description")
+	for n in [maxi(1, b.min_level), b.min_level + 7, 31]:
+		var t0 := Time.get_ticks_msec()
+		var lvl := make_level(n, {"biome": id, "encounter": "wave"})
+		var ms := Time.get_ticks_msec() - t0
+		var nodes := count_nodes(lvl)
+		report["%s@%d" % [id, n]] = {"build_ms": ms, "nodes": nodes, "stations": lvl.gen.stations.size()}
+		if nodes > 6000:
+			fail(id, "level %d has %d nodes (budget 6000)" % [n, nodes])
+		elif nodes > 3500:
+			note(id, "level %d has %d nodes (watch performance)" % [n, nodes])
+		await frames(3)
+		_check_view(id, lvl)
+		_check_floor(id, lvl)
+		await free_level(lvl)
+	await run_unit_check("worlds", id)
+	ok(id)
+
+
+## Scenery must not block the view from a perch to its station's robots.
+func _check_view(id: String, lvl: Level) -> void:
+	var space := lvl.get_world_3d().direct_space_state
+	for st in lvl.gen.stations:
+		var eye := st.perch + Vector3.UP * LevelGen.EYE
+		var blocked := 0
+		for r in st.robots:
+			var target := r.global_position + Vector3.UP * 1.2
+			var q := PhysicsRayQueryParameters3D.create(eye, target, 1)
+			var hit := space.intersect_ray(q)
+			if not hit.is_empty() and eye.distance_to(hit.position) < eye.distance_to(target) - 0.6:
+				blocked += 1
+		if blocked > 0:
+			fail(id, "station %d: %d of %d robots hidden behind solid scenery from the perch" % [st.index, blocked, st.robots.size()])
+
+
+## Every robot must stand on a floor and every perch must have one.
+func _check_floor(id: String, lvl: Level) -> void:
+	var space := lvl.get_world_3d().direct_space_state
+	for st in lvl.gen.stations:
+		for p in [st.perch] + st.robots.map(func(r): return r.global_position):
+			if (st.robots.size() > 0 and p != st.perch) and st.robots[0].flying:
+				continue
+			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 0.6, 1)
+			if space.intersect_ray(q).is_empty():
+				fail(id, "station %d: no floor under %s" % [st.index, p])
+
+
+func check_encounter(e: EncounterDef) -> void:
+	var id := e.id
+	if id == "boss_test":
+		return
+	var n := maxi(e.min_level, e.every if e.every > 0 else 1)
+	Save.data.loadout = ["kunai", "", ""]
+	Save.data.infusion = ""
+	var lvl := make_level(n, {"biome": "verdant", "encounter": id})
+	await arrive(lvl)
+	var won := await autoplay(lvl, 120.0, 0.25)
+	if not won:
+		fail(id, "auto-player could not clear level %d made of this encounter in 120 s" % n)
+	else:
+		report[id] = {"level": n, "clear_s": snappedf(lvl.stats.time, 0.1), "throws": lvl.stats.throws, "kills": lvl.stats.kills}
+	await free_level(lvl)
+	await run_unit_check("worlds", id)
+	ok(id)
+
+
+# ---------------------------------------------------------------- whole game
+
+func check_progression() -> void:
+	# every level 1..60 must build; unlocks must be spread out
+	var seen_levels := {}
+	for id in Registry.all_item_ids():
+		var l := Registry.unlock_level_of(id)
+		seen_levels[l] = seen_levels.get(l, 0) + 1
+	for l in seen_levels:
+		if seen_levels[l] > 2:
+			note("progression", "%d items unlock on level %d (spread them out)" % [seen_levels[l], l])
+	for n in range(1, 61, 7):
+		var lvl := make_level(n)
+		if lvl.gen.stations.is_empty():
+			fail("progression", "level %d has no stations" % n)
+		for st in lvl.gen.stations:
+			if st.robots.is_empty() and st.encounter.id == "wave":
+				fail("progression", "level %d station %d has no robots" % [n, st.index])
+		await free_level(lvl)
+	ok("progression")
+
+
+func smoke_level(n: int) -> void:
+	Save.data.loadout = ["kunai", "", ""]
+	var lvl := make_level(n)
+	var won := await autoplay(lvl, 150.0, 0.22)
+	report["level%d" % n] = {"won": won, "time": snappedf(lvl.stats.time, 0.1), "throws": lvl.stats.throws, "kills": lvl.stats.kills, "biome": lvl.gen.biome.id}
+	if not won:
+		fail("level%d" % n, "auto-player could not finish level %d in 150 s" % n)
+	await free_level(lvl)
+	ok("level%d" % n)

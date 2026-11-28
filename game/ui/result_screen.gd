@@ -1,0 +1,67 @@
+class_name ResultScreen
+extends Control
+## Level Complete / Wilted screen with stars, stats and newly unlocked items.
+
+var stats := {}
+var newly: Array = []
+
+
+func _init(s: Dictionary = {}, unlocked: Array = []) -> void:
+	stats = s
+	newly = unlocked
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(UiKit.dim(0.35))
+	var won: bool = stats.get("won", false)
+	var col := UiKit.vbox(14)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(UiKit.center(col))
+	var t := UiKit.title("Level Complete" if won else "Wilted...", 96, UiKit.CREAM if won else Color("ff9a8a"))
+	col.add_child(t)
+	t.pivot_offset = Vector2(400, 60)
+	t.scale = Vector2(0.6, 0.6)
+	var tw := create_tween()
+	tw.set_ignore_time_scale(true)
+	tw.tween_property(t, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if won:
+		var st := UiKit.title(UiKit.stars_text(int(stats.stars)), 64, UiKit.SUN)
+		col.add_child(st)
+	var p := UiKit.panel(Vector2(520, 0))
+	var pc := CenterContainer.new()
+	pc.add_child(p)
+	col.add_child(pc)
+	var v := UiKit.vbox(6)
+	p.add_child(v)
+	v.add_child(UiKit.label("Robots scrapped: %d   (ring-outs %d)" % [stats.get("kills", 0), stats.get("falls", 0)], 20))
+	v.add_child(UiKit.label("Throws: %d    Accuracy: %d%%" % [stats.get("throws", 0), int(100.0 * float(stats.get("accuracy", 0.0)))], 20))
+	v.add_child(UiKit.label("Time: %.1f s    Hearts left: %d" % [float(stats.get("time", 0.0)), int(stats.get("hearts", 0))], 20))
+	if won:
+		v.add_child(UiKit.label("+%d ✿ seeds" % (int(stats.get("kills", 0)) + int(stats.stars) * 5), 20, UiKit.LEAF))
+	for id in newly:
+		var row := UiKit.hbox(12)
+		row.add_child(ItemPreview.new(id, 80))
+		var rv := UiKit.vbox(0)
+		rv.add_child(UiKit.label("NEW ITEM UNLOCKED", 15, UiKit.CLAY))
+		rv.add_child(UiKit.label(Registry.item_name(id), 24))
+		row.add_child(rv)
+		v.add_child(row)
+	if not newly.is_empty():
+		Audio.ui("unlock")
+	var btns := UiKit.hbox(12)
+	btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(btns)
+	var main_btn: Button
+	if won:
+		main_btn = UiKit.button("NEXT LEVEL", func(): Game.next_level(), 240)
+	else:
+		main_btn = UiKit.button("TRY AGAIN", func(): Game.restart(), 240)
+	btns.add_child(main_btn)
+	btns.add_child(UiKit.button("INVENTORY", func(): (get_parent().get_parent() as UiRoot).show_inventory(), 200))
+	btns.add_child(UiKit.button("MENU", func(): Game.show_menu(), 160))
+	main_btn.grab_focus.call_deferred()
+
+
+func refresh() -> void:
+	pass

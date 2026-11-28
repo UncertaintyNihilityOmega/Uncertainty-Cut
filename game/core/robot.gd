@@ -1,0 +1,337 @@
+class_name Robot
+extends Node3D
+## Base robot enemy. One unit file in content/enemies/units/ = one subclass.
+## Set stats in _init(); build the body in build() with part() and limb();
+## override think() for a different movement/attack pattern.
+## The robot's origin is at its feet; it faces -Z (toward the player when idle).
+## On death every part() becomes a loose piece of physical scrap.
+
+signal died(robot: Robot, how: String)
+
+# --- stats (set in _init of the unit) ---
+var id := ""
+var display_name := ""
+var description := ""
+var min_level := 1
+var threat := 1.0            # cost in a station's threat budget
+var max_hp := 3.0
+var speed := 1.5             # walking speed m/s
+var mass := 1.0              # knockback is divided by this
+var attack_range := 1.6      # metres from the player's feet to start an attack
+var attack_windup := 0.9     # seconds of warning before a hit lands
+var attack_cooldown := 1.6
+var damage := 1              # hearts taken per hit
+var flying := false          # ignores the floor; keeps hover_height above spawn
+var hover_height := 0.0
+var scale_factor := 1.0
+var accent := Color("ff8a3d")  # eye / spark colour
+var boss := false
+
+# --- runtime (read by encounters, weapons and the HUD) ---
+var hp := 3.0
+var level: Level = null
+var station: Station = null
+var active := false
+var dead := false
+var vel := Vector3.ZERO      # knockback + fall velocity
+var state := "idle"          # idle | walk | windup | stunned | fall
+var age := 0.0
+var parts: Array[MeshInstance3D] = []
+var limbs := {}              # name -> Node3D pivot (animated by walk cycle)
+var body_root: Node3D
+var statuses := {}           # name -> {t: seconds left, ...}
+
+var _attack_t := 0.0
+var _walk_phase := 0.0
+var _flash_t := 0.0
+var _home_y := 0.0
+var _on_ground := true
+
+
+func _ready() -> void:
+	hp = max_hp
+	body_root = Node3D.new()
+	body_root.name = "Body"
+	add_child(body_root)
+	build()
+	body_root.scale = Vector3.ONE * scale_factor
+	_home_y = global_position.y if is_inside_tree() else position.y
+	add_to_group("robots")
+
+
+## Override: build the body from Mk helpers using part() and limb().
+func build() -> void:
+	part(Mk.box(Vector3(0.6, 0.9, 0.4), Color("d9d4c5"), Vector3(0, 0.9, 0)))
+
+
+## Registers a mesh as a hittable piece of the robot. weakspot = double damage.
+## armor > 1 divides damage taken on this part.
+func part(mi: MeshInstance3D, parent: Node3D = null, weakspot := false, armor := 1.0) -> MeshInstance3D:
+	var p: Node3D = parent if parent != null else body_root
+	p.add_child(mi)
+	mi.set_meta("part", true)
+	parts.append(mi)
+	var area := Area3D.new()
+	area.collision_layer = 2
+	area.collision_mask = 0
+	area.monitoring = false
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	var aabb := mi.mesh.get_aabb() if mi.mesh else AABB(Vector3(-0.1, -0.1, -0.1), Vector3.ONE * 0.2)
+	sh.size = (aabb.size * mi.scale.abs()).max(Vector3.ONE * 0.12)
+	cs.shape = sh
+	cs.position = aabb.get_center() * mi.scale
+	area.add_child(cs)
+	mi.add_child(area)
+	area.set_meta("robot", self)
+	area.set_meta("part", mi)
+	area.set_meta("weakspot", weakspot)
+	area.set_meta("armor", armor)
+	return mi
+
+
+## A pivot for an animated limb. Names leg_l, leg_r, arm_l, arm_r swing while walking.
+func limb(limb_name: String, pivot_pos: Vector3, parent: Node3D = null) -> Node3D:
+	var pivot := Node3D.new()
+	pivot.name = limb_name
+	pivot.position = pivot_pos
+	(parent if parent != null else body_root).add_child(pivot)
+	limbs[limb_name] = pivot
+	return pivot
+
+
+func activate() -> void:
+	active = true
+
+
+func has_status(s: String) -> bool:
+	return statuses.has(s)
+
+
+## Adds or refreshes a status. Known: burn{dps}, freeze, shock, root, slow{factor}.
+func add_status(s: String, seconds: float, extra := {}) -> void:
+	if dead:
+		return
+	var cur: Dictionary = statuses.get(s, {"t": 0.0})
+	cur["t"] = maxf(float(cur["t"]), seconds)
+	cur.merge(extra, true)
+	statuses[s] = cur
+	_on_status_changed()
+
+
+func speed_mult() -> float:
+	if has_status("freeze") or has_status("shock") or has_status("root"):
+		return 0.0
+	if has_status("slow"):
+		return float(statuses["slow"].get("factor", 0.5))
+	return 1.0
+
+
+func _physics_process(dt: float) -> void:
+	if dead:
+		return
+	age += dt
+	_tick_statuses(dt)
+	if dead:
+		return
+	_animate(dt)
+	var move := Vector3.ZERO
+	if active and level != null:
+		move = think(dt)
+	if flying:
+		vel = vel.move_toward(Vector3.ZERO, 5.0 * dt)
+		global_position += (move + vel) * dt
+		if has_status("freeze") or has_status("shock"):
+			vel.y -= 12.0 * dt  # frozen flyers drop
+	else:
+		_ground_step(dt, move)
+	if level != null and global_position.y < level.kill_y:
+		die(Vector3.ZERO, "fall", global_position)
+
+
+## Override for custom AI. Return the wanted horizontal velocity (m/s).
+## Default: walk to the player, wind up, hit.
+func think(dt: float) -> Vector3:
+	var target := level.player_feet()
+	var to := target - global_position
+	to.y = 0.0
+	var d := to.length()
+	face(target, dt)
+	if d > attack_range:
+		if _attack_t > 0.0:
+			_attack_t = 0.0
+		state = "walk"
+		return to / maxf(d, 0.001) * speed * speed_mult()
+	state = "windup"
+	if speed_mult() > 0.0:
+		_attack_t += dt
+	telegraph(clampf(_attack_t / attack_windup, 0.0, 1.0))
+	if _attack_t >= attack_windup:
+		_attack_t = -attack_cooldown
+		attack_player()
+	return Vector3.ZERO
+
+
+func attack_player() -> void:
+	if level:
+		level.hurt_player(damage, self)
+	Audio.play("robot_attack", global_position)
+
+
+## Visual warning before an attack. progress 0..1.
+func telegraph(progress: float) -> void:
+	if progress > 0.0 and fmod(age, 0.2) < 0.1:
+		set_overlay(Mk.glow(Color(1, 0.25, 0.15, 0.35 * progress), 1.0))
+	elif _flash_t <= 0.0:
+		set_overlay(_status_overlay())
+
+
+func face(target: Vector3, dt: float, turn_speed := 6.0) -> void:
+	var to := target - global_position
+	to.y = 0.0
+	if to.length() < 0.01:
+		return
+	var want := atan2(-to.x, -to.z)
+	rotation.y = lerp_angle(rotation.y, want, clampf(turn_speed * dt, 0.0, 1.0))
+
+
+func _ground_step(dt: float, move: Vector3) -> void:
+	var space := get_world_3d().direct_space_state
+	var from := global_position + Vector3.UP * 0.9
+	var to := global_position + Vector3.DOWN * 0.35
+	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty() and vel.y <= 0.5:
+		_on_ground = true
+		global_position.y = hit.position.y
+		vel.y = 0.0
+		vel.x = move_toward(vel.x, 0.0, 9.0 * dt)
+		vel.z = move_toward(vel.z, 0.0, 9.0 * dt)
+	else:
+		_on_ground = false
+		state = "fall"
+		vel.y -= 18.0 * dt
+		move *= 0.2
+	global_position += (move + vel) * dt
+
+
+func _animate(dt: float) -> void:
+	var moving := state == "walk"
+	_walk_phase += dt * (speed * 4.5 if moving else 0.0)
+	var swing := sin(_walk_phase) * (0.6 if moving else 0.0)
+	if limbs.has("leg_l"):
+		limbs["leg_l"].rotation.x = lerp(limbs["leg_l"].rotation.x, swing, 0.3)
+	if limbs.has("leg_r"):
+		limbs["leg_r"].rotation.x = lerp(limbs["leg_r"].rotation.x, -swing, 0.3)
+	var arm_target := -1.3 if state == "windup" else -swing * 0.7
+	if limbs.has("arm_l"):
+		limbs["arm_l"].rotation.x = lerp(limbs["arm_l"].rotation.x, arm_target, 0.25)
+	if limbs.has("arm_r"):
+		limbs["arm_r"].rotation.x = lerp(limbs["arm_r"].rotation.x, (arm_target if state == "windup" else swing * 0.7), 0.25)
+	body_root.position.y = absf(sin(_walk_phase)) * 0.05 if moving else 0.0
+	if _flash_t > 0.0:
+		_flash_t -= dt
+		if _flash_t <= 0.0:
+			set_overlay(_status_overlay())
+
+
+## Applies a hit from a projectile or explosion. See WeaponDef.on_hit for h.
+func take_hit(h: Dictionary) -> void:
+	if dead:
+		return
+	var dmg: float = float(h.get("damage", 1.0))
+	if h.get("weakspot", false):
+		dmg *= 2.0
+	dmg /= float(h.get("armor", 1.0))
+	if has_status("freeze"):
+		dmg *= 1.5
+	dmg = modify_damage(dmg, h)
+	hp -= dmg
+	h["dealt"] = dmg
+	var dir: Vector3 = h.get("dir", Vector3.FORWARD)
+	var kb: float = float(h.get("knockback", 0.0)) / mass
+	vel += Vector3(dir.x, 0, dir.z).normalized() * kb + Vector3.UP * kb * 0.25
+	_flash_t = 0.07
+	set_overlay(Mk.glow(Color(1, 1, 1, 0.55), 1.5))
+	var pos: Vector3 = h.get("pos", global_position + Vector3.UP)
+	Fx.sparks(pos, accent, 8 if dmg < 3.0 else 14)
+	Audio.play("hit_metal", pos, -2.0)
+	if h.get("weakspot", false):
+		Fx.popup(pos + Vector3.UP * 0.3, "CRIT!", Color("ffd34d"))
+	on_hit(h)
+	if hp <= 0.0:
+		h["killed"] = true
+		die(dir * float(h.get("knockback", 3.0)), "kill", pos)
+
+
+## Override to change damage (shields, armour states). Return the final damage.
+func modify_damage(dmg: float, _h: Dictionary) -> float:
+	return dmg
+
+
+## Override for reactions to being hit (after damage).
+func on_hit(_h: Dictionary) -> void:
+	pass
+
+
+## Override for a death effect (explosions...). Called before the body breaks.
+func on_death(_how: String) -> void:
+	pass
+
+
+func die(impulse: Vector3, how: String, at: Vector3) -> void:
+	if dead:
+		return
+	dead = true
+	active = false
+	on_death(how)
+	died.emit(self, how)
+	Fx.shatter(self, impulse, at)
+	queue_free()
+
+
+func set_overlay(m: Material) -> void:
+	for p in parts:
+		if is_instance_valid(p):
+			p.material_overlay = m
+
+
+func _status_overlay() -> Material:
+	if has_status("freeze"):
+		return Mk.glow(Color(0.55, 0.85, 1.0, 0.45), 1.2)
+	if has_status("burn"):
+		return Mk.glow(Color(1.0, 0.45, 0.1, 0.25 + 0.15 * sin(age * 20.0)), 1.2)
+	if has_status("shock"):
+		return Mk.glow(Color(0.75, 0.6, 1.0, 0.4), 1.5)
+	if has_status("root"):
+		return Mk.glow(Color(0.4, 0.9, 0.3, 0.3), 1.0)
+	return null
+
+
+func _on_status_changed() -> void:
+	if _flash_t <= 0.0:
+		set_overlay(_status_overlay())
+
+
+func _tick_statuses(dt: float) -> void:
+	if statuses.is_empty():
+		return
+	var ended := []
+	for s in statuses:
+		var st: Dictionary = statuses[s]
+		st["t"] = float(st["t"]) - dt
+		if s == "burn":
+			st["acc"] = float(st.get("acc", 0.0)) + dt
+			if float(st["acc"]) >= 0.5:
+				st["acc"] = 0.0
+				hp -= float(st.get("dps", 1.0)) * 0.5
+				Fx.sparks(global_position + Vector3.UP * 1.0, Color("ff7a1a"), 3, 2.0)
+				if hp <= 0.0:
+					die(Vector3.UP * 2.0, "burn", global_position + Vector3.UP)
+					return
+		if float(st["t"]) <= 0.0:
+			ended.append(s)
+	for s in ended:
+		statuses.erase(s)
+	if not ended.is_empty() or statuses.has("burn"):
+		_on_status_changed()

@@ -1,0 +1,67 @@
+// Runs the Godot headless checker and turns engine errors into failures.
+// Usage: node engine/check.mjs [--area weapons|enemies|worlds] [--unit id] [--quick] [--no-import]
+// Writes the full log to .run/last-check.log and prints a short summary.
+import { spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const cfg = JSON.parse(readFileSync(join(ROOT, "engine", "config.json"), "utf8"));
+const GODOT = process.env.GODOT || cfg.godot;
+const GAME = join(ROOT, "game");
+const args = process.argv.slice(2);
+const noImport = args.includes("--no-import");
+const pass = args.filter((a) => a !== "--no-import");
+
+function run(extra, timeout) {
+  const r = spawnSync(GODOT, ["--headless", "--audio-driver", "Dummy", "--path", GAME, ...extra], {
+    encoding: "utf8", timeout, maxBuffer: 64 * 1024 * 1024,
+  });
+  return { code: r.status, out: (r.stdout || "") + (r.stderr || ""), err: r.error };
+}
+
+mkdirSync(join(ROOT, ".run"), { recursive: true });
+let log = "";
+if (!noImport) {
+  const imp = run(["--import"], 300000);
+  log += imp.out;
+  const bad = imp.out.split(/\r?\n/).filter((l) => /SCRIPT ERROR|Parse Error|Failed to load script/i.test(l));
+  if (bad.length) {
+    writeFileSync(join(ROOT, ".run", "last-check.log"), log);
+    console.log(bad.slice(0, 30).join("\n"));
+    console.log(`check: ${bad.length} script errors during import (see .run/last-check.log)`);
+    process.exit(1);
+  }
+}
+const t0 = Date.now();
+const r = run(["--fixed-fps", "60", "res://tools/check.tscn", "--", ...pass], 1500000);
+log += r.out;
+writeFileSync(join(ROOT, ".run", "last-check.log"), log);
+const lines = r.out.split(/\r?\n/);
+const engineErrors = [];
+for (let i = 0; i < lines.length; i++) {
+  const l = lines[i];
+  if (/^(SCRIPT ERROR|ERROR):/.test(l) || /Parse Error/.test(l)) {
+    if (/ObjectDB instances leaked|resources still in use at exit|Pages in use exist at exit/.test(l)) continue;
+    const where = (lines[i + 1] || "").trim();
+    engineErrors.push(l.trim() + (where.startsWith("at:") ? "  " + where : ""));
+  }
+}
+const fails = lines.filter((l) => l.startsWith("FAIL "));
+const notes = lines.filter((l) => l.startsWith("NOTE "));
+const passes = lines.filter((l) => l.startsWith("PASS "));
+const result = lines.find((l) => l.startsWith("RESULT "));
+const uniq = [...new Set(engineErrors)];
+for (const f of fails) console.log(f);
+for (const e of uniq.slice(0, 25)) console.log("ENGINE " + e);
+if (args.includes("--notes") || fails.length + uniq.length === 0) for (const n of notes) console.log(n);
+if (args.includes("--data")) for (const d of lines.filter((l) => l.startsWith("DATA "))) console.log(d);
+const secs = ((Date.now() - t0) / 1000).toFixed(0);
+if (!result) {
+  console.log(`check: the checker did not finish (exit ${r.code}${r.err ? ", " + r.err.message : ""}). See .run/last-check.log`);
+  process.exit(1);
+}
+const total = fails.length + uniq.length;
+console.log(`check: ${passes.length} passed, ${fails.length} failed, ${uniq.length} engine errors, ${notes.length} notes (${secs}s)`);
+process.exit(total > 0 ? 1 : 0);
