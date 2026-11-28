@@ -1,8 +1,14 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Item 1 done (engine, gold units, UI, settings, SFX, checker, LEAD of all areas). Items 3–5 running:
-  Writers start with weapons P1 and enemies P1; worlds P1 next. Specialist review after 4 packages/area.
+- Packages written + committed: weapons P1–P4, enemies P1–P2, worlds P1–P2 (see `node engine/status.mjs`).
+- Running at the end of the last session (check their result first): Opus REVIEW weapons P1–P4, Sonnet WRITE
+  enemies P3. If a package shows "claimed" but its units fail `check`, start a resume Writer for it.
+- Open review notes (Organizer): weapons/REVIEW.md (seedbomb early burst, storm odd-weapon test),
+  worlds/REVIEW.md (canopy fog washes out robots, scrap_tower 4 s idle, rush budget padding).
+- Next steps, in order: commit the review + enemies P3 → FIX weapons P1–P4 items (Sonnet) → enemies P4 (boss),
+  worlds P3 → REVIEW worlds P1–P4 and enemies P1–P4 once each has 4 packages → continue P5+.
+- Measured cost: a Sonnet WRITE package ≈ 6–8 points of the Pro 5-hour window; Organizer checks ≈ 1.
 - USER: please play the gold level (item 2) when you can; content keeps being added meanwhile.
 
 ## Rules

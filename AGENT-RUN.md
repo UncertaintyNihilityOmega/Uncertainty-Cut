@@ -51,3 +51,7 @@ Reply in at most 8 lines.
 `<date time> | <area step> | <model> | 5h <x>% wk <y>% | others: <running>`
 - 2026-11-28 11:10 | Organizer engine + gold + LEAD | opus | 5h 2%→~30% wk 45%→~48% | none
 - 2026-11-28 13:20 | weapons WRITE P1 + enemies WRITE P1 | sonnet x2 | 5h 27% wk 48% | none
+- 2026-11-28 | weapons P1 done ~4 pts, enemies P1 done | sonnet | 5h 36% | 1 running
+- 2026-11-28 | worlds P1, weapons P2, enemies P2, worlds P2, weapons P3, weapons P4 done | sonnet | 5h 43%→61% | 1–2 running
+- 2026-11-28 | weapons REVIEW P1–P4 (opus) + enemies WRITE P3 (sonnet) launched | 5h 61% wk 52% | none before
+- Measured: Sonnet WRITE ≈ 110–160k agent tokens, 3–7 min, ≈ 6–8 points of the 5-hour window each.
