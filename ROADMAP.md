@@ -1,15 +1,13 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 2 ended 2026-11-28 ~15:45 UTC at 5h 51% / week 62% (stopped to wait for the user's playtest and push
-  answer, not for the usage gate). Nothing running, no lock. Everything committed on master.
-- Done this run: snapshots v0.1–v0.4 (all of the user's plan of 2026-11-28) and most of v0.5. 39 checks pass
-  (0 failed, 0 engine errors); new tests: walking, cuts, open_world.
-- Pushed to GitHub on 2026-11-28 (master → origin/main, merged with its initial commit, our README kept;
-  master tracks origin/main). Push again after each snapshot when the user agrees.
-- Waiting for the user: a playtest of walking, Open World and cuts.
-- Next steps, in order: user feedback fixes → v0.5 rest (landmarks, render distance 8/12 timing) → content track
-  (weapons FIX P1–P4, writers P5, enemies REVIEW P1–P4, worlds P4). Unit checks still use the autopilot.
+- Run 3 (2026-11-28, same day): fixed the user's start-up crash (Vulkan device lost on Intel UHD → D3D12),
+  added dash/sprint on E, compass strip, new-robot cards, Open World landmarks. 39 checks pass. Committed;
+  2 commits not pushed yet (push waits for the user's yes).
+- Waiting for the user: (1) a playtest now that the game starts; (2) go-ahead on the daily seed button
+  (explained in chat: one shared seed per calendar day, best run of the day kept).
+- Next steps: user feedback → daily seed if approved → v0.5 rest (render distance 8/12 timing) → content
+  track (weapons FIX P1–P4, writers P5, enemies REVIEW P1–P4, worlds P4).
 
 ## Rules
 - After each step: run `node engine/check.mjs` (0 errors), commit only that step's files, update "Now".
