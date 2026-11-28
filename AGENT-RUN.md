@@ -58,3 +58,4 @@ Reply in at most 8 lines.
 - 2026-11-28 | weapons REVIEW P1–P4 (opus) + enemies WRITE P3 (sonnet) launched | 5h 61% wk 52% | none before
 - Measured: Sonnet WRITE ≈ 110–160k agent tokens, 3–7 min, ≈ 6–8 points of the 5-hour window each.
 - 2026-11-28 | enemies P3 done; weapons REVIEW P1-P4 done (opus, 159k tokens, 9 min, ~10 pts) | 5h 76% wk 54% | run ended
+- 2026-11-28 | enemies P4 done (~4 pts); worlds WRITE P3 launched | sonnet | 5h 82% wk 55% | none
