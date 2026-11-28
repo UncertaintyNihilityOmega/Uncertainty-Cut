@@ -30,7 +30,7 @@ func _run() -> void:
 	_check_miss()
 	_check_instance()
 	_check_convex()
-	_timing()
+	await _timing()
 	print("RESULT errors=%d" % errors)
 	quit(1 if errors > 0 else 0)
 
@@ -85,6 +85,44 @@ func _check_miss() -> void:
 	_ok(r3[0] != null and r3[1] != null, "torus horizontal through centre cut")
 	var r4 := S.slice(t, Plane(Vector3(1, 0, 0), 0.0))
 	_ok(r4[0] != null and r4[1] != null, "torus vertical through hole cut")
+	var r5 := S.slice(t, Plane(Vector3(1, 0, 1).normalized(), 0.5))
+	_ok(r5[0] == null and r5[1] == t, "plane crossing the AABB corner but missing the torus: [null, mesh]")
+	# Non-indexed ArrayMesh with vertex colours, plus a second surface with its own material.
+	var src := BoxMesh.new().surface_get_arrays(0)
+	var sv: PackedVector3Array = src[Mesh.ARRAY_VERTEX]
+	var sn: PackedVector3Array = src[Mesh.ARRAY_NORMAL]
+	var si: PackedInt32Array = src[Mesh.ARRAY_INDEX]
+	var dv := PackedVector3Array()
+	var dn := PackedVector3Array()
+	var dc := PackedColorArray()
+	for i in si:
+		dv.append(sv[i])
+		dn.append(sn[i])
+		dc.append(Color(sv[i].x + 0.5, sv[i].y + 0.5, sv[i].z + 0.5))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = dv
+	arr[Mesh.ARRAY_NORMAL] = dn
+	arr[Mesh.ARRAY_COLOR] = dc
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var ca := CylinderMesh.new().surface_get_arrays(0)
+	var cv: PackedVector3Array = ca[Mesh.ARRAY_VERTEX]
+	for i in cv.size():
+		cv[i] += Vector3(0.3, 0.0, 0.2)
+	ca[Mesh.ARRAY_VERTEX] = cv
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, ca)
+	var m0 := StandardMaterial3D.new()
+	var m1 := StandardMaterial3D.new()
+	am.surface_set_material(0, m0)
+	am.surface_set_material(1, m1)
+	_check("ArrayMesh non-indexed+colors, 2 surfaces", am, Vector3(0.35, 1.0, 0.45).normalized())
+	var rr := S.slice(am, Plane(Vector3(0.35, 1.0, 0.45).normalized(), 0.05))
+	var fm: ArrayMesh = rr[0]
+	_ok(fm.get_surface_count() == 3 and fm.surface_get_material(0) == m0 and fm.surface_get_material(1) == m1
+			and fm.surface_get_material(2) == m0, "multi-surface: materials kept, cap uses surface 0 material")
+	var fc: PackedColorArray = fm.surface_get_arrays(0)[Mesh.ARRAY_COLOR]
+	_ok(fc.size() == fm.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size(), "vertex colours carried over")
 
 
 func _check_instance() -> void:
@@ -157,6 +195,7 @@ func _timing() -> void:
 	var first := 0.0
 	var cut := 0
 	for run in 5:
+		await process_frame
 		var t0 := Time.get_ticks_usec()
 		var outs := []
 		for mi in parts:
@@ -188,6 +227,8 @@ func _timing() -> void:
 		heavy.append(mi)
 	var hb := INF
 	for run in 3:
+		await process_frame
+		await process_frame
 		var t0 := Time.get_ticks_usec()
 		var outs := []
 		for mi in heavy:
@@ -200,6 +241,7 @@ func _timing() -> void:
 	print("TIME 40 mixed box/cyl/sphere/torus: best %.2f ms" % hb)
 	var sb := INF
 	for run in 5:
+		await process_frame
 		var tp := Time.get_ticks_usec()
 		for mi in parts:
 			S.slice(mi.mesh, mi.global_transform.affine_inverse() * wp)

@@ -110,12 +110,15 @@ static func slice(mesh: Mesh, plane: Plane, cap_material: Material = null) -> Ar
 		# Vertex pass: signed distances, and the first vertex on each side (the anchors).
 		var dist := PackedFloat64Array()
 		dist.resize(n)
+		var sd := PackedByteArray()      # 1 = front, 0 = back
+		sd.resize(n)
 		var fa := -1
 		var ba := -1
 		for i in n:
 			var dd := nrm.dot(verts[i]) - pd
 			dist[i] = dd
 			if dd >= 0.0:
+				sd[i] = 1
 				if fa < 0:
 					fa = i
 			elif ba < 0:
@@ -142,32 +145,49 @@ static func slice(mesh: Mesh, plane: Plane, cap_material: Material = null) -> Ar
 		# Triangle pass. Cut vertex k gets index n + k in both halves.
 		var lseg := PackedInt32Array()
 		var edge := {}
-		var slot_f := []
-		var slot_b := []
+		var slot_f := PackedInt32Array()  # cut slot -> front vertex of the edge
+		var slot_b := PackedInt32Array()  # cut slot -> back vertex of the edge
 		for t in range(0, icount, 3):
-			var i0 := idx[t]
-			var i1 := idx[t + 1]
-			var i2 := idx[t + 2]
-			var s0 := dist[i0] >= 0.0
-			var s1 := dist[i1] >= 0.0
-			var s2 := dist[i2] >= 0.0
-			if s0 == s1 and s1 == s2:
+			var ks := sd[idx[t]] + sd[idx[t + 1]] + sd[idx[t + 2]]
+			if ks == 0 or ks == 3:
 				continue
-			# a = the lone vertex, (a, b, c) keeps the winding.
-			var a := i0
-			var b := i1
-			var c := i2
-			if s0 == s1:
-				a = i2
-				b = i0
-				c = i1
-			elif s0 == s2:
-				a = i1
-				b = i2
-				c = i0
-			var ab := _cut(edge, slot_f, slot_b, a, b, dist, n)
-			var ca := _cut(edge, slot_f, slot_b, c, a, dist, n)
-			if dist[a] >= 0.0:
+			# a = the lone vertex (alone on its side), (a, b, c) keeps the winding.
+			var lone := 1 if ks == 1 else 0
+			var a := idx[t]
+			var b := idx[t + 1]
+			var c := idx[t + 2]
+			if sd[b] == lone:
+				a = idx[t + 1]
+				b = idx[t + 2]
+				c = idx[t]
+			elif sd[c] == lone:
+				a = idx[t + 2]
+				b = idx[t]
+				c = idx[t + 1]
+			# Cut slots of edges a-b and c-a, keyed front*n+back so both triangles of an edge share it.
+			var ka := a * n + b if lone == 1 else b * n + a
+			var ab: int = edge.get(ka, -1)
+			if ab < 0:
+				ab = slot_f.size()
+				edge[ka] = ab
+				if lone == 1:
+					slot_f.append(a)
+					slot_b.append(b)
+				else:
+					slot_f.append(b)
+					slot_b.append(a)
+			var kc := a * n + c if lone == 1 else c * n + a
+			var ca: int = edge.get(kc, -1)
+			if ca < 0:
+				ca = slot_f.size()
+				edge[kc] = ca
+				if lone == 1:
+					slot_f.append(a)
+					slot_b.append(c)
+				else:
+					slot_f.append(c)
+					slot_b.append(a)
+			if lone == 1:
 				fi[t] = a
 				fi[t + 1] = n + ab
 				fi[t + 2] = n + ca
@@ -196,21 +216,22 @@ static func slice(mesh: Mesh, plane: Plane, cap_material: Material = null) -> Ar
 		var lw := PackedInt32Array()
 		lw.resize(slot_f.size())
 		for k in slot_f.size():
-			var f: int = slot_f[k]
-			var g: int = slot_b[k]
-			var w := dist[f] / (dist[f] - dist[g])
+			var f := slot_f[k]
+			var g := slot_b[k]
+			var df := dist[f]
+			var w := df / (df - dist[g])
 			var p := verts[f].lerp(verts[g], w)
 			fp.append(p)
 			bp.append(p)
 			if has_n:
 				normals.append(normals[f].lerp(normals[g], w).normalized())
 			if has_t:
-				var tv := Vector3(tang[f * 4], tang[f * 4 + 1], tang[f * 4 + 2]).lerp(
-						Vector3(tang[g * 4], tang[g * 4 + 1], tang[g * 4 + 2]), w).normalized()
-				tang.append(tv.x)
-				tang.append(tv.y)
-				tang.append(tv.z)
-				tang.append(tang[f * 4 + 3])
+				var tf := f * 4
+				var tg := g * 4
+				tang.append(lerpf(tang[tf], tang[tg], w))
+				tang.append(lerpf(tang[tf + 1], tang[tg + 1], w))
+				tang.append(lerpf(tang[tf + 2], tang[tg + 2], w))
+				tang.append(tang[tf + 3])
 			if has_c:
 				cols.append(cols[f].lerp(cols[g], w))
 			if has_uv:
@@ -380,22 +401,6 @@ static func _effective(mi: MeshInstance3D, s: int) -> Material:
 	return null
 
 
-## Cut slot of the crossing edge x-y (shared by the two triangles of the edge).
-## Slots are stored front vertex -> back vertex so both triangles interpolate identically.
-static func _cut(edge: Dictionary, sf: Array, sb: Array, x: int, y: int, dist: PackedFloat64Array, n: int) -> int:
-	var f := x
-	var b := y
-	if dist[x] < 0.0:
-		f = y
-		b = x
-	var key := f * n + b
-	var k: int = edge.get(key, -1)
-	if k < 0:
-		k = sf.size()
-		sf.append(f)
-		sb.append(b)
-		edge[key] = k
-	return k
 
 
 static func _pack(p: PackedVector3Array, nr: PackedVector3Array, t: PackedFloat32Array, c: PackedColorArray,

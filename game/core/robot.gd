@@ -41,6 +41,9 @@ var parts: Array[MeshInstance3D] = []
 var limbs := {}              # name -> Node3D pivot (animated by walk cycle)
 var body_root: Node3D
 var statuses := {}           # name -> {t: seconds left, ...}
+var last_sharp := false      # was the last throwable that hit it sharp? decides cut vs burst on death
+var last_hit_pos := Vector3.ZERO
+var last_hit_dir := Vector3.FORWARD
 
 var _attack_t := 0.0
 var _walk_phase := 0.0
@@ -109,7 +112,7 @@ func has_status(s: String) -> bool:
 	return statuses.has(s)
 
 
-## Adds or refreshes a status. Known: burn{dps}, freeze, shock, root, slow{factor}.
+## Adds or refreshes a status. Known: burn{dps}, poison{dps}, freeze, shock, root, slow{factor}.
 func add_status(s: String, seconds: float, extra := {}) -> void:
 	if dead:
 		return
@@ -288,6 +291,7 @@ func _animate(dt: float) -> void:
 func take_hit(h: Dictionary) -> void:
 	if dead:
 		return
+	_remember_hit(h)
 	var dmg: float = float(h.get("damage", 1.0))
 	if h.get("weakspot", false):
 		dmg *= 2.0
@@ -313,6 +317,20 @@ func take_hit(h: Dictionary) -> void:
 		die(dir * float(h.get("knockback", 3.0)), "kill", pos)
 
 
+## Keeps what the death will look like: the last throwable's edge, where and which
+## way it struck. h.sharp (explosions set false) wins over the projectile's item.
+func _remember_hit(h: Dictionary) -> void:
+	var pj = h.get("projectile", null)
+	if h.has("sharp"):
+		last_sharp = bool(h["sharp"])
+	elif pj != null and is_instance_valid(pj) and pj is Projectile and (pj as Projectile).def != null:
+		last_sharp = (pj as Projectile).def.is_sharp()
+	last_hit_pos = h.get("pos", global_position + Vector3.UP)
+	var d: Vector3 = h.get("dir", Vector3.FORWARD)
+	if d.length() > 0.01:
+		last_hit_dir = d.normalized()
+
+
 ## Override to change damage (shields, armour states). Return the final damage.
 func modify_damage(dmg: float, _h: Dictionary) -> float:
 	return dmg
@@ -335,7 +353,12 @@ func die(impulse: Vector3, how: String, at: Vector3) -> void:
 	active = false
 	on_death(how)
 	died.emit(self, how)
-	Fx.shatter(self, impulse, at)
+	# sharp items cut the robot apart along the last hit; blunt ones (and falls) burst it.
+	# Damage over time (burn, poison) finishes it the way the last throwable would have.
+	if how != "fall" and last_sharp:
+		Fx.cut(self, impulse, last_hit_pos if how != "kill" else at, last_hit_dir)
+	else:
+		Fx.shatter(self, impulse, at)
 	queue_free()
 
 
@@ -352,6 +375,8 @@ func _status_overlay() -> Material:
 		return Mk.glow(Color(0.4, 0.9, 0.3, 0.3), 1.0)
 	if has_status("burn"):
 		return Mk.glow(Color(1.0, 0.45, 0.1, 0.25 + 0.15 * sin(age * 20.0)), 1.2)
+	if has_status("poison"):
+		return Mk.glow(Color(0.55, 0.95, 0.2, 0.22 + 0.12 * sin(age * 9.0)), 1.1)
 	if has_status("shock"):
 		return Mk.glow(Color(0.75, 0.6, 1.0, 0.4), 1.5)
 	return null
@@ -369,18 +394,18 @@ func _tick_statuses(dt: float) -> void:
 	for s in statuses:
 		var st: Dictionary = statuses[s]
 		st["t"] = float(st["t"]) - dt
-		if s == "burn":
+		if s == "burn" or s == "poison":
 			st["acc"] = float(st.get("acc", 0.0)) + dt
 			if float(st["acc"]) >= 0.5:
 				st["acc"] = 0.0
 				hp -= float(st.get("dps", 1.0)) * 0.5
-				Fx.sparks(global_position + Vector3.UP * 1.0, Color("ff7a1a"), 3, 2.0)
+				Fx.sparks(global_position + Vector3.UP * 1.0, Color("ff7a1a") if s == "burn" else Color("9be23a"), 3, 2.0)
 				if hp <= 0.0:
-					die(Vector3.UP * 2.0, "burn", global_position + Vector3.UP)
+					die(Vector3.UP * 2.0, s, global_position + Vector3.UP)
 					return
 		if float(st["t"]) <= 0.0:
 			ended.append(s)
 	for s in ended:
 		statuses.erase(s)
-	if not ended.is_empty() or statuses.has("burn"):
+	if not ended.is_empty() or statuses.has("burn") or statuses.has("poison"):
 		_on_status_changed()

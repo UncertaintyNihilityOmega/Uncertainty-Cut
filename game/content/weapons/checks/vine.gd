@@ -29,8 +29,8 @@ func run(c) -> Array:
 		if a.hp < hp0 - 0.01:
 			break
 	var rooted: bool = a.has_status("root")
-	var poisoned: bool = a.has_status("burn")
-	var dps: float = float(a.statuses["burn"].get("dps", 0.0)) if poisoned else 0.0
+	var poisoned: bool = a.has_status("poison")
+	var dps: float = float(a.statuses["poison"].get("dps", 0.0)) if poisoned else 0.0
 	await c.frames(70)
 	var hp_poisoned: float = a.hp
 	var loss_first: float = hp0 - hp_poisoned

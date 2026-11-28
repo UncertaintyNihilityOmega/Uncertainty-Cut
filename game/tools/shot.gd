@@ -51,6 +51,21 @@ func _ready() -> void:
 	await snap("slowmo")
 	await wait(0.6)
 	await snap("hit")
+	# close-up of a clean cut: a scout 3.5 m ahead, finished by a sharp hit
+	if only == "" or only == "cut":
+		var cst := lvl.current_station()
+		var fwd := -lvl.cam.global_basis.z
+		fwd.y = 0.0
+		var cs := cst.spawn_robot("scout", lvl.player_feet() + fwd.normalized() * 3.5)
+		cs.active = false
+		cs.rotation.y = lvl.player.rotation.y
+		await wait(0.2)
+		var ch := Projectile.chest(cs)
+		cs.take_hit({"pos": ch, "dir": fwd.normalized(), "normal": -fwd, "damage": 99.0, "knockback": 2.0, "weakspot": false, "armor": 1.0, "part": null, "robot": cs, "projectile": null, "killed": false, "sharp": true})
+		Engine.time_scale = 0.15
+		await wait(0.12)
+		await snap("cut")
+		Engine.time_scale = 1.0
 	TimeCtl.set_enabled(false)
 	Game.pause(true)
 	main.ui.show_inventory()

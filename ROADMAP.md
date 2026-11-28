@@ -1,7 +1,7 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 2 started 2026-11-28 ~13:45 UTC (5h window 2%, week 56%). v0.1 and v0.2 finished and committed; working on v0.3.
+- Run 2 started 2026-11-28 ~13:45 UTC (5h window 2%, week 56%). v0.1, v0.2 and v0.3 finished and committed; working on v0.4.
 - The user's plan of 2026-11-28 is split into snapshots v0.1–v0.5 below. The content track (old queue items
   2–8) can resume: walking is in, and the checker keeps the autopilot for unit tests.
 - GitHub remote `origin` added (https://github.com/UncertaintyNihilityOmega/Uncertainty-Cut, branch main holds
@@ -26,15 +26,9 @@
 
 ### v0.2 — On foot (done 2026-11-28; notes in CHANGELOG.md)
 
-### v0.3 — Clean cuts (current)
-- [ ] Sharp throwables cut the robot apart along the plane of the last hit: every part is sliced, each half
-  becomes physical scrap with a bright cut face. Blunt throwables keep the burst into scrap.
-- [ ] Every throwable has `sharp` (blades, discs, darts, spear, saw = sharp; mallet, stone, bombs = blunt).
-- [ ] Damage over time (burn, and a new **poison** status) finishes a robot the way the last throwable that hit
-  it would: cut if it was sharp, burst if it was blunt.
-- [ ] A cut-up death in slow-mo looks clean (cap faces, no holes), and stays within the scrap limit.
+### v0.3 — Clean cuts (done 2026-11-28; notes in CHANGELOG.md)
 
-### v0.4 — Open World (core)
+### v0.4 — Open World (core) (current)
 - [ ] Play button opens a **mode picker**: Islands (the current levels) or Open World.
 - [ ] Open World: a seeded endless world (seed box; empty = random seed, shown so it can be shared; the same
   seed always gives the same world). Terrain is built in chunks around the player, on a worker thread when
@@ -78,7 +72,7 @@
    GitHub release with the exe.
 
 ## Done (current snapshot only)
-- (nothing yet in v0.3; the mesh slicer core/slicer.gd is being written by an Opus agent)
+- (v0.4 in progress: game/world/world_gen.gd and open_world.gd written, not wired to the menu yet)
 
 ## For the user
 - **Play the gold level (item 2).** Double-click `Uncertainty Cut.lnk` in the project folder. Tell the

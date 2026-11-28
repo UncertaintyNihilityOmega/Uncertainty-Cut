@@ -39,7 +39,7 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 		var secs: float = BOSS_ROOT_SECONDS if r.boss else ROOT_SECONDS
 		r.add_status("root", secs)
 		r.set_meta("vine_root_ready", r.age + secs + REGROW_SECONDS)
-	r.add_status("burn", POISON_SECONDS, {"dps": POISON_DPS})
+	r.add_status("poison", POISON_SECONDS, {"dps": POISON_DPS})
 	Fx.burst(h.pos, color, 0.8, 0.3)
 	Audio.play("vine", h.pos, -4.0)
 

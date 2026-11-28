@@ -126,7 +126,7 @@ func explode(pos: Vector3, radius: float, dmg: float, kb: float, color: Color, e
 		var falloff := clampf(1.0 - dir.length() / (radius + 0.5), 0.3, 1.0)
 		r.take_hit({"pos": r.global_position + Vector3.UP, "dir": dir.normalized(), "normal": -dir.normalized(),
 			"damage": dmg * falloff, "knockback": kb * falloff, "weakspot": false, "armor": 1.0,
-			"part": null, "robot": r, "projectile": null, "killed": false})
+			"part": null, "robot": r, "projectile": null, "killed": false, "sharp": false})
 	for b in get_tree().get_nodes_in_group("breakables"):
 		if b is Node3D and (b as Node3D).global_position.distance_to(pos) < radius + 0.5 and b.has_method("shatter"):
 			b.shatter(pos, (b.global_position - pos).normalized() * 8.0)
@@ -166,6 +166,7 @@ func shatter(robot: Robot, impulse: Vector3, at: Vector3) -> void:
 		holder.add_child(rb)
 		var center := xf * (mi.mesh.get_aabb().get_center() if mi.mesh else Vector3.ZERO)
 		rb.global_transform = Transform3D(xf.basis.orthonormalized(), center)
+		mi.material_overlay = null
 		mi.reparent(rb, true)
 		var away := (center - at)
 		away = away.normalized() if away.length() > 0.01 else Vector3.UP
@@ -173,6 +174,121 @@ func shatter(robot: Robot, impulse: Vector3, at: Vector3) -> void:
 		rb.apply_central_impulse((impulse * 0.35 + away * 2.5 + Vector3.UP * 2.0) * rb.mass * randf_range(0.6, 1.2))
 		rb.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-8, 8), randf_range(-8, 8))
 		_add_scrap(rb)
+
+
+## Cuts a robot clean in two along a plane through the last hit (sharp items): every part
+## the plane crosses is sliced (Slicer), each half becomes physical scrap with a glowing
+## cut face, and the two sides spring apart. The plane holds the flight direction and is
+## tilted at random around it, so cuts land diagonal, like a blade stroke.
+func cut(robot: Robot, impulse: Vector3, at: Vector3, dir: Vector3) -> void:
+	var root := _parent()
+	if root == null:
+		return
+	var holder: Node3D = robot.level.scrap_root if robot.level else root
+	var chest := robot.global_position + Vector3.UP * robot.scale_factor * 1.0
+	if at.distance_to(chest) > 1.6 * robot.scale_factor:
+		at = chest
+	var d := dir.normalized() if dir.length() > 0.01 else Vector3.FORWARD
+	var side := d.cross(Vector3.UP)
+	if side.length() < 0.05:
+		side = d.cross(Vector3.RIGHT)
+	side = side.normalized().rotated(d, deg_to_rad(randf_range(-60.0, 60.0)))
+	var plane := Plane(side, at)
+	_slash(at, side.cross(d).normalized(), robot.accent)
+	sparks(at, robot.accent, 22, 9.0)
+	sparks(at, Color("fff3c4"), 10, 6.0)
+	Audio.play("saw_spin", at, -8.0)
+	for mi in robot.parts:
+		if not is_instance_valid(mi) or mi.mesh == null:
+			continue
+		for c in mi.get_children():
+			if c is Area3D:
+				c.queue_free()
+		var halves: Array = [mi, null]
+		if _crosses(mi, plane):
+			halves = Slicer.cut_meshinstance(mi, plane, _cut_material())
+		for k in 2:
+			var half: MeshInstance3D = halves[k]
+			if half == null:
+				continue
+			var sgn := 1.0 if plane.is_point_over((mi.global_transform * half.get_aabb()).get_center()) else -1.0
+			_cut_piece(holder, mi, half, side * sgn, impulse, robot.vel)
+
+
+func _crosses(mi: MeshInstance3D, plane: Plane) -> bool:
+	var box: AABB = mi.global_transform * mi.mesh.get_aabb()
+	var above := false
+	var below := false
+	for k in 8:
+		if plane.is_point_over(box.get_endpoint(k)):
+			above = true
+		else:
+			below = true
+	return above and below
+
+
+## One piece of a cut robot as scrap: its own (sliced or whole) mesh, a convex hull.
+func _cut_piece(holder: Node3D, src: MeshInstance3D, piece: MeshInstance3D, push: Vector3, impulse: Vector3, robot_vel: Vector3) -> void:
+	var xf := src.global_transform
+	var sc := xf.basis.get_scale()
+	var rb := Scrap.new()
+	rb.collision_layer = 4
+	rb.collision_mask = 1 | 4
+	var cs := CollisionShape3D.new()
+	var shape := Slicer.convex_shape(piece.mesh)
+	var pts := shape.points
+	for i in pts.size():
+		pts[i] = pts[i] * sc
+	shape.points = pts
+	cs.shape = shape
+	rb.add_child(cs)
+	var size := (piece.mesh.get_aabb().size * sc).max(Vector3.ONE * 0.06)
+	rb.mass = clampf(size.x * size.y * size.z * 30.0, 0.15, 8.0)
+	holder.add_child(rb)
+	rb.global_transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
+	piece.material_overlay = null   # no hit flash or status glow on scrap
+	if piece == src:
+		src.reparent(rb, true)
+	else:
+		piece.transform = Transform3D(Basis.from_scale(sc), Vector3.ZERO)
+		rb.add_child(piece)
+	rb.linear_velocity = robot_vel * 0.5
+	rb.apply_central_impulse((push * 3.0 + impulse * 0.25 + Vector3.UP * 1.4) * rb.mass * randf_range(0.8, 1.15))
+	rb.angular_velocity = push.cross(Vector3.UP) * randf_range(2.0, 5.0) + Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2))
+	_add_scrap(rb)
+
+
+static var _cut_mat: StandardMaterial3D
+
+## The fresh cut face: hot pale gold, glowing a little.
+func _cut_material() -> StandardMaterial3D:
+	if _cut_mat == null:
+		_cut_mat = Mk.mat(Color("ffe2a8"), 1.2, 0.35, 0.6)
+	return _cut_mat
+
+
+## A bright streak across the cut, fading in a fifth of a second.
+func _slash(pos: Vector3, along: Vector3, color: Color) -> void:
+	var root := _parent()
+	if root == null or along.length() < 0.01:
+		return
+	var m := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.035, 0.035, 2.4)
+	m.mesh = bm
+	var mat := Mk.glow(Color(1, 1, 0.92), 4.0).duplicate() as StandardMaterial3D
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(m)
+	var up := Vector3.UP if absf(along.dot(Vector3.UP)) < 0.95 else Vector3.RIGHT
+	m.global_transform = Transform3D(Basis.looking_at(along, up), pos)
+	m.scale = Vector3(1, 1, 0.2)
+	var tw := m.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(m, "scale", Vector3(1, 1, 1.0), 0.08)
+	tw.tween_property(mat, "albedo_color:a", 0.0, 0.22).set_delay(0.06)
+	tw.chain().tween_callback(m.queue_free)
 
 
 func _add_scrap(rb: RigidBody3D) -> void:

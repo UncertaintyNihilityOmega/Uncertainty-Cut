@@ -12,3 +12,4 @@
   line built from its constants; leafrang `sharp = 1`, beehive `sharp = 0`.
 - leafrang: outward flight is straight; return follows a Bezier through the mirror point (thrown N° right of
   the camera's forward → comes home from N° left). Check extended with three mirror throws (-20°, 0°, 25°).
+- v0.3: vine poisons with the new "poison" status (was "burn"); its check reads "poison".

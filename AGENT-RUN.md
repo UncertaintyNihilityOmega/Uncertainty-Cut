@@ -60,3 +60,4 @@ Reply in at most 8 lines.
 - 2026-11-28 | enemies P3 done; weapons REVIEW P1-P4 done (opus, 159k tokens, 9 min, ~10 pts) | 5h 76% wk 54% | run ended
 - 2026-11-28 | enemies P4 done (~4 pts); worlds WRITE P3 launched | sonnet | 5h 82% wk 55% | none
 - 2026-11-28 | worlds P3 done | sonnet | 5h 86% wk 56% | run ended (gate: 86+8 > 92)
+- 2026-11-28 | v0.3 slicer (core/slicer.gd + tools/slicer_test.gd) | opus agent | 5h 36%→~45% | 196k tokens, 20 min

@@ -3,6 +3,19 @@
 Snapshots (v0.1, v0.2, …) are notes of what was done, not releases. Full versions (v1, v2, …) are released on
 GitHub.
 
+## v0.3 — Clean cuts (2026-11-28)
+- Sharp throwables (blades, discs, darts, spear, saw, leafrang) cut the robot apart along a plane through the
+  last hit: the plane holds the throw's direction and is tilted at random, every part it crosses is sliced in
+  two with a glowing cut face, the halves spring apart as physical scrap, and a bright slash streak flashes
+  across. Blunt ones (mallet, stone, seed bomb, beehive, blasts) still burst robots into scrap.
+- New mesh slicer (core/slicer.gd): exact triangle splitting, closed caps (rings and holes too), convex hulls
+  for the pieces; about 6.6 ms to cut a Sprocket Scout (18 parts), 2.4 ms to burst one.
+- New **poison** status (green glow and sparks); the Vine infusion now poisons instead of burning. A robot
+  finished by burn or poison is cut or burst depending on the last throwable that hit it.
+- Scrap no longer keeps the white hit flash or a status glow.
+- Checker: a cut test (sharp kill: 18 parts → 22 pieces; blunt kill: 18 → 18; poison after kunai: cut; after
+  mallet: burst).
+
 ## v0.2 — On foot (2026-11-28)
 - The player walks: WASD, Space to jump, mouse to look (the mouse is captured while playing and throws go to
   the centre of the screen). No more gliding from perch to perch: an island wakes when you walk onto it or

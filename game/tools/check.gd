@@ -86,6 +86,7 @@ func _run() -> void:
 		for n in [1, 6, 12]:
 			await smoke_level(n)
 		await check_walking()
+		await check_cuts()
 
 
 # ---------------------------------------------------------------- helpers
@@ -505,5 +506,53 @@ func check_walking() -> void:
 		report[id]["edge_gap_m"] = snappedf(st.size.x * 0.5 - local.x, 0.01)
 		if local.x > st.size.x * 0.5 + 0.2:
 			fail(id, "the scout stepped past the edge (local x %.2f, half width %.2f)" % [local.x, st.size.x * 0.5])
+	await free_level(lvl)
+	ok(id)
+
+
+## Clean cuts (v0.3): a sharp kill slices the parts (more scrap pieces than parts, cut
+## faces), a blunt kill bursts them (one piece per part), and poison finishes a robot
+## the way the last item that hit it would.
+func check_cuts() -> void:
+	var id := "cuts"
+	var lvl := make_level(3, {"biome": "verdant", "encounter": "wave", "enemy": "scout"})
+	await arrive(lvl)
+	for r in lvl.robots():
+		r.set_physics_process(false)
+		r.global_position += Vector3(0, 80, 0)
+	var st := lvl.current_station()
+	var data := {}
+	for k in [["kunai", true, "kill"], ["mallet", false, "kill"], ["kunai", true, "poison"], ["mallet", false, "poison"]]:
+		Fx.clear()
+		for c in lvl.scrap_root.get_children():
+			c.free()
+		var r := st.spawn_robot("scout", st.to_world(Vector3(0, 0, -1.0)))
+		r.active = false
+		await frames(2)
+		var parts := r.parts.size()
+		var w: WeaponDef = Registry.weapons[k[0]]
+		var h := {"pos": Projectile.chest(r), "dir": Vector3.FORWARD, "normal": Vector3.BACK, "damage": 0.5 if k[2] == "poison" else 99.0,
+			"knockback": 1.0, "weakspot": false, "armor": 1.0, "part": null, "robot": r, "projectile": null, "killed": false, "sharp": w.is_sharp()}
+		var t0 := Time.get_ticks_usec()
+		r.take_hit(h)
+		if k[2] == "poison":
+			r.hp = 0.2
+			r.add_status("poison", 3.0, {"dps": 1.0})
+			r.active = true
+			await frames(40)
+		var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		await frames(2)
+		var pieces := lvl.scrap_root.get_child_count()
+		var key := "%s_%s" % [k[0], k[2]]
+		data[key] = {"parts": parts, "pieces": pieces}
+		if k[2] == "kill":
+			data[key]["ms"] = snappedf(ms, 0.1)
+		if is_instance_valid(r) and not r.dead:
+			fail(id, "%s: the scout did not die" % key)
+		elif k[1] and pieces <= parts:
+			fail(id, "%s: sharp kill left %d pieces for %d parts (expected some parts cut in two)" % [key, pieces, parts])
+		elif not k[1] and pieces != parts:
+			fail(id, "%s: blunt kill left %d pieces for %d parts (expected one per part)" % [key, pieces, parts])
+	report[id] = data
 	await free_level(lvl)
 	ok(id)
