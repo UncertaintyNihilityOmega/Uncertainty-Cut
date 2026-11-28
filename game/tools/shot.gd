@@ -60,6 +60,10 @@ func _ready() -> void:
 		cs.active = false
 		cs.rotation.y = lvl.player.rotation.y
 		await wait(0.2)
+		if not is_instance_valid(cs) or cs.dead:
+			cs = cst.spawn_robot("scout", lvl.player_feet() + fwd.normalized() * 3.5)
+			cs.active = false
+			await get_tree().process_frame
 		var ch := Projectile.chest(cs)
 		cs.take_hit({"pos": ch, "dir": fwd.normalized(), "normal": -fwd, "damage": 99.0, "knockback": 2.0, "weakspot": false, "armor": 1.0, "part": null, "robot": cs, "projectile": null, "killed": false, "sharp": true})
 		Engine.time_scale = 0.15

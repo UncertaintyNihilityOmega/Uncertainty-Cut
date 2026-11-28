@@ -37,5 +37,8 @@ common/max_physics_steps_per_frame=8
 
 [rendering]
 
+rendering_device/driver.windows="d3d12"
+rendering_device/fallback_to_vulkan=true
+
 anti_aliasing/quality/msaa_3d=2
 environment/defaults/default_clear_color=Color(0.55, 0.78, 0.86, 1)

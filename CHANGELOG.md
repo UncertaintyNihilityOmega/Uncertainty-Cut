@@ -3,6 +3,12 @@
 Snapshots (v0.1, v0.2, …) are notes of what was done, not releases. Full versions (v1, v2, …) are released on
 GitHub.
 
+## v0.5 — Open World biomes, menu and fixes (in progress)
+- **Crash fix:** on Intel UHD graphics the game flashed white blobs and crashed a few frames after start
+  ("Vulkan device was lost" in the log; the GPU driver's Vulkan 1.3.211 fails during the menu's UI pass).
+  The game now uses Direct3D 12 on Windows (same Forward+ look; Vulkan stays as the fallback). Checked: 45 s
+  normal start and the full screenshot tour on D3D12 with no crash.
+
 ## v0.4 — Open World (2026-11-28)
 - **PLAY** now opens a world picker: **Islands** (the levels, with a biome choice: Any, Verdant Terraces,
   Mistwood Canopy) or **Open World** (a seed box: empty picks a random seed; the seed is shown on the HUD,
