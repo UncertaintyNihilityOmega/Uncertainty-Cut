@@ -1,17 +1,15 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 1 ended 2026-11-28 at 5h 76% / week 54% (5-hour window resets 13:40 UTC). Nothing is running; no lock.
+- Run 1 continuing (user rule: work until the 5-hour window would hit 100%, gate in AGENT-RUN.md).
+  Running: Sonnet WRITE enemies P4 (boss_harvester). If it shows "claimed" with failing checks, resume it.
 - Written + committed: weapons P1–P4 (reviewed), enemies P1–P3, worlds P1–P2. 32 units pass the full check.
 - Next steps, in order:
-  1. Organizer: answer game/content/weapons/REQUESTS.md — fix the gravity step in game/player/thrower.gd
-     throw_toward (`v.y += 0.5 * w.gravity * (t + Engine.time_scale / Engine.physics_ticks_per_second)`),
-     then remove the on_throw lift from weapons/units/seedbomb.gd (and beehive if present) and update the
-     lobbed-items rule in weapons/BRIEF.md; full check. Optional: a "poison" status in game/core/robot.gd.
+  1. (done 2026-11-28: lobbed-throw aim fixed in thrower.gd, seedbomb lift removed.) Optional: "poison" status.
   2. Sonnet FIX weapons P1–P4: the open "- [ ]" items in weapons/REVIEW.md (leafrang curve, beehive early
      burst, thornspear boss pin, bamboo darts range/check, sunstar description). One FIX agent for all four
      packages (prompt: "FIX P1-P4", run done "FIX Pn" per package).
-  3. Writers: enemies P4 (boss_harvester), worlds P3 (barrels, boss, lift), weapons P5.
+  3. Writers: worlds P3 (barrels, boss, lift), weapons P5.
   4. Opus REVIEW enemies P1–P4 and worlds P1–P4 when each has 4 written packages. worlds/REVIEW.md already
      holds Organizer notes (canopy fog too thick, scrap_tower 4 s idle, rush budget padding).
 - USER: please play the gold level (item 2) when you can; content keeps being added meanwhile.
