@@ -1,7 +1,8 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 3 ended 2026-11-28 ~16:30 UTC at about 5h 80% / week 66% (usage gate). Nothing running, no lock.
+- Run 3 ended 2026-11-28 ~16:35 UTC at 5h 88% / week 67% (usage gate; waiting for the reset at 18:40 UTC).
+  Nothing running, no lock.
   Committed, not pushed (push only with the user's yes).
 - Done in run 3: crash fix (D3D12), moving-bars fix (glow off by default, settings v2), dash/sprint on E,
   compass, new-robot cards, landmarks, daily seed, checker fail-fast, render distance 8/12 timing, weapons
