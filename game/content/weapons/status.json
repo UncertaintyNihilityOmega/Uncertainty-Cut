@@ -4,12 +4,19 @@
       "state": "written",
       "when": "2026-11-28 09:24",
       "summary": "sunstar, leafrang, mallet. Leafrang deviates from the package: late curve, 0.5 s/15 m range, slow-start homing return (see Writer's notes). Mallet adds a small shockwave shove."
+    },
+    "P2": {
+      "state": "written",
+      "when": "2026-11-28 09:30",
+      "summary": "seedbomb, thornspear, storm. Thornspear roots every robot hit (not only the last) so a single hit roots; see Writer's notes. Seedbomb bursts ~2 m before the aimed floor point because of hit_radius 0.2 and the descending arc."
     }
   },
   "reviews": [],
   "log": [
     "gold units kunai, solar built by the Organizer (P0)",
     "2026-11-28 09:20 claim P1",
-    "2026-11-28 09:24 done WRITE P1: sunstar, leafrang, mallet. Leafrang deviates from the package: late curve, 0.5 s/15 m range, slow-start homing return (see Writer's notes). Mallet adds a small shockwave shove."
+    "2026-11-28 09:24 done WRITE P1: sunstar, leafrang, mallet. Leafrang deviates from the package: late curve, 0.5 s/15 m range, slow-start homing return (see Writer's notes). Mallet adds a small shockwave shove.",
+    "2026-11-28 09:25 claim P2",
+    "2026-11-28 09:30 done WRITE P2: seedbomb, thornspear, storm. Thornspear roots every robot hit (not only the last) so a single hit roots; see Writer's notes. Seedbomb bursts ~2 m before the aimed floor point because of hit_radius 0.2 and the descending arc."
   ]
 }
