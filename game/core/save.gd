@@ -22,6 +22,7 @@ func defaults() -> Dictionary:
 		"mode": "islands",       # last mode played: islands | open (also picks the menu background)
 		"island_biome": "",      # "" = the usual rotation
 		"seed_text": "",         # last Open World seed box text
+		"seen_robots": [],       # robot types already introduced by the new-robot card
 		"open_best": {"time": 0.0, "kills": 0, "distance": 0.0},
 	}
 

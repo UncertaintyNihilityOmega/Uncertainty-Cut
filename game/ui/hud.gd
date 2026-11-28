@@ -157,6 +157,8 @@ func _ready() -> void:
 	add_child(_fps)
 
 	add_child(RobotMarkers.new())
+	add_child(CompassStrip.new())
+	add_child(NewRobotCard.new())
 	_cross = Crosshair.new()
 	add_child(_cross)
 

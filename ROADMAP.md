@@ -35,13 +35,13 @@
 ### v0.4 — Open World (core) (done 2026-11-28; notes in CHANGELOG.md)
 
 ### v0.5 — Open World biomes and menu (current)
-Done so far (2026-11-28): five blended biomes with their own props, robot mix and music; Islands biome picker;
+Done so far (2026-11-28): start-up crash fix (D3D12), dash/sprint on E, compass strip, new-robot cards,
+landmarks with seed pods; five blended biomes with their own props, robot mix and music; Islands biome picker;
 menu background follows the last mode; frame rate measured at render distance 5.
 - [ ] USER: play Open World and Islands on foot and say what feels wrong (speed, jump, mouse, density, colours).
 - [ ] Frame time at render distance 8 and 12 on the user's PC; if low, a far-chunk LOD (8 m cells) and
   fewer props beyond 100 m.
-- [ ] Landmarks per biome (greenhouse ruins, scrap towers, frozen turbines) a few hundred metres apart, so
-  the world has places to walk to.
+- [ ] Daily seed button: explained to the user 2026-11-28, waiting for their go-ahead before building it.
 - [ ] README and CHANGELOG for v0.1–v0.5 checked against the game by the user, then this snapshot closes.
 
 ## Open items

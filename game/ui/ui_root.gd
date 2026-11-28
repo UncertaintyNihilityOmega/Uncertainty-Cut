@@ -90,11 +90,11 @@ func show_play() -> void:
 	push(PlayMenu.new())
 
 
-func show_library() -> void:
+func show_library(focus_id := "") -> void:
 	for s in _stack:
 		if s is LibraryMenu:
 			return
-	push(LibraryMenu.new())
+	push(LibraryMenu.new(focus_id))
 
 
 func show_result(stats: Dictionary, newly: Array) -> void:

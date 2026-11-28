@@ -12,6 +12,11 @@ var _list: VBoxContainer
 var _detail: VBoxContainer
 var _tab_btns := {}
 var _rows := {}
+var _focus := ""
+
+
+func _init(focus_id := "") -> void:
+	_focus = focus_id
 
 
 func _ready() -> void:
@@ -57,6 +62,9 @@ func _ready() -> void:
 	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dsc.add_child(_detail)
 	_set_tab("enemies")
+	if _focus != "" and Registry.enemies.has(_focus):
+		_selected = _focus
+		refresh()
 
 
 func refresh() -> void:

@@ -121,7 +121,7 @@ func _ready() -> void:
 	await wait(0.5)
 	await snap("bridge")
 	# Open World: the mode picker, then a world, timed
-	if only == "" or only.begins_with("open") or only == "play_menu":
+	if only == "" or only.begins_with("open") or only == "play_menu" or only == "landmark":
 		Game.show_menu()
 		await wait(0.5)
 		main.ui.show_play()
@@ -160,6 +160,23 @@ func _ready() -> void:
 		await wait(0.6)
 		print("DATA yaw after wait ", ow.player.rotation.y, " basis ", ow.player.global_basis.z)
 		await snap("open_2")
+		# the nearest landmark, seen from 20 m, with the compass and a new-robot card
+		var lms: Array = ow.wg.landmarks_near(ow.player.global_position, 900.0)
+		if not lms.is_empty():
+			lms.sort_custom(func(x, y): return Vector3(x.pos).distance_to(ow.player.global_position) < Vector3(y.pos).distance_to(ow.player.global_position))
+			var lm: Dictionary = lms[0]
+			var from := Vector3(lm.pos) + Vector3(14.0, 0.0, 14.0)
+			from.y = ow.wg.height_at(from.x, from.z) + 0.5
+			ow.player.global_position = from
+			ow.player.velocity = Vector3.ZERO
+			ow.player.look_at_point(Vector3(lm.pos) + Vector3.UP * 4.0)
+			ow.player.rotation.y += 0.25
+			var tl := TimeCtl.real_now()
+			while TimeCtl.real_now() - tl < 6.0:
+				ow.player.look_at_point(Vector3(lm.pos) + Vector3.UP * 4.0)
+				ow.player.rotation.y += 0.25
+				await get_tree().process_frame
+			await snap("landmark")
 		Save.data.mode = "open"
 		Save.data.seed_text = "uncertainty"
 		Game.show_menu()

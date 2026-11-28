@@ -8,6 +8,19 @@ GitHub.
   ("Vulkan device was lost" in the log; the GPU driver's Vulkan 1.3.211 fails during the menu's UI pass).
   The game now uses Direct3D 12 on Windows (same Forward+ look; Vulkan stays as the fallback). Checked: 45 s
   normal start and the full screenshot tour on D3D12 with no crash.
+- **Dash and sprint on E:** tap to dash (17 m/s for 0.2 s, one extra dash in the air, 0.75 s cooldown, a
+  short FOV kick), hold to sprint (1.5x walking speed). Measured: one dash = 4.1 m. Shift is only "fly down"
+  in Creative Mode again.
+- **Compass strip** at the top of the HUD: headings slide by as you turn; robots within 70 m are pips at their
+  bearing (bigger and redder when close, gold for bosses) or arrows at the edges when they are behind you; the
+  next island to clear (Islands) and landmarks with a seed pod (Open World) are green leaves.
+- **New-robot card:** the first time a robot type comes within 30 m, its Library entry slides in on the right
+  (live preview, description, health, speed, attack) for 7 s. **L** pauses and opens the Library at that
+  robot. Each type is introduced once (saved).
+- **Landmarks** in Open World: up to one per 256 m square (same seed, same places), one kind per biome:
+  Greenhouse Ruin (Verdant), Mistwood Tree-house, Solar Spire (Dunes), Frozen Turbine (Fjord), Scrap Tower
+  (Rust Flats). Each has a name banner, robots that come to guard it as you approach, and a glowing seed pod
+  that gives a heart back and 10 seeds. Measured: 41 landmarks of all 5 kinds within 1.2 km of the start.
 
 ## v0.4 — Open World (2026-11-28)
 - **PLAY** now opens a world picker: **Islands** (the levels, with a biome choice: Any, Verdant Terraces,

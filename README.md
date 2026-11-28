@@ -33,7 +33,8 @@ source (below).
 | Settings: audio, video, gameplay, key rebinding | working |
 | Walking (WASD, jump, mouse look), Creative Mode flying, robot highlight (Z), railed bridges, robots that stay on their island | v0.2 |
 | Clean cuts: sharp items slice robots along the last hit; poison | v0.3 |
-| Open World: a seeded endless world, 5 blended biomes, render distance, robots all around you | v0.4 |
+| Open World: a seeded endless world, 5 blended biomes, landmarks with seed pods, render distance, robots all around you | v0.4–v0.5 |
+| Compass strip (robots, next island, landmarks), new-robot cards, dash and sprint | v0.5 |
 | Windows download | planned for v1 |
 
 The build queue and what is next: `ROADMAP.md`. What changed: `CHANGELOG.md`.
@@ -43,6 +44,7 @@ The build queue and what is next: `ROADMAP.md`. What changed: `CHANGELOG.md`.
 | Key | Does |
 | --- | --- |
 | W A S D | walk |
+| E | dash (tap; once more in the air), sprint (hold) |
 | Space | jump (fly up in Creative Mode) |
 | Shift | fly down (Creative Mode) |
 | Mouse | look and aim (the throw goes to the centre of the screen) |
@@ -50,6 +52,7 @@ The build queue and what is next: `ROADMAP.md`. What changed: `CHANGELOG.md`.
 | Q or right mouse | slow-mo switch |
 | 1 2 3 or the wheel | switch item |
 | Z | neon boxes around every robot, with its distance in metres |
+| L | open the Library at the robot you just met |
 | Tab | satchel (inventory) |
 | Esc | pause and settings |
 

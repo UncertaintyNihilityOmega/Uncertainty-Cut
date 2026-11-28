@@ -13,6 +13,8 @@ const CHUNK := 32.0
 const CELLS := 16              # quads per chunk side
 const CELL := CHUNK / CELLS    # 2 m
 const SEA := 0.0
+const LM_CELL := 256.0          # at most one landmark per 256 m square
+const LM_CHANCE := 0.7
 ## Metres past which each prop part is hidden.
 const FADE := {"flower": 45.0, "stem": 70.0, "cap": 70.0, "rock": 110.0, "post": 70.0, "panel": 110.0,
 	"cactus": 120.0, "trunk": 150.0, "crown": 170.0, "cone": 170.0, "pole": 400.0, "blade": 400.0}
@@ -154,6 +156,37 @@ func find_land(near: Vector2) -> Vector3:
 	return Vector3(near.x, maxf(height_at(near.x, near.y), SEA + 1.0), near.y)
 
 
+## The landmark of a 256 m square, or {} (seeded: same seed, same landmarks).
+## Keys: id, kind, pos (world, on the ground), yaw, name.
+func landmark_in_cell(cx: int, cz: int) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(cx, cz, seed_value + 7777))
+	if rng.randf() > LM_CHANCE:
+		return {}
+	var x := (cx + rng.randf_range(0.25, 0.75)) * LM_CELL
+	var z := (cz + rng.randf_range(0.25, 0.75)) * LM_CELL
+	var h := height_at(x, z)
+	if h < SEA + 1.5:
+		return {}
+	var kind: String = Landmarks.BY_BIOME.get(String(BIOMES[biome_at(x, z)].id), "greenhouse")
+	return {"id": "%d_%d" % [cx, cz], "kind": kind, "pos": Vector3(x, h, z), "yaw": rng.randf() * TAU, "name": Landmarks.NAMES[kind]}
+
+
+## Landmarks within radius of a point.
+func landmarks_near(p: Vector3, radius: float) -> Array:
+	var out := []
+	var c0 := floori((p.x - radius) / LM_CELL)
+	var c1 := floori((p.x + radius) / LM_CELL)
+	var r0 := floori((p.z - radius) / LM_CELL)
+	var r1 := floori((p.z + radius) / LM_CELL)
+	for cz in range(r0, r1 + 1):
+		for cx in range(c0, c1 + 1):
+			var lm := landmark_in_cell(cx, cz)
+			if not lm.is_empty() and Vector2(lm.pos.x - p.x, lm.pos.z - p.z).length() <= radius:
+				out.append(lm)
+	return out
+
+
 # ---------------------------------------------------------------- chunk data (any thread)
 
 ## Everything a chunk needs, as plain arrays (no nodes).
@@ -201,8 +234,13 @@ func build_chunk(k: Vector2i) -> Dictionary:
 			var c2 := a + CELLS + 1
 			var d := c2 + 1
 			idx.append_array([a, b, c2, b, d, c2])
+	var lm := landmark_in_cell(floori(ox / LM_CELL), floori(oz / LM_CELL))
+	if not lm.is_empty():
+		var lp: Vector3 = lm.pos
+		if lp.x < ox or lp.x >= ox + CHUNK or lp.z < oz or lp.z >= oz + CHUNK:
+			lm = {}
 	return {"k": k, "verts": verts, "norms": norms, "cols": vcols, "idx": idx, "heights": heights,
-		"props": _props(k)}
+		"props": _props(k, lm), "landmark": lm}
 
 
 func _ground_color(x: float, z: float, w: PackedFloat32Array) -> Color:
@@ -231,7 +269,7 @@ func _cliff_color(x: float, z: float) -> Color:
 
 
 ## Prop transforms and colours for a chunk, from a chunk-seeded RNG.
-func _props(k: Vector2i) -> Dictionary:
+func _props(k: Vector2i, lm: Dictionary = {}) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(k.x, k.y, seed_value))
 	var out := {}
@@ -242,6 +280,8 @@ func _props(k: Vector2i) -> Dictionary:
 		var lz := rng.randf() * CHUNK
 		var x := k.x * CHUNK + lx
 		var z := k.y * CHUNK + lz
+		if not lm.is_empty() and Vector2(x - lm.pos.x, z - lm.pos.z).length() < 9.0:
+			continue   # keep the landmark's ground clear
 		var w := weights_at(x, z)
 		var h := _height(x, z, w)
 		if h < SEA + 0.8:
@@ -426,6 +466,11 @@ static func make_chunk_node(data: Dictionary, shared: Dictionary) -> Node3D:
 			pcs.shape = bx
 			pcs.transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
 		body.add_child(pcs)
+	var lm: Dictionary = data.get("landmark", {})
+	if not lm.is_empty():
+		var node := Landmarks.build(lm)
+		node.position = Vector3(lm.pos) - root.position
+		root.add_child(node)
 	# props as one MultiMesh per part
 	for part in props:
 		if part == "_shapes":

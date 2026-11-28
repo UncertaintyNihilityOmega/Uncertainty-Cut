@@ -29,6 +29,10 @@ var _biome_now := ""
 var _shared := {}              # prop meshes and materials, built once
 var render_chunks := 6
 var spawn_dists: Array[float] = []   # distance of each spawn from the player (tests)
+var pods_taken := {}           # landmark id -> true (this run)
+var guarded := {}              # landmark id -> true once its guards came
+var named := {}                # landmark id -> true once its name banner showed
+var _lm_t := 0.0
 
 
 func _init(text := "", is_preview := false) -> void:
@@ -125,6 +129,10 @@ func _process(dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	if preview or finished:
 		return
+	_lm_t -= dt
+	if _lm_t <= 0.0:
+		_lm_t = 0.25
+		_tick_landmarks()
 	_spawn_t -= dt
 	if _spawn_t <= 0.0:
 		_spawn_t = 1.1
@@ -204,6 +212,12 @@ func _add_chunk(k: Vector2i, data: Dictionary) -> void:
 	var node := WorldGen.make_chunk_node(data, _shared)
 	add_child(node)
 	chunks[k] = node
+	# a pod already taken stays gone when its chunk is built again
+	var lm: Dictionary = data.get("landmark", {})
+	if not lm.is_empty() and pods_taken.has(lm.id):
+		var pod := node.find_child("Pod", true, false)
+		if pod:
+			pod.queue_free()
 
 
 func _exit_tree() -> void:
@@ -298,6 +312,66 @@ func biome_name() -> String:
 
 # ---------------------------------------------------------------- robots
 
+## Landmarks: a name banner when you get close, guards when you come within 45 m,
+## and the seed pod (a heart back and 10 seeds) when you walk into it.
+func _tick_landmarks() -> void:
+	var p := player.global_position
+	for lm in wg.landmarks_near(p, 60.0):
+		var d := Vector2(lm.pos.x - p.x, lm.pos.z - p.z).length()
+		if d < 35.0 and not named.has(lm.id):
+			named[lm.id] = true
+			Game.banner(String(lm.name).to_upper())
+		if d < 45.0 and not guarded.has(lm.id):
+			guarded[lm.id] = true
+			_spawn_guards(lm)
+		var pod_at: Vector3 = Vector3(lm.pos) + Vector3.UP * Landmarks.POD_HEIGHT
+		if not pods_taken.has(lm.id) and player.eye().distance_to(pod_at) < 2.2:
+			_take_pod(lm)
+
+
+func _spawn_guards(lm: Dictionary) -> void:
+	var count := 2 + mini(int(float(stats.time) / 90.0), 3)
+	for i in count:
+		var a := TAU * i / count + randf() * 0.5
+		var at := Vector3(lm.pos) + Vector3(cos(a), 0.0, sin(a)) * randf_range(6.0, 9.0)
+		var h := wg.height_at(at.x, at.z)
+		if h < WorldGen.SEA + 0.5:
+			continue
+		at.y = h
+		var id := _pick_enemy(wg.biome_at(at.x, at.z))
+		if id == "":
+			return
+		var r := Registry.make_enemy(id)
+		r.position = at + Vector3.UP * 0.2
+		add_robot(r)
+		r.activate()
+
+
+func _take_pod(lm: Dictionary) -> void:
+	pods_taken[lm.id] = true
+	var node := chunks.get(chunk_of(lm.pos)) as Node3D
+	if node:
+		var pod := node.find_child("Pod", true, false)
+		if pod:
+			Fx.burst((pod as Node3D).global_position, Color("b8ff6a"), 2.5, 0.5)
+			pod.queue_free()
+	hearts = mini(hearts + 1, max_hearts)
+	stats["pods"] = int(stats.get("pods", 0)) + 1
+	Save.data.seeds = int(Save.data.seeds) + 10
+	Save.save()
+	Fx.popup(player.eye() + player.global_basis * Vector3(0, 0.3, -2.0), "+♥  +10 ✿", Color("b8ff6a"))
+	Audio.play("heal")
+
+
+## Landmarks (not yet emptied) within radius, for the compass.
+func landmark_marks(radius := 500.0) -> Array:
+	var out := []
+	for lm in wg.landmarks_near(focus(), radius):
+		if not pods_taken.has(lm.id):
+			out.append(lm)
+	return out
+
+
 ## Difficulty grows with time survived, like a level number.
 func danger_level() -> int:
 	return 1 + int(float(stats.time) / 35.0)
@@ -372,6 +446,7 @@ func _final_stats(did_win: bool) -> Dictionary:
 	s["seed"] = seed_text
 	s["distance"] = float(stats.get("distance", 0.0))
 	s["biome"] = biome_name()
+	s["pods"] = int(stats.get("pods", 0))
 	return s
 
 

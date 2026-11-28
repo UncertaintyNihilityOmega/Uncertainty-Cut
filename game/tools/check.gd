@@ -479,6 +479,17 @@ func check_walking() -> void:
 	report[id] = {"walk_s": snappedf(walked, 0.1), "walked_m": snappedf(from.distance_to(lvl.player.global_position), 0.1)}
 	if not st1.active:
 		fail(id, "station 1 did not wake after walking toward it for 15 s (walked %.1f m)" % from.distance_to(lvl.player.global_position))
+	# dash: tap E, it should cover several metres in a fifth of a second
+	var before := lvl.player.global_position
+	Input.action_press("dash")
+	await frames(2)
+	Input.action_release("dash")
+	await frames(14)
+	var dash_m := Vector2(lvl.player.global_position.x - before.x, lvl.player.global_position.z - before.z).length()
+	report[id]["dash_m"] = snappedf(dash_m, 0.01)
+	if dash_m < 2.5:
+		fail(id, "a dash moved the player only %.2f m (expected 2.5+)" % dash_m)
+	await frames(60)
 	# fall: one heart, back on safe ground
 	lvl.god = false
 	var hearts := lvl.hearts
@@ -598,6 +609,15 @@ func check_open_world() -> void:
 				land += 1
 	if seen.size() < 4:
 		fail(id, "only %d biomes in a 4.8 km square (expected 4+)" % seen.size())
+	var lms := a.landmarks_near(Vector3.ZERO, 1200.0)
+	var lms2 := b.landmarks_near(Vector3.ZERO, 1200.0)
+	if lms.size() < 6:
+		fail(id, "only %d landmarks within 1.2 km (expected 6+)" % lms.size())
+	if str(lms) != str(lms2):
+		fail(id, "the same seed placed different landmarks")
+	var kinds := {}
+	for lm in lms:
+		kinds[lm.kind] = true
 	# a live world
 	Settings.values["render_distance"] = 4
 	var ow := OpenWorld.new("uncertainty")
@@ -626,13 +646,29 @@ func check_open_world() -> void:
 		for dist in ow.spawn_dists:
 			if dist < OpenWorld.SPAWN_MIN - 0.5 or dist > OpenWorld.SPAWN_MAX + 0.5:
 				fail(id, "a robot spawned %.1f m from the player (expected %d-%d)" % [dist, OpenWorld.SPAWN_MIN, OpenWorld.SPAWN_MAX])
+	# walk into the nearest landmark's pod: a heart back
+	var near: Array = ow.wg.landmarks_near(ow.player.global_position, 700.0)
+	var pod_ok := false
+	if not near.is_empty():
+		var lm: Dictionary = near[0]
+		ow.hearts = 3
+		ow.player.global_position = Vector3(lm.pos) + Vector3(0, 0.6, 0)
+		ow.player.velocity = Vector3.ZERO
+		var tt := 0.0
+		while not ow.pods_taken.has(lm.id) and tt < 6.0:
+			ow.player.global_position = Vector3(lm.pos) + Vector3(0, 0.6, 0)
+			await frames(6)
+			tt += 0.1
+		pod_ok = ow.pods_taken.has(lm.id) and ow.hearts == 4
+		if not pod_ok:
+			fail(id, "walking into the %s pod did not give a heart back (hearts %d)" % [lm.kind, ow.hearts])
 	ow.set_render_distance(2)
 	await frames(10)
 	# chunks are dropped one ring past the render distance (no flicker at the border)
 	if ow.chunks.size() > 7 * 7:
 		fail(id, "render distance 2 kept %d chunks (expected at most 49)" % ow.chunks.size())
 	report[id] = {"chunk_ms": snappedf(chunk_ms, 0.1), "biomes_in_4.8km": seen.size(), "land_share": snappedf(land / 900.0, 0.01),
-		"load_81_chunks_frames": int(load_s * 60.0), "robots_after_spawn": spawned, "chunks_at_rd2": ow.chunks.size()}
+		"load_81_chunks_frames": int(load_s * 60.0), "robots_after_spawn": spawned, "chunks_at_rd2": ow.chunks.size(), "landmarks_1.2km": lms.size(), "landmark_kinds": kinds.size(), "pod": pod_ok}
 	Settings.values["render_distance"] = Settings.DEFAULTS["render_distance"]
 	ow.queue_free()
 	Game.level = null
