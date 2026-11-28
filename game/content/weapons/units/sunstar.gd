@@ -6,7 +6,7 @@ extends WeaponDef
 func _init() -> void:
 	id = "sunstar"
 	display_name = "Sun Star"
-	description = "A four-pointed brass star that whirrs through the air. Fastest to throw, and it slices clean through one robot to hit the next."
+	description = "The fastest throw in the pack: a four-pointed brass star that whirrs out every 0.17 seconds and slices clean through one robot to hit the next."
 	unlock_level = 2
 	category = "disc"
 	speed = 46.0

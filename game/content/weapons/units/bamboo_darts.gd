@@ -17,7 +17,7 @@ func _init() -> void:
 	cooldown = 0.32
 	stick = true
 	count = 3
-	spread_deg = 7.0
+	spread_deg = 4.0
 	color = Color("c9d77a")
 	trail_color = Color(0.8, 1.0, 0.55, 0.5)
 	sound_throw = "throw_light"

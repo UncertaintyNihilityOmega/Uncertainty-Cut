@@ -63,3 +63,4 @@ Reply in at most 8 lines.
 - 2026-11-28 | v0.3 slicer (core/slicer.gd + tools/slicer_test.gd) | opus agent | 5h 36%→~45% | 196k tokens, 20 min
 - 2026-11-28 | run 2: Organizer v0.1–v0.4 + Opus slicer agent | 5h 2%→51% wk 56%→62% | ended for user feedback
 - 2026-11-28 | weapons FIX P1-P4 | sonnet | 5h 72% wk 65% | none
+- 2026-11-28 | weapons FIX P1-P4 done (92k tokens, 4 min) | sonnet | 5h ~80% | none

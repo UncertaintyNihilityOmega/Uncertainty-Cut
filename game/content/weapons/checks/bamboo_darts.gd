@@ -19,7 +19,34 @@ func run(c) -> Array:
 	print("DATA bamboo_darts: projectiles %d (shots_root %d -> %d), widest fan %.1f deg, dps single %.2f, dps all three %.2f" % [ps.size(), before, after, widest, w.damage / w.cooldown, w.damage * w.count / w.cooldown])
 	if after - before != 3 or ps.size() != 3:
 		errs.append("one throw made %d projectiles (expected 3)" % (after - before))
-	if widest < 10.0 or widest > 18.0:
-		errs.append("the fan is %.1f degrees wide (expected about 14)" % widest)
+	if widest < 6.0 or widest > 10.0:
+		errs.append("the fan is %.1f degrees wide (expected about 8)" % widest)
+	# two scouts standing 1.2 m apart at about 6 m must both be hit by one throw
+	for r in lvl.robots():
+		r.set_physics_process(false)
+		r.global_position += Vector3(0, 80, 0)
+	var st: Station = lvl.current_station()
+	var hand: Vector3 = lvl.thrower.hand.global_position
+	var fwd: Vector3 = st.to_world(Vector3(0, 0, -6.0)) - hand
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var o: Vector3 = Vector3(hand.x, st.to_world(Vector3.ZERO).y, hand.z) + fwd * 6.0
+	var side: Vector3 = fwd.cross(Vector3.UP)
+	var pair: Array = []
+	for sgn in [-1.0, 1.0]:
+		var r: Robot = st.spawn_robot("scout", o + side * 0.6 * sgn)
+		r.active = false
+		r.hp = 9.0
+		pair.append(r)
+	await c.frames(60)  # let the first throw's cooldown pass
+	var fired: Array = lvl.thrower.throw_toward(o + Vector3(0, 0.9, 0))
+	await c.frames(40)
+	var hit: int = 0
+	for r in pair:
+		if not is_instance_valid(r) or r.dead or r.hp < 9.0 - 0.01:
+			hit += 1
+	print("DATA bamboo_darts: scouts hit by one throw at 6 m, 1.2 m apart: %d/2 (%d darts)" % [hit, fired.size()])
+	if hit < 2:
+		errs.append("one throw hit only %d of 2 scouts standing 1.2 m apart at 6 m" % hit)
 	await c.free_level(lvl)
 	return errs

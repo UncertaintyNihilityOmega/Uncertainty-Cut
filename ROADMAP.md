@@ -6,7 +6,7 @@
   2 commits not pushed yet (push waits for the user's yes).
 - Waiting for the user: a playtest now that the game starts (glow is off now: the moving bars came from it).
 - Next steps: user feedback → v0.5 rest (render distance 8/12 timing) → content
-  track (weapons FIX P1–P4, writers P5, enemies REVIEW P1–P4, worlds P4).
+  track (writers P5, enemies REVIEW P1–P4, worlds P4).
 
 ## Rules
 - After each step: run `node engine/check.mjs` (0 errors), commit only that step's files, update "Now".
@@ -49,8 +49,8 @@ menu background follows the last mode; frame rate measured: render distance 5 �
 2. **USER: play the gold level and approve the feel** (see For the user). Format freezes after this.
 3. **Weapons** (`game/content/weapons`): LEAD done → P1–P8 (22 units: 17 throwables + 5 infusions, unlocks to
    level 48) → reviews after P4, P8 → READER → FIX → REVIEW FINAL. Done when: all 24 units pass the checker.
-   Open: Sonnet FIX of P1–P4 (the "- [ ]" items in weapons/REVIEW.md; the leafrang curve item is replaced by
-   v0.1's mirrored return), then P5.
+   FIX P1–P4 done 2026-11-28 (beehive bursts on contact, thornspear boss pin 0.6 s, bamboo fan 8°, sunstar
+   text). Open: P5. Bamboo darts at 12–15 m may land only one dart (only 6 m measured).
 4. **Enemies** (`game/content/enemies`): LEAD done → P1–P8 (11 robots + 4 bosses at levels 10/20/30/40) →
    reviews → READER → FIX → REVIEW FINAL. Done when: all 16 units pass and every boss is beatable.
    Open: Opus REVIEW P1–P4 (enemies/REVIEW.md has Organizer notes), then P5.

@@ -33,7 +33,7 @@ func _init() -> void:
 	spin = 7.0
 	spin_axis = Vector3.RIGHT
 	align_to_velocity = true
-	hit_radius = 0.22
+	hit_radius = 0.0            # a ray: a 0.22 m sphere burst ~1.5 m short of the aimed floor point
 	color = Color("e0b04a")
 	trail_color = Color(1.0, 0.85, 0.35, 0.55)
 	sound_throw = "throw_heavy"

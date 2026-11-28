@@ -58,5 +58,21 @@ func run(c) -> Array:
 		errs.append("the rooted scout still walked %.2f m" % moved)
 	if db <= 0.01:
 		errs.append("the scout behind took no damage: the javelin did not pierce")
+	# bosses are pinned for less than a normal robot
+	var wt = Registry.weapons["thornspear"]
+	var boss: Robot = st.spawn_robot("scout", st.to_world(Vector3(2.0, 0, -4.0)))
+	boss.active = false
+	boss.boss = true
+	wt.on_hit(null, {"robot": boss, "pos": boss.global_position})
+	var boss_t: float = float(boss.statuses.get("root", {}).get("t", 0.0))
+	var norm: Robot = st.spawn_robot("scout", st.to_world(Vector3(-2.0, 0, -4.0)))
+	norm.active = false
+	wt.on_hit(null, {"robot": norm, "pos": norm.global_position})
+	var norm_t: float = float(norm.statuses.get("root", {}).get("t", 0.0))
+	print("DATA thornspear: root on boss %.2f s, on normal robot %.2f s" % [boss_t, norm_t])
+	if boss_t <= 0.0 or boss_t > wt.BOSS_PIN_SECONDS + 0.01:
+		errs.append("a boss was pinned for %.2f s (expected at most %.1f)" % [boss_t, wt.BOSS_PIN_SECONDS])
+	if norm_t < wt.PIN_SECONDS - 0.01:
+		errs.append("a normal robot was pinned for only %.2f s (expected %.1f)" % [norm_t, wt.PIN_SECONDS])
 	await c.free_level(lvl)
 	return errs

@@ -4,13 +4,14 @@ extends WeaponDef
 ## spot for a moment, so a whole row stands still while you pick them off.
 
 const PIN_SECONDS := 1.2      # root duration, under the 2 s cap
+const BOSS_PIN_SECONDS := 0.6 # bosses are pinned for half as long, so 0.62 s throws cannot hold one forever
 
 
 func _init() -> void:
 	id = "thornspear"
 	display_name = "Thorn Javelin"
 	description = "A long thorn-tipped javelin that skewers through robots in a line and pins each one in place, so they stand still while you finish them."
-	effects = ["Pins every robot it hits in place for %.1f s" % PIN_SECONDS]
+	effects = ["Pins every robot it hits in place for %.1f s (bosses %.1f s)" % [PIN_SECONDS, BOSS_PIN_SECONDS]]
 	unlock_level = 10
 	category = "blade"
 	speed = 44.0
@@ -50,5 +51,5 @@ func build_mesh() -> Node3D:
 func on_hit(_p: Projectile, h: Dictionary) -> void:
 	var r: Robot = h.robot
 	if is_instance_valid(r) and not r.dead:
-		r.add_status("root", PIN_SECONDS)
+		r.add_status("root", BOSS_PIN_SECONDS if r.boss else PIN_SECONDS)
 		Fx.sparks(h.pos, Color("9fd36a"), 6, 3.0)
