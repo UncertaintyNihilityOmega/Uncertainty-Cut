@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Round bot</title><rect x="10" y="10" width="236" height="236" rx="46" fill="#6fb36a" stroke="#1f3427" stroke-width="8"/><circle cx="128" cy="128" r="104" fill="#ffffff" opacity="0.15"/>
+  <clipPath id="c0a"><polygon points="-247.9,276.8 503.9,3.2 367.1,-372.7 -384.7,-99.1"/></clipPath>
+  <clipPath id="c0b"><polygon points="-247.9,276.8 503.9,3.2 640.7,379.1 -111.1,652.7"/></clipPath>
+  <g clip-path="url(#c0a)" transform="translate(-3.4 -9.4)">
+  <line x1="128" y1="78" x2="128" y2="58" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 60 C 124 36, 102 34, 98 40 C 102 58, 120 62, 128 60 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <circle cx="128" cy="140" r="62" fill="#e8d9ae" stroke="#1f3427" stroke-width="6"/>
+  <rect x="84.6" y="120.16" width="86.8" height="31" rx="15.5" fill="#1f3427"/>
+  <circle cx="108.16" cy="135.66" r="9.299999999999999" fill="#5fd3e6"/>
+  <circle cx="147.84" cy="135.66" r="9.299999999999999" fill="#5fd3e6"/>
+  <path d="M106.3 167.9 Q 128 178.44 149.7 167.9" fill="none" stroke="#1f3427" stroke-width="5" stroke-linecap="round"/></g>
+  <g clip-path="url(#c0b)" transform="translate(3.4 9.4)">
+  <line x1="128" y1="78" x2="128" y2="58" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 60 C 124 36, 102 34, 98 40 C 102 58, 120 62, 128 60 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <circle cx="128" cy="140" r="62" fill="#e8d9ae" stroke="#1f3427" stroke-width="6"/>
+  <rect x="84.6" y="120.16" width="86.8" height="31" rx="15.5" fill="#1f3427"/>
+  <circle cx="108.16" cy="135.66" r="9.299999999999999" fill="#5fd3e6"/>
+  <circle cx="147.84" cy="135.66" r="9.299999999999999" fill="#5fd3e6"/>
+  <path d="M106.3 167.9 Q 128 178.44 149.7 167.9" fill="none" stroke="#1f3427" stroke-width="5" stroke-linecap="round"/></g>
+  <line x1="17.1" y1="180.4" x2="238.9" y2="99.6" stroke="#7cc46a" stroke-width="15" stroke-linecap="round" opacity="0.45"/>
+  <line x1="17.1" y1="180.4" x2="238.9" y2="99.6" stroke="#eaffc8" stroke-width="7" stroke-linecap="round"/></svg>

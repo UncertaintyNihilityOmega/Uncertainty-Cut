@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Sticker</title><polygon points="235.4,190.0 128.0,252.0 20.6,190.0 20.6,66.0 128.0,4.0 235.4,66.0" fill="#ffffff" stroke="#1f3427" stroke-width="5"/><polygon points="221.5,182.0 128.0,236.0 34.5,182.0 34.5,74.0 128.0,20.0 221.5,74.0" fill="#1f3427"/><polygon points="155.7,144.0 128.0,160.0 100.3,144.0 100.3,112.0 128.0,96.0 155.7,112.0" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="155.7,81.4 128.0,97.4 100.3,81.4 100.3,49.4 128.0,33.4 155.7,49.4" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="155.7,206.6 128.0,222.6 100.3,206.6 100.3,174.6 128.0,158.6 155.7,174.6" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="101.4,112.7 73.7,128.7 46.0,112.7 46.0,80.7 73.7,64.7 101.4,80.7" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="210.0,112.7 182.3,128.7 154.6,112.7 154.6,80.7 182.3,64.7 210.0,80.7" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="101.4,175.3 73.7,191.3 46.0,175.3 46.0,143.3 73.7,127.3 101.4,143.3" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="210.0,175.3 182.3,191.3 154.6,175.3 154.6,143.3 182.3,127.3 210.0,143.3" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/>
+  <clipPath id="c0a"><polygon points="-191.5,376.7 447.5,-104.7 206.7,-424.2 -432.2,57.3"/></clipPath>
+  <clipPath id="c0b"><polygon points="-191.5,376.7 447.5,-104.7 688.2,214.7 49.3,696.2"/></clipPath>
+  <g clip-path="url(#c0a)" transform="translate(-7.2 -9.6)">
+  <rect x="56" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <rect x="184" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <line x1="128" y1="90" x2="128" y2="68" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 70 C 132 46, 154 44, 158 50 C 154 68, 136 72, 128 70 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <rect x="68" y="90" width="120" height="92" rx="18" fill="#e8d9ae" stroke="#1f3427" stroke-width="6"/>
+  <circle cx="100.4" cy="126.8" r="14.72" fill="#5fd3e6" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="155.6" cy="126.8" r="14.72" fill="#5fd3e6" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="95.98400000000001" cy="121.648" r="4.416" fill="#ffffff"/>
+  <circle cx="151.184" cy="121.648" r="4.416" fill="#ffffff"/>
+  <rect x="101.6" y="152.56" width="52.8" height="14.72" rx="4" fill="#1f3427"/>
+  <rect x="106.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="118.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="130.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="142.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/></g>
+  <g clip-path="url(#c0b)" transform="translate(7.2 9.6)">
+  <rect x="56" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <rect x="184" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <line x1="128" y1="90" x2="128" y2="68" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 70 C 132 46, 154 44, 158 50 C 154 68, 136 72, 128 70 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <rect x="68" y="90" width="120" height="92" rx="18" fill="#e8d9ae" stroke="#1f3427" stroke-width="6"/>
+  <circle cx="100.4" cy="126.8" r="14.72" fill="#5fd3e6" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="155.6" cy="126.8" r="14.72" fill="#5fd3e6" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="95.98400000000001" cy="121.648" r="4.416" fill="#ffffff"/>
+  <circle cx="151.184" cy="121.648" r="4.416" fill="#ffffff"/>
+  <rect x="101.6" y="152.56" width="52.8" height="14.72" rx="4" fill="#1f3427"/>
+  <rect x="106.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="118.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="130.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="142.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/></g>
+  <line x1="36.2" y1="205.2" x2="219.8" y2="66.8" stroke="#f2b33d" stroke-width="15" stroke-linecap="round" opacity="0.45"/>
+  <line x1="36.2" y1="205.2" x2="219.8" y2="66.8" stroke="#ffffff" stroke-width="7" stroke-linecap="round"/><path d="M214 55 L217.3 62.7 L225 66 L217.3 69.3 L214 77 L210.7 69.3 L203 66 L210.7 62.7 Z" fill="#f2b33d"/><path d="M196 34 L197.8 38.2 L202 40 L197.8 41.8 L196 46 L194.2 41.8 L190 40 L194.2 38.2 Z" fill="#f2b33d"/><path d="M44 190 L46.4 195.6 L52 198 L46.4 200.4 L44 206 L41.6 200.4 L36 198 L41.6 195.6 Z" fill="#f2b33d"/></svg>

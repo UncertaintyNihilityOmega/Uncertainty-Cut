@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Night slash</title><rect x="10" y="10" width="236" height="236" rx="46" fill="#13221a" stroke="#0b140f" stroke-width="8"/>
+  <clipPath id="c0a"><polygon points="-191.5,376.7 447.5,-104.7 206.7,-424.2 -432.2,57.3"/></clipPath>
+  <clipPath id="c0b"><polygon points="-191.5,376.7 447.5,-104.7 688.2,214.7 49.3,696.2"/></clipPath>
+  <g clip-path="url(#c0a)" transform="translate(-6.0 -8.0)">
+  <rect x="56" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <rect x="184" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <line x1="128" y1="90" x2="128" y2="68" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 70 C 132 46, 154 44, 158 50 C 154 68, 136 72, 128 70 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <rect x="68" y="90" width="120" height="92" rx="18" fill="#d9d2bd" stroke="#1f3427" stroke-width="6"/>
+  <circle cx="100.4" cy="126.8" r="14.72" fill="#8af7ff" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="155.6" cy="126.8" r="14.72" fill="#8af7ff" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="95.98400000000001" cy="121.648" r="4.416" fill="#ffffff"/>
+  <circle cx="151.184" cy="121.648" r="4.416" fill="#ffffff"/>
+  <rect x="101.6" y="152.56" width="52.8" height="14.72" rx="4" fill="#1f3427"/>
+  <rect x="106.4" y="154.4" width="6" height="11.04" fill="#d9d2bd"/><rect x="118.4" y="154.4" width="6" height="11.04" fill="#d9d2bd"/><rect x="130.4" y="154.4" width="6" height="11.04" fill="#d9d2bd"/><rect x="142.4" y="154.4" width="6" height="11.04" fill="#d9d2bd"/></g>
+  <g clip-path="url(#c0b)" transform="translate(6.0 8.0)">
+  <rect x="56" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <rect x="184" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <line x1="128" y1="90" x2="128" y2="68" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 70 C 132 46, 154 44, 158 50 C 154 68, 136 72, 128 70 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <rect x="68" y="90" width="120" height="92" rx="18" fill="#d9d2bd" stroke="#1f3427" stroke-width="6"/>
+  <circle cx="100.4" cy="126.8" r="14.72" fill="#8af7ff" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="155.6" cy="126.8" r="14.72" fill="#8af7ff" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="95.98400000000001" cy="121.648" r="4.416" fill="#ffffff"/>
+  <circle cx="151.184" cy="121.648" r="4.416" fill="#ffffff"/>
+  <rect x="101.6" y="152.56" width="52.8" height="14.72" rx="4" fill="#1f3427"/>
+  <rect x="106.4" y="154.4" width="6" height="11.04" fill="#d9d2bd"/><rect x="118.4" y="154.4" width="6" height="11.04" fill="#d9d2bd"/><rect x="130.4" y="154.4" width="6" height="11.04" fill="#d9d2bd"/><rect x="142.4" y="154.4" width="6" height="11.04" fill="#d9d2bd"/></g>
+  <line x1="36.2" y1="205.2" x2="219.8" y2="66.8" stroke="#8af7ff" stroke-width="16" stroke-linecap="round" opacity="0.45"/>
+  <line x1="36.2" y1="205.2" x2="219.8" y2="66.8" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/><path d="M200 58 L203.6 66.4 L212 70 L203.6 73.6 L200 82 L196.4 73.6 L188 70 L196.4 66.4 Z" fill="#8af7ff"/><path d="M218 97 L220.1 101.9 L225 104 L220.1 106.1 L218 111 L215.9 106.1 L211 104 L215.9 101.9 Z" fill="#8af7ff"/><path d="M52 187 L54.7 193.3 L61 196 L54.7 198.7 L52 205 L49.3 198.7 L43 196 L49.3 193.3 Z" fill="#8af7ff"/></svg>

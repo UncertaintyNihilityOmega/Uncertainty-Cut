@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Sun rays</title><g><path d="M128 128 L256.0 128.0 L251.6 161.1 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L238.9 192.0 L218.5 218.5 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L192.0 238.9 L161.1 251.6 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L128.0 256.0 L94.9 251.6 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L64.0 238.9 L37.5 218.5 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L17.1 192.0 L4.4 161.1 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L0.0 128.0 L4.4 94.9 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L17.1 64.0 L37.5 37.5 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L64.0 17.1 L94.9 4.4 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L128.0 0.0 L161.1 4.4 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L192.0 17.1 L218.5 37.5 Z" fill="#f2b33d" opacity="0.9"/><path d="M128 128 L238.9 64.0 L251.6 94.9 Z" fill="#f2b33d" opacity="0.9"/></g><polygon points="218.1,180.0 128.0,232.0 37.9,180.0 37.9,76.0 128.0,24.0 218.1,76.0" fill="#1f3427"/><polygon points="154.0,143.0 128.0,158.0 102.0,143.0 102.0,113.0 128.0,98.0 154.0,113.0" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="154.0,84.5 128.0,99.5 102.0,84.5 102.0,54.5 128.0,39.5 154.0,54.5" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="154.0,201.5 128.0,216.5 102.0,201.5 102.0,171.5 128.0,156.5 154.0,171.5" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="103.2,113.8 77.3,128.8 51.3,113.8 51.3,83.8 77.3,68.8 103.2,83.8" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="204.7,113.8 178.7,128.8 152.8,113.8 152.8,83.8 178.7,68.8 204.7,83.8" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="103.2,172.2 77.3,187.2 51.3,172.2 51.3,142.2 77.3,127.2 103.2,142.2" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/><polygon points="204.7,172.2 178.7,187.2 152.8,172.2 152.8,142.2 178.7,127.2 204.7,142.2" fill="#245a7a" stroke="#9fd8ef" stroke-width="3"/>
+  <clipPath id="c0a"><polygon points="-191.5,376.7 447.5,-104.7 206.7,-424.2 -432.2,57.3"/></clipPath>
+  <clipPath id="c0b"><polygon points="-191.5,376.7 447.5,-104.7 688.2,214.7 49.3,696.2"/></clipPath>
+  <g clip-path="url(#c0a)" transform="translate(-6.6 -8.8)">
+  <rect x="62" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <rect x="178" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <line x1="128" y1="94" x2="128" y2="72" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 74 C 132 50, 154 48, 158 54 C 154 72, 136 76, 128 74 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <rect x="74" y="94" width="108" height="84" rx="18" fill="#e8d9ae" stroke="#1f3427" stroke-width="6"/>
+  <circle cx="103.16" cy="127.6" r="13.44" fill="#5fd3e6" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="152.84" cy="127.6" r="13.44" fill="#5fd3e6" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="99.128" cy="122.896" r="4.032" fill="#ffffff"/>
+  <circle cx="148.808" cy="122.896" r="4.032" fill="#ffffff"/>
+  <rect x="104.24" y="151.12" width="47.52" height="13.44" rx="4" fill="#1f3427"/>
+  <rect x="108.56" y="152.8" width="5.4" height="10.08" fill="#e8d9ae"/><rect x="119.36" y="152.8" width="5.4" height="10.08" fill="#e8d9ae"/><rect x="130.16" y="152.8" width="5.4" height="10.08" fill="#e8d9ae"/><rect x="140.96" y="152.8" width="5.4" height="10.08" fill="#e8d9ae"/></g>
+  <g clip-path="url(#c0b)" transform="translate(6.6 8.8)">
+  <rect x="62" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <rect x="178" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <line x1="128" y1="94" x2="128" y2="72" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 74 C 132 50, 154 48, 158 54 C 154 72, 136 76, 128 74 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <rect x="74" y="94" width="108" height="84" rx="18" fill="#e8d9ae" stroke="#1f3427" stroke-width="6"/>
+  <circle cx="103.16" cy="127.6" r="13.44" fill="#5fd3e6" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="152.84" cy="127.6" r="13.44" fill="#5fd3e6" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="99.128" cy="122.896" r="4.032" fill="#ffffff"/>
+  <circle cx="148.808" cy="122.896" r="4.032" fill="#ffffff"/>
+  <rect x="104.24" y="151.12" width="47.52" height="13.44" rx="4" fill="#1f3427"/>
+  <rect x="108.56" y="152.8" width="5.4" height="10.08" fill="#e8d9ae"/><rect x="119.36" y="152.8" width="5.4" height="10.08" fill="#e8d9ae"/><rect x="130.16" y="152.8" width="5.4" height="10.08" fill="#e8d9ae"/><rect x="140.96" y="152.8" width="5.4" height="10.08" fill="#e8d9ae"/></g>
+  <line x1="44.1" y1="199.2" x2="211.9" y2="72.8" stroke="#f2b33d" stroke-width="15" stroke-linecap="round" opacity="0.45"/>
+  <line x1="44.1" y1="199.2" x2="211.9" y2="72.8" stroke="#fff3c4" stroke-width="7" stroke-linecap="round"/></svg>

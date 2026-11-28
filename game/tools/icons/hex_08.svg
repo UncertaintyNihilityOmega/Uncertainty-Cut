@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><title>Flat bold</title><polygon points="231.9,188.0 128.0,248.0 24.1,188.0 24.1,68.0 128.0,8.0 231.9,68.0" fill="#1e4d6b"/><polygon points="156.6,144.5 128.0,161.0 99.4,144.5 99.4,111.5 128.0,95.0 156.6,111.5" fill="#2f7aa6" stroke="none" stroke-width="0"/><polygon points="156.6,76.5 128.0,93.0 99.4,76.5 99.4,43.5 128.0,27.0 156.6,43.5" fill="#2f7aa6" stroke="none" stroke-width="0"/><polygon points="156.6,212.5 128.0,229.0 99.4,212.5 99.4,179.5 128.0,163.0 156.6,179.5" fill="#2f7aa6" stroke="none" stroke-width="0"/><polygon points="97.6,110.5 69.0,127.0 40.4,110.5 40.4,77.5 69.0,61.0 97.6,77.5" fill="#2f7aa6" stroke="none" stroke-width="0"/><polygon points="215.6,110.5 187.0,127.0 158.4,110.5 158.4,77.5 187.0,61.0 215.6,77.5" fill="#2f7aa6" stroke="none" stroke-width="0"/><polygon points="97.6,178.5 69.0,195.0 40.4,178.5 40.4,145.5 69.0,129.0 97.6,145.5" fill="#2f7aa6" stroke="none" stroke-width="0"/><polygon points="215.6,178.5 187.0,195.0 158.4,178.5 158.4,145.5 187.0,129.0 215.6,145.5" fill="#2f7aa6" stroke="none" stroke-width="0"/>
+  <clipPath id="c0a"><polygon points="-191.5,376.7 447.5,-104.7 206.7,-424.2 -432.2,57.3"/></clipPath>
+  <clipPath id="c0b"><polygon points="-191.5,376.7 447.5,-104.7 688.2,214.7 49.3,696.2"/></clipPath>
+  <g clip-path="url(#c0a)" transform="translate(-9.6 -12.8)">
+  <rect x="56" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <rect x="184" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <line x1="128" y1="90" x2="128" y2="68" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 70 C 132 46, 154 44, 158 50 C 154 68, 136 72, 128 70 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <rect x="68" y="90" width="120" height="92" rx="18" fill="#e8d9ae" stroke="#1f3427" stroke-width="6"/>
+  <circle cx="100.4" cy="126.8" r="14.72" fill="#ffffff" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="155.6" cy="126.8" r="14.72" fill="#ffffff" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="95.98400000000001" cy="121.648" r="4.416" fill="#ffffff"/>
+  <circle cx="151.184" cy="121.648" r="4.416" fill="#ffffff"/>
+  <rect x="101.6" y="152.56" width="52.8" height="14.72" rx="4" fill="#1f3427"/>
+  <rect x="106.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="118.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="130.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="142.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/></g>
+  <g clip-path="url(#c0b)" transform="translate(9.6 12.8)">
+  <rect x="56" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <rect x="184" y="122" width="16" height="30" rx="5" fill="#f2b33d" stroke="#1f3427" stroke-width="5"/>
+  <line x1="128" y1="90" x2="128" y2="68" stroke="#1f3427" stroke-width="6" stroke-linecap="round"/>
+  <path d="M128 70 C 132 46, 154 44, 158 50 C 154 68, 136 72, 128 70 Z" fill="#4f9f5c" stroke="#1f3427" stroke-width="4"/>
+  <rect x="68" y="90" width="120" height="92" rx="18" fill="#e8d9ae" stroke="#1f3427" stroke-width="6"/>
+  <circle cx="100.4" cy="126.8" r="14.72" fill="#ffffff" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="155.6" cy="126.8" r="14.72" fill="#ffffff" stroke="#1f3427" stroke-width="5"/>
+  <circle cx="95.98400000000001" cy="121.648" r="4.416" fill="#ffffff"/>
+  <circle cx="151.184" cy="121.648" r="4.416" fill="#ffffff"/>
+  <rect x="101.6" y="152.56" width="52.8" height="14.72" rx="4" fill="#1f3427"/>
+  <rect x="106.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="118.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="130.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/><rect x="142.4" y="154.4" width="6" height="11.04" fill="#e8d9ae"/></g>
+  <line x1="36.2" y1="205.2" x2="219.8" y2="66.8" stroke="#f2b33d" stroke-width="18" stroke-linecap="round" opacity="0.45"/>
+  <line x1="36.2" y1="205.2" x2="219.8" y2="66.8" stroke="#f2b33d" stroke-width="10" stroke-linecap="round"/></svg>
