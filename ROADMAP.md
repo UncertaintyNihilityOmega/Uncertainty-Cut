@@ -5,7 +5,7 @@
   answer, not for the usage gate). Nothing running, no lock. Everything committed on master.
 - Done this run: snapshots v0.1–v0.4 (all of the user's plan of 2026-11-28) and most of v0.5. 39 checks pass
   (0 failed, 0 engine errors); new tests: walking, cuts, open_world.
-- Waiting for the user: (1) yes/no to push master to GitHub  (its main branch holds only an initial
+- Waiting for the user: (1) yes/no to push master to GitHub `origin` (its main branch holds only an initial
   one-line README; ours replaces it); (2) a playtest of walking, Open World and cuts.
 - Next steps, in order: user feedback fixes → v0.5 rest (landmarks, render distance 8/12 timing) → content track
   (weapons FIX P1–P4, writers P5, enemies REVIEW P1–P4, worlds P4). Unit checks still use the autopilot.
