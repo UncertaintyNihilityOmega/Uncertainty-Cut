@@ -3,7 +3,7 @@
 | Package | Units | State | When |
 |---|---|---|---|
 | P1 | drone, brute | written | 2026-11-28 09:25 |
-| P2 | shieldbot, spitter | open |  |
+| P2 | shieldbot, spitter | written | 2026-11-28 09:34 |
 | P3 | mite, stilt, bomber | open |  |
 | P4 | boss_harvester | open |  |
 | P5 | mirror, mender, thresher | open |  |
@@ -17,3 +17,5 @@
 - gold units scout built by the Organizer (P0)
 - 2026-11-28 09:20 claim P1
 - 2026-11-28 09:25 done WRITE P1: drone, brute. Drone: interrupt-on-hit during windup/dive and body offset 1 m above origin (aim_point); brute: chest armor 3 placed above belly so kunai autoplay hits barrel; see Writer's notes.
+- 2026-11-28 09:29 claim P2
+- 2026-11-28 09:34 done WRITE P2: shieldbot (Bulwark) and spitter (Sprinkler Turret). Check shield hit counting via h.part, explosions bypass shield; bolt is inner class SeedBolt, straight-line, nozzle hit cancels charge.
