@@ -1,11 +1,14 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 2 started 2026-11-28 ~13:45 UTC (5h window 2%, week 56%). v0.1–v0.4 finished and committed; v0.5 mostly done (see its list).
-- The user's plan of 2026-11-28 is split into snapshots v0.1–v0.5 below. The content track (old queue items
-  2–8) can resume: walking is in, and the checker keeps the autopilot for unit tests.
-- GitHub remote `origin` added (https://github.com/UncertaintyNihilityOmega/Uncertainty-Cut, branch main holds
-  only an initial one-line README). Nothing pushed yet: pushing waits for the user's yes.
+- Run 2 ended 2026-11-28 ~15:45 UTC at 5h 51% / week 62% (stopped to wait for the user's playtest and push
+  answer, not for the usage gate). Nothing running, no lock. Everything committed on master.
+- Done this run: snapshots v0.1–v0.4 (all of the user's plan of 2026-11-28) and most of v0.5. 39 checks pass
+  (0 failed, 0 engine errors); new tests: walking, cuts, open_world.
+- Waiting for the user: (1) yes/no to push master to GitHub  (its main branch holds only an initial
+  one-line README; ours replaces it); (2) a playtest of walking, Open World and cuts.
+- Next steps, in order: user feedback fixes → v0.5 rest (landmarks, render distance 8/12 timing) → content track
+  (weapons FIX P1–P4, writers P5, enemies REVIEW P1–P4, worlds P4). Unit checks still use the autopilot.
 
 ## Rules
 - After each step: run `node engine/check.mjs` (0 errors), commit only that step's files, update "Now".
