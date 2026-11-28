@@ -50,3 +50,4 @@ Reply in at most 8 lines.
 ## Usage log (one line per launch / report)
 `<date time> | <area step> | <model> | 5h <x>% wk <y>% | others: <running>`
 - 2026-11-28 11:10 | Organizer engine + gold + LEAD | opus | 5h 2%→~30% wk 45%→~48% | none
+- 2026-11-28 13:20 | weapons WRITE P1 + enemies WRITE P1 | sonnet x2 | 5h 27% wk 48% | none

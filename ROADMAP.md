@@ -15,12 +15,12 @@
 
 ## Queue
 2. **USER: play the gold level and approve the feel** (see For the user). Format freezes after this.
-3. **Weapons** (`game/content/weapons`): LEAD (plan, brief, packages) → W packages → reviews → playtest → FIX →
-   REVIEW FINAL → assembly. ~18 throwables and 5 elements, unlock curve over levels 1–60.
-4. **Enemies** (`game/content/enemies`): LEAD → E packages → reviews → playtest → FIX → REVIEW FINAL. ~12 robot
-   types plus 4 bosses (bosses every 10th level).
-5. **Worlds** (`game/content/worlds`): LEAD → B packages → reviews → playtest → FIX → REVIEW FINAL. 6 solarpunk
-   biomes and ~8 encounter types (enemy rush, greenhouse glass, scrap towers, moving platforms, boss arena…).
+3. **Weapons** (`game/content/weapons`): LEAD done → P1–P8 (22 units: 17 throwables + 5 infusions, unlocks to
+   level 48) → reviews after P4, P8 → READER → FIX → REVIEW FINAL. Done when: all 24 units pass the checker.
+4. **Enemies** (`game/content/enemies`): LEAD done → P1–P8 (11 robots + 4 bosses at levels 10/20/30/40) →
+   reviews → READER → FIX → REVIEW FINAL. Done when: all 16 units pass and every boss is beatable.
+5. **Worlds** (`game/content/worlds`): LEAD done → P1–P8 (6 biomes + 9 encounters: rush, greenhouse, scrap
+   tower, barrels, boss arena, lift, ambush, turret nest, long shot) → reviews → READER → FIX → REVIEW FINAL.
 6. **Juice pass** (Organizer): hit-stop, camera shake tuning, kill-cam on last robot, combo counter, per-biome
    music variation. Done when: shown to the user on one level and approved.
 7. **Balance + progression pass** (Specialist): difficulty curve, unlock pacing, stars, seed currency use.
