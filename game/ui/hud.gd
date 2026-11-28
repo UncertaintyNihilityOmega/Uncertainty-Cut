@@ -156,6 +156,7 @@ func _ready() -> void:
 	_fps.position = Vector2(12, -30)
 	add_child(_fps)
 
+	add_child(RobotMarkers.new())
 	_cross = Crosshair.new()
 	add_child(_cross)
 

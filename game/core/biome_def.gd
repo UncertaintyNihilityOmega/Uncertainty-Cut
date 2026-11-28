@@ -103,10 +103,78 @@ func build_bridge(gen: LevelGen, a: Vector3, b: Vector3, width := 2.4) -> Node3D
 		var z := -length * 0.5 + (i + 0.5) * length / planks
 		gen.add_deco(Mk.box(Vector3(width + 0.15, 0.06, 0.42), Mk.vary(plank_color, gen.rng, 0.05), Vector3(0, 0.02, z)), root)
 	if flat.length() > 0.01:
-		for side in [-1.0, 1.0]:
-			var rope := Mk.cyl(0.035, length, rim_color.darkened(0.3), Vector3(side * width * 0.5, 0.8, 0), Vector3(90, 0, 0), -1.0, 6)
-			gen.add_deco(rope, root)
+		_bridge_rails(gen, a, b, width)
 	return root
+
+
+## Wooden posts planted into both platforms and along the deck, with ropes running
+## post to post (sagging a little between them). Built in world space so the posts
+## stand upright on a sloped bridge.
+func _bridge_rails(gen: LevelGen, a: Vector3, b: Vector3, width: float) -> void:
+	var holder := Node3D.new()
+	gen.root.add_child(holder)
+	var along := Vector3(b.x - a.x, 0.0, b.z - a.z)
+	var right := along.normalized().cross(Vector3.UP)
+	var length := Vector3(b - a).length()
+	var spans := maxi(1, int(round(length / 2.6)))
+	var wood := plank_color.darkened(0.35)
+	var rope := rim_color.darkened(0.3)
+	var top_h := 0.95
+	for side: float in [-1.0, 1.0]:
+		# an invisible rail wall that only the player bumps into (layer 32), so walking a
+		# bridge never drops you off the side; robots and throws pass as before
+		var wall := StaticBody3D.new()
+		wall.collision_layer = 32
+		wall.collision_mask = 0
+		var ws := CollisionShape3D.new()
+		var wb := BoxShape3D.new()
+		wb.size = Vector3(0.12, 1.4, length + 0.4)
+		ws.shape = wb
+		wall.add_child(ws)
+		holder.add_child(wall)
+		wall.global_transform = Transform3D(Basis.looking_at(b - a, Vector3.UP), (a + b) * 0.5 + right * side * (width * 0.5 + 0.06) + Vector3.UP * 0.6)
+		var tops: Array[Vector3] = []
+		for i in spans + 1:
+			var t := float(i) / spans
+			# the end posts stand 0.35 m onto the platforms, sunk 0.45 m into the ground
+			var base := a.lerp(b, t) + right * side * (width * 0.5 + 0.06)
+			if i == 0:
+				base -= along.normalized() * 0.35
+			elif i == spans:
+				base += along.normalized() * 0.35
+			var post_h := top_h + 0.45
+			var post := Mk.cyl(0.065, post_h, Mk.vary(wood, gen.rng, 0.05), base + Vector3.UP * (post_h * 0.5 - 0.45), Vector3.ZERO, -1.0, 6)
+			gen.add_deco(post, holder)
+			gen.add_deco(Mk.cyl(0.08, 0.05, accent.darkened(0.2), base + Vector3.UP * (top_h + 0.02), Vector3.ZERO, -1.0, 6), holder)
+			tops.append(base + Vector3.UP * (top_h - 0.06))
+			if i == 0 or i == spans:
+				# a short brace from the end post down into the ground, toward the bridge
+				var foot := base + along.normalized() * (0.5 if i == 0 else -0.5) - Vector3.UP * 0.05
+				_rod(gen, holder, base + Vector3.UP * 0.55, foot, 0.04, wood)
+		for i in spans:
+			var mid := (tops[i] + tops[i + 1]) * 0.5 - Vector3.UP * 0.12
+			_rod(gen, holder, tops[i], mid, 0.03, rope)
+			_rod(gen, holder, mid, tops[i + 1], 0.03, rope)
+			# a lower rope halfway down the posts
+			var lo_a := tops[i] - Vector3.UP * 0.42
+			var lo_b := tops[i + 1] - Vector3.UP * 0.42
+			_rod(gen, holder, lo_a, (lo_a + lo_b) * 0.5 - Vector3.UP * 0.08, 0.022, rope)
+			_rod(gen, holder, (lo_a + lo_b) * 0.5 - Vector3.UP * 0.08, lo_b, 0.022, rope)
+
+
+## A thin cylinder from p to q (ropes, braces). Scenery only.
+func _rod(gen: LevelGen, parent: Node3D, p: Vector3, q: Vector3, radius: float, color: Color) -> void:
+	var d := q - p
+	var l := d.length()
+	if l < 0.01:
+		return
+	var mi := Mk.cyl(radius, l, color, Vector3.ZERO, Vector3.ZERO, -1.0, 5)
+	var up := d / l
+	var ref := Vector3.FORWARD if absf(up.dot(Vector3.FORWARD)) < 0.95 else Vector3.RIGHT
+	var x := up.cross(ref).normalized()
+	var z := x.cross(up).normalized()
+	mi.transform = Transform3D(Basis(x, up, z), (p + q) * 0.5)
+	gen.add_deco(mi, parent)
 
 
 ## Scenery for one station. Default: nothing. Use gen.add_deco / gen.add_solid.

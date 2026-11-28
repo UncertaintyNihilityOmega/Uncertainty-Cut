@@ -11,6 +11,7 @@ var main: Node
 
 func _ready() -> void:
 	Save.disabled = true
+	Game.autopilot = true
 	Save.data = Save.defaults()
 	Save.data.best = 12
 	Save.data.loadout = ["kunai", "", ""]
@@ -79,6 +80,24 @@ func _ready() -> void:
 		t += 0.25
 	await wait(2.2)
 	await snap("result")
+	# on foot: Z boxes on the robots, then a look along the first bridge
+	Game.autopilot = false
+	Game.start_level(level_n)
+	var wl: Level = Game.level
+	wl.god = true
+	RobotMarkers.enabled = true
+	await wait(0.3)
+	wl.player.look_at_point(wl.gen.stations[0].look_target())
+	await wait(1.4)
+	await snap("walk")
+	RobotMarkers.enabled = false
+	var st1: Station = wl.gen.stations[1] if wl.gen.stations.size() > 1 else wl.gen.stations[0]
+	wl.player.global_position = st1.perch + (st1.perch - st1.center).normalized() * 1.5 + Vector3.UP * 0.1
+	wl.player.look_at_point(st1.perch.lerp(st1.center, 0.35) + Vector3.UP * 0.4)
+	wl.player.rotation.y += 0.5
+	await wait(0.5)
+	await snap("bridge")
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().quit()
 
 

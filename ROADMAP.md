@@ -1,9 +1,9 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 2 started 2026-11-28 ~13:45 UTC (5h window 2%, week 56%). v0.1 finished and committed; working on v0.2.
+- Run 2 started 2026-11-28 ~13:45 UTC (5h window 2%, week 56%). v0.1 and v0.2 finished and committed; working on v0.3.
 - The user's plan of 2026-11-28 is split into snapshots v0.1–v0.5 below. The content track (old queue items
-  2–8) waits behind v0.2, because walking changes how levels are played and tested.
+  2–8) can resume: walking is in, and the checker keeps the autopilot for unit tests.
 - GitHub remote `origin` added (https://github.com/UncertaintyNihilityOmega/Uncertainty-Cut, branch main holds
   only an initial one-line README). Nothing pushed yet: pushing waits for the user's yes.
 
@@ -24,21 +24,9 @@
 
 ### v0.1 — Frame and fixes (done 2026-11-28; notes in CHANGELOG.md)
 
-### v0.2 — On foot (current)
-The player walks instead of gliding from perch to perch.
-- [ ] Player body: WASD to move, Space to jump, mouse to turn the camera (mouse captured while playing, aim at
-  the screen centre). Stations wake when the player walks onto or next to them; the level is won when every
-  station is cleared. Falling off costs a heart and puts the player back on the last safe ground.
-  Mouse sensitivity + invert-Y settings, rebindable move keys.
-- [ ] Settings > Gameplay > **Creative Mode**: "Flying" toggle (Space up, hold Shift down, no gravity).
-- [ ] **Z** toggles a neon-blue box around every robot with its distance in metres on top.
-- [ ] Bridges: wooden posts planted into both platforms and along the deck; the ropes run post to post.
-- [ ] Robots never walk off an edge by themselves (they test the ground ahead); knockback can still ring
-  them out.
-- [ ] Robots (drones above all) always spawn inside their platform, also on crowded stations.
-- [ ] Checker: tests keep the old autopilot (player moved perch to perch), plus a walking test.
+### v0.2 — On foot (done 2026-11-28; notes in CHANGELOG.md)
 
-### v0.3 — Clean cuts
+### v0.3 — Clean cuts (current)
 - [ ] Sharp throwables cut the robot apart along the plane of the last hit: every part is sliced, each half
   becomes physical scrap with a bright cut face. Blunt throwables keep the burst into scrap.
 - [ ] Every throwable has `sharp` (blades, discs, darts, spear, saw = sharp; mallet, stone, bombs = blunt).
@@ -65,7 +53,13 @@ The player walks instead of gliding from perch to perch.
 - [ ] Performance pass: frame time at render distance 4/8/12 on the user's PC, chunk build time, node counts;
   README and CHANGELOG brought up to date for v0.1–v0.5.
 
-## Queue (content track; resumes after v0.2)
+## Open items
+- Checker: on the lift encounter Godot prints NaN-axis / non-finite transform errors while it shuts down,
+  after every test passed and the test world is freed (seen since robots stop at edges and die on the deck).
+  check.mjs now reports errors after RESULT as "NOTE quit" instead of failing. Root cause not found yet
+  (not scrap, not sparks, no NaN in any node before quit).
+
+## Queue (content track)
 2. **USER: play the gold level and approve the feel** (see For the user). Format freezes after this.
 3. **Weapons** (`game/content/weapons`): LEAD done → P1–P8 (22 units: 17 throwables + 5 infusions, unlocks to
    level 48) → reviews after P4, P8 → READER → FIX → REVIEW FINAL. Done when: all 24 units pass the checker.
@@ -84,7 +78,7 @@ The player walks instead of gliding from perch to perch.
    GitHub release with the exe.
 
 ## Done (current snapshot only)
-- (nothing yet in v0.2)
+- (nothing yet in v0.3; the mesh slicer core/slicer.gd is being written by an Opus agent)
 
 ## For the user
 - **Play the gold level (item 2).** Double-click `Uncertainty Cut.lnk` in the project folder. Tell the

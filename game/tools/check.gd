@@ -85,6 +85,7 @@ func _run() -> void:
 		await check_progression()
 		for n in [1, 6, 12]:
 			await smoke_level(n)
+		await check_walking()
 
 
 # ---------------------------------------------------------------- helpers
@@ -434,3 +435,75 @@ func smoke_level(n: int) -> void:
 		fail("level%d" % n, "auto-player could not finish level %d in 150 s" % n)
 	await free_level(lvl)
 	ok("level%d" % n)
+
+
+## On foot (v0.2): stations wake when the player walks up, a fall costs a heart and
+## puts the player back, robots never walk into the void by themselves.
+func check_walking() -> void:
+	var id := "walking"
+	Save.data.loadout = ["kunai", "", ""]
+	var lvl := make_level(4, {"walk": true, "biome": "verdant", "encounter": "wave", "enemy": "scout"})
+	if lvl.autopilot or lvl.player == null:
+		fail(id, "the walk override did not turn the autopilot off")
+		await free_level(lvl)
+		return
+	await frames(70)
+	var st0 := lvl.gen.stations[0]
+	if not st0.active:
+		fail(id, "station 0 did not wake with the player standing on its perch")
+	# clear station 0 by throwing from where the player stands
+	var t := 0.0
+	while not lvl.cleared[0] and t < 40.0:
+		var r := nearest_target(lvl)
+		if r:
+			lvl.thrower.throw_toward(aim_point(r))
+		await frames(15)
+		t += 0.25
+	if not lvl.cleared[0]:
+		fail(id, "could not clear station 0 on foot in 40 s")
+	var st1 := lvl.gen.stations[1]
+	if st1.active:
+		fail(id, "station 1 woke before the player walked to it")
+	# walk to station 1: hold forward, keep looking at its perch
+	Input.action_press("move_forward")
+	var walked := 0.0
+	var from := lvl.player.global_position
+	while not st1.active and walked < 15.0:
+		lvl.player.look_at_point(st1.perch + Vector3.UP * LevelGen.EYE)
+		lvl.player.head.rotation.x = 0.0
+		await frames(6)
+		walked += 0.1
+	Input.action_release("move_forward")
+	report[id] = {"walk_s": snappedf(walked, 0.1), "walked_m": snappedf(from.distance_to(lvl.player.global_position), 0.1)}
+	if not st1.active:
+		fail(id, "station 1 did not wake after walking toward it for 15 s (walked %.1f m)" % from.distance_to(lvl.player.global_position))
+	# fall: one heart, back on safe ground
+	lvl.god = false
+	var hearts := lvl.hearts
+	lvl.player.global_position = Vector3(lvl.player.global_position.x, lvl.kill_y - 2.0, lvl.player.global_position.z)
+	await frames(3)
+	if lvl.hearts != hearts - 1:
+		fail(id, "falling off cost %d hearts (expected 1)" % (hearts - lvl.hearts))
+	if lvl.player.global_position.y < lvl.kill_y + 5.0:
+		fail(id, "the player was not put back on safe ground after a fall")
+	lvl.god = true
+	# edge: a scout between the player (hovering out over the void) and the edge must stop
+	Settings.values["fly"] = true
+	var st := lvl.gen.stations[1]
+	for r in lvl.robots():
+		r.active = false
+	var side := st.to_world(Vector3(st.size.x * 0.5 - 1.0, 0.0, -1.0))
+	var scout := st.spawn_robot("scout", side, true)
+	lvl.player.global_position = st.to_world(Vector3(st.size.x * 0.5 + 6.0, 1.0, -1.0))
+	lvl.player.velocity = Vector3.ZERO
+	await frames(360)
+	Settings.values["fly"] = false
+	if not is_instance_valid(scout) or scout.dead:
+		fail(id, "a scout walking toward a player hovering past the edge fell off (it must stop at the edge)")
+	else:
+		var local := st.to_local(scout.global_position)
+		report[id]["edge_gap_m"] = snappedf(st.size.x * 0.5 - local.x, 0.01)
+		if local.x > st.size.x * 0.5 + 0.2:
+			fail(id, "the scout stepped past the edge (local x %.2f, half width %.2f)" % [local.x, st.size.x * 0.5])
+	await free_level(lvl)
+	ok(id)

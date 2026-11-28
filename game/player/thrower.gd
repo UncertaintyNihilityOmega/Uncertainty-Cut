@@ -87,7 +87,8 @@ func _cycle(d: int) -> void:
 
 
 func can_throw() -> bool:
-	return level != null and not level.traveling and not level.finished and not get_tree().paused \
+	var gliding := level != null and level.autopilot and level.traveling
+	return level != null and not gliding and not level.finished and not get_tree().paused \
 		and TimeCtl.real_now() >= _next_ok
 
 
@@ -100,7 +101,15 @@ func _process(dt: float) -> void:
 	if _hand_mesh:
 		_hand_mesh.rotation_degrees.y = 15 + sin(_bob * 1.3) * 4
 	if Input.is_action_pressed("throw") and can_throw() and not Game.pointer_over_ui():
-		throw_at(get_viewport().get_mouse_position())
+		throw_at(aim_screen_point())
+
+
+## Where the player aims on screen: the centre while the mouse is captured (walking),
+## otherwise the mouse.
+func aim_screen_point() -> Vector2:
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		return get_viewport().get_visible_rect().size * 0.5
+	return get_viewport().get_mouse_position()
 
 
 ## Throws the equipped item toward a screen point. Returns the projectiles.

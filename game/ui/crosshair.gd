@@ -22,6 +22,8 @@ func _draw() -> void:
 	if Game.state != "playing":
 		return
 	var p := get_local_mouse_position()
+	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		p = size * 0.5
 	var col := UiKit.CREAM
 	var dark := Color(UiKit.MOSS, 0.8)
 	var r := 13.0 + _pulse * 6.0

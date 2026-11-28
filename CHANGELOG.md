@@ -3,6 +3,25 @@
 Snapshots (v0.1, v0.2, …) are notes of what was done, not releases. Full versions (v1, v2, …) are released on
 GitHub.
 
+## v0.2 — On foot (2026-11-28)
+- The player walks: WASD, Space to jump, mouse to look (the mouse is captured while playing and throws go to
+  the centre of the screen). No more gliding from perch to perch: an island wakes when you walk onto it or
+  onto the bridge leading to it, a soft green pillar of light marks the next island, "ISLAND CLEAR" shows
+  when one is done, and the level is won when every island is cleared. Falling off costs a heart and puts
+  you back on the last solid ground.
+- Robots must be in reach when their wind-up ends, so you can step back out of a swipe.
+- Settings > Gameplay: mouse sensitivity, invert mouse Y, and a **Creative Mode** title with a **Flying**
+  toggle (Space up, hold Shift down, no gravity). Walk, jump, fly-down and highlight keys can be rebound.
+- **Z** toggles neon-blue boxes around every robot with the distance in metres on top.
+- Bridges: wooden posts planted into both islands and along the deck, braces into the ground at the ends,
+  two ropes running post to post with a little sag, and invisible rail walls so you cannot slip off a bridge
+  (robots and throws pass through them as before).
+- Robots test the ground a step ahead and never walk off an edge on their own (they slide along it or stop);
+  knockback can still ring them out. Flying robots (drones) steer only over their island (2 m margin); their
+  dives still reach you.
+- Checker: unit tests keep the old autopilot; a new walking test checks waking on approach, a fall costing one
+  heart, and a scout stopping at the edge (measured 0.15 m from it).
+
 ## v0.1 — Frame and fixes (2026-11-28)
 - The window fits the screen it opens on (16:9, at most 90% of the usable area, centred), also after leaving
   fullscreen. It used to open at 1600x900, taller than a 768 px screen.

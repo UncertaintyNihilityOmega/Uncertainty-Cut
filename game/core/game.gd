@@ -10,6 +10,7 @@ var main: Node            # main.gd (has .world and .ui)
 var state := "boot"       # boot | menu | playing | paused | result
 var test_overrides := {}  # headless checker: {biome, encounter, enemy}
 var headless := false
+var autopilot := false    # screenshot tour: levels glide perch to perch like the headless tests
 
 
 func _ready() -> void:

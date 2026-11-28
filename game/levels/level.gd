@@ -1,7 +1,10 @@
 class_name Level
 extends Node3D
-## A running level: builds itself with LevelGen, moves the camera from perch to
-## perch, activates each station, tracks hearts and reports win/loss to Game.
+## A running level: builds itself with LevelGen, puts the player on the start pad,
+## wakes each station when the player walks up to it, tracks hearts and reports
+## win/loss to Game. The level is won when every station is cleared.
+## Autopilot (headless tests, screenshot tour): the player is glided from perch to
+## perch and each station wakes on arrival, in order, as before walking existed.
 
 signal won(stats: Dictionary)
 signal lost(stats: Dictionary)
@@ -10,6 +13,10 @@ var n := 1
 var gen: LevelGen
 var cam: Camera3D
 var thrower: Thrower
+var player: PlayerBody
+var autopilot := false        # tests / screenshot tour: glide perch to perch
+var cleared: Array[bool] = []
+var beacon: MeshInstance3D
 var hearts := 3
 var max_hearts := 3
 var current := -1
@@ -24,8 +31,8 @@ var scrap_root: Node3D
 var shots_root: Node3D
 var stats := {"kills": 0, "throws": 0, "hits": 0, "falls": 0, "time": 0.0, "hurt": 0}
 
-var _from := Transform3D()
-var _to := Transform3D()
+var _from := Vector3.ZERO
+var _to := Vector3.ZERO
 var _travel_t := 0.0
 var _travel_len := 1.2
 var _look := Vector3.ZERO
@@ -52,24 +59,36 @@ func _ready() -> void:
 	_apply_test_overrides()
 	gen.build()
 	kill_y = gen.kill_y
+	for i in gen.stations.size():
+		cleared.append(false)
 	cam = Camera3D.new()
 	cam.fov = Settings.v("fov")
 	cam.far = 600.0
-	add_child(cam)
-	cam.current = true
 	var first := gen.stations[0]
-	var eye := gen.start_perch + Vector3.UP * LevelGen.EYE
-	var back := (gen.start_perch - first.center)
-	back.y = 0.0
-	back = back.normalized()
-	cam.global_transform = _look_xf(eye + back * 6.0 + Vector3.UP * 3.0, first.look_target())
 	if preview:
+		add_child(cam)
+		cam.current = true
+		cam.global_transform = _look_xf(gen.start_perch + Vector3(0, 4, 6), first.look_target())
 		return
+	autopilot = (Game.headless or Game.autopilot) and not Game.test_overrides.get("walk", false)
+	player = PlayerBody.new()
+	player.level = self
+	player.autopilot = autopilot
+	add_child(player)
+	player.global_position = gen.start_perch + Vector3.UP * 0.05
+	player.look_at_point(first.look_target())
+	player.head.add_child(cam)
+	cam.current = true
 	thrower = Thrower.new()
 	thrower.level = self
 	cam.add_child(thrower)
+	_make_beacon()
 	Audio.music(gen.biome.music)
-	_go_to(0, 1.6)
+	if autopilot:
+		_go_to(0, 1.6)
+	else:
+		current = 0
+		traveling = true
 
 
 ## Hooks for the headless checker (Game.test_overrides).
@@ -88,8 +107,8 @@ func _go_to(i: int, seconds := 1.4) -> void:
 	current = i
 	traveling = true
 	var st := gen.stations[i]
-	_from = cam.global_transform
-	_to = _look_xf(st.perch + Vector3.UP * LevelGen.EYE, st.look_target())
+	_from = player.global_position
+	_to = st.perch
 	_travel_t = 0.0
 	_travel_len = seconds
 
@@ -101,15 +120,16 @@ func _process(dt: float) -> void:
 	if not finished:
 		stats.time += dt
 	_hurt_cd = maxf(0.0, _hurt_cd - dt)
-	if traveling and current >= 0:
+	if autopilot and traveling and current >= 0:
 		_travel_t += dt
 		var k := clampf(_travel_t / _travel_len, 0.0, 1.0)
 		var e := k * k * (3.0 - 2.0 * k)
-		var o := _from.origin.lerp(_to.origin, e) + Vector3.UP * sin(e * PI) * 0.6
-		cam.global_transform = Transform3D(_from.basis.slerp(_to.basis, e), o)
+		player.global_position = _from.lerp(_to, e) + Vector3.UP * sin(e * PI) * 0.6
+		player.look_at_point(gen.stations[current].look_target())
 		if k >= 1.0:
 			traveling = false
 			_arrive()
+	_update_beacon(dt)
 	_apply_shake()
 
 
@@ -132,7 +152,13 @@ func _apply_shake() -> void:
 
 
 func _arrive() -> void:
-	var st := gen.stations[current]
+	_wake(current)
+
+
+func _wake(i: int) -> void:
+	var st := gen.stations[i]
+	if st.active:
+		return
 	if st.encounter.banner != "":
 		Game.banner(st.encounter.banner)
 	if st.is_last and gen.stations.size() > 1:
@@ -140,13 +166,47 @@ func _arrive() -> void:
 	st.activate()
 
 
+## True when the player stands on the station's platform (with a margin) or at its perch.
+func near_station(st: Station) -> bool:
+	var feet := player.global_position
+	var flat := Vector3(feet.x - st.perch.x, 0.0, feet.z - st.perch.z)
+	if flat.length() < 2.6 and absf(feet.y - st.perch.y) < 4.0:
+		return true
+	var local := Basis(Vector3.UP, -st.yaw) * (feet - st.center)
+	return absf(local.x) < st.size.x * 0.5 + 1.5 and absf(local.z) < st.size.z * 0.5 + 1.5 and absf(local.y) < 5.0
+
+
 func _physics_process(dt: float) -> void:
-	if preview or finished or current < 0 or traveling:
+	if preview or finished or current < 0:
 		return
-	var st := gen.stations[current]
-	st.encounter.tick(st, dt)
-	if st.encounter.is_cleared(st):
-		_station_cleared()
+	if autopilot:
+		if traveling:
+			return
+		var st := gen.stations[current]
+		st.encounter.tick(st, dt)
+		if st.encounter.is_cleared(st):
+			cleared[current] = true
+			_station_cleared()
+		return
+	# on foot: stations wake as the player walks up; any order, all must be cleared
+	if stats.time > 0.8:
+		for i in gen.stations.size():
+			if not cleared[i] and not gen.stations[i].active and near_station(gen.stations[i]):
+				_wake(i)
+	for i in gen.stations.size():
+		var st := gen.stations[i]
+		if cleared[i] or not st.active:
+			continue
+		st.encounter.tick(st, dt)
+		if st.encounter.is_cleared(st):
+			cleared[i] = true
+			if cleared.all(func(c): return c):
+				_win()
+				return
+			Audio.play("station_clear")
+			Game.banner("ISLAND CLEAR")
+	current = cleared.find(false)
+	traveling = current >= 0 and not gen.stations[current].active
 
 
 func _station_cleared() -> void:
@@ -155,6 +215,40 @@ func _station_cleared() -> void:
 	else:
 		Audio.play("station_clear")
 		_go_to(current + 1)
+
+
+## A soft pillar of light over the next island to clear (on foot only).
+func _make_beacon() -> void:
+	beacon = MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.7
+	cm.bottom_radius = 0.7
+	cm.height = 60.0
+	cm.radial_segments = 16
+	cm.cap_top = false
+	cm.cap_bottom = false
+	beacon.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_color = Color(0.45, 1.0, 0.7, 0.16)
+	beacon.material_override = m
+	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon.visible = false
+	add_child(beacon)
+
+
+func _update_beacon(_dt: float) -> void:
+	if beacon == null:
+		return
+	var on: bool = not autopilot and not finished and current >= 0 and traveling and stats.time > 1.0
+	beacon.visible = on
+	if on:
+		var st := gen.stations[current]
+		beacon.global_position = st.center + Vector3.UP * 30.0
+		(beacon.material_override as StandardMaterial3D).albedo_color.a = 0.12 + 0.06 * sin(stats.time * 3.0)
 
 
 func _win() -> void:
@@ -204,17 +298,26 @@ func hurt_player(dmg: int, _source: Node) -> void:
 
 
 func player_feet() -> Vector3:
-	if current < 0:
-		return gen.start_perch
-	return gen.stations[current].perch
+	if player and is_instance_valid(player):
+		return player.global_position
+	return gen.start_perch
 
 
 func player_eye() -> Vector3:
+	if player and is_instance_valid(player):
+		return player.eye()
 	return player_feet() + Vector3.UP * LevelGen.EYE
 
 
+## The player fell off the world: one heart, then back on the last safe ground.
+func player_fell() -> void:
+	Fx.popup(player.safe_spot + Vector3.UP * 2.2, "FELL!", Color("ff8a6a"))
+	_hurt_cd = 0.0
+	hurt_player(1, null)
+
+
 func current_station() -> Station:
-	return gen.stations[current] if current >= 0 else null
+	return gen.stations[current] if current >= 0 and current < gen.stations.size() else null
 
 
 func add_robot(r: Robot) -> void:

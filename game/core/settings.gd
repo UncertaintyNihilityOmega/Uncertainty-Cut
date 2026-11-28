@@ -28,6 +28,16 @@ const DEFAULTS := {
 	"show_fps": false,
 	"crosshair": 0,          # 0 leaf, 1 dot, 2 cross
 	"damage_numbers": true,
+	"mouse_sens": 1.0,       # mouse look speed multiplier
+	"invert_y": false,
+	"fly": false,            # Creative Mode: flying
+	"key_forward": KEY_W,
+	"key_back": KEY_S,
+	"key_left": KEY_A,
+	"key_right": KEY_D,
+	"key_jump": KEY_SPACE,
+	"key_down": KEY_SHIFT,
+	"key_highlight": KEY_Z,
 	"key_slowmo": KEY_Q,
 	"key_slot_1": KEY_1,
 	"key_slot_2": KEY_2,
@@ -38,6 +48,13 @@ const DEFAULTS := {
 
 ## Actions that the settings page lets the player rebind (action -> label).
 const REBINDABLE := {
+	"forward": "Walk forward",
+	"back": "Walk back",
+	"left": "Walk left",
+	"right": "Walk right",
+	"jump": "Jump / fly up",
+	"down": "Fly down (Creative)",
+	"highlight": "Highlight robots",
 	"slowmo": "Slow-mo toggle",
 	"slot_1": "Item slot 1",
 	"slot_2": "Item slot 2",
@@ -45,6 +62,9 @@ const REBINDABLE := {
 	"inventory": "Inventory",
 	"pause": "Pause",
 }
+
+## Settings key suffix -> input action, where they differ.
+const ACTION_NAMES := {"forward": "move_forward", "back": "move_back", "left": "move_left", "right": "move_right", "down": "move_down"}
 
 var values := {}
 
@@ -160,7 +180,7 @@ func _setup_input() -> void:
 		var evs: Array = [_key(int(v("key_" + action)))]
 		if action == "slowmo":
 			evs.append(_mouse(MOUSE_BUTTON_RIGHT))
-		_bind(action, evs)
+		_bind(ACTION_NAMES.get(action, action), evs)
 
 
 func _bind(action: String, events: Array) -> void:

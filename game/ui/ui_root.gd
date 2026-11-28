@@ -116,7 +116,11 @@ func _update_mouse() -> void:
 	if Game.headless:
 		return
 	var playing := hud.visible and _stack.is_empty()
-	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if playing else Input.MOUSE_MODE_VISIBLE
+	var walk := playing and Game.level != null and is_instance_valid(Game.level) and not Game.level.autopilot
+	if walk:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if playing else Input.MOUSE_MODE_VISIBLE
 
 
 func _unhandled_input(e: InputEvent) -> void:

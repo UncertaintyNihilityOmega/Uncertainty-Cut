@@ -141,7 +141,7 @@ func _physics_process(dt: float) -> void:
 		move = think(dt)
 	if flying:
 		vel = vel.move_toward(Vector3.ZERO, 5.0 * dt)
-		global_position += (move + vel) * dt
+		global_position += (_keep_over_island(move) + vel) * dt
 		if has_status("freeze") or has_status("shock"):
 			vel.y -= 12.0 * dt  # frozen flyers drop
 	else:
@@ -174,9 +174,16 @@ func think(dt: float) -> Vector3:
 
 
 func attack_player() -> void:
-	if level:
+	# on foot the player can step back out of reach during the wind-up
+	if level and _player_in_reach(0.9):
 		level.hurt_player(damage, self)
 	Audio.play("robot_attack", global_position)
+
+
+func _player_in_reach(margin: float) -> bool:
+	var to := level.player_feet() - global_position
+	to.y = 0.0
+	return to.length() <= attack_range + margin
 
 
 ## Visual warning before an attack. progress 0..1.
@@ -203,6 +210,7 @@ func _ground_step(dt: float, move: Vector3) -> void:
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty() and vel.y <= 0.5:
+		move = _avoid_edge(space, move)
 		_on_ground = true
 		global_position.y = hit.position.y
 		vel.y = 0.0
@@ -214,6 +222,46 @@ func _ground_step(dt: float, move: Vector3) -> void:
 		vel.y -= 18.0 * dt
 		move *= 0.2
 	global_position += (move + vel) * dt
+
+
+## Robots never walk off an edge on their own: probe the ground a step ahead; if
+## there is none (or a drop of more than 1.6 m), try sliding left or right of the
+## wanted direction, else stand still. Knockback (vel) is not limited, so ring-outs
+## still work.
+func _avoid_edge(space: PhysicsDirectSpaceState3D, move: Vector3) -> Vector3:
+	var spd := Vector3(move.x, 0.0, move.z).length()
+	if spd < 0.01:
+		return move
+	var dir := Vector3(move.x, 0.0, move.z) / spd
+	var reach := 0.45 * scale_factor + 0.35
+	for turn in [0.0, 0.6, -0.6, 1.2, -1.2]:
+		var d := dir.rotated(Vector3.UP, turn)
+		if _ground_at(space, global_position + d * reach):
+			return d * spd * (1.0 if turn == 0.0 else 0.7)
+	return Vector3.ZERO
+
+
+func _ground_at(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.9, at + Vector3.DOWN * 1.6, 1)
+	return not space.intersect_ray(q).is_empty()
+
+
+## Flying robots steer only inside their island (with a 2 m margin); a move that
+## would carry them further out is cut to its sideways part. Dives move the robot
+## directly and are not limited.
+func _keep_over_island(move: Vector3) -> Vector3:
+	if station == null or not is_instance_valid(station):
+		return move
+	var basis_inv := Basis(Vector3.UP, -station.yaw)
+	var local := basis_inv * (global_position - station.center)
+	var lm := basis_inv * move
+	var hx := station.size.x * 0.5 + 2.0
+	var hz := station.size.z * 0.5 + 2.0
+	if local.x > hx and lm.x > 0.0 or local.x < -hx and lm.x < 0.0:
+		lm.x = -absf(lm.x) * signf(local.x) * 0.5
+	if local.z > hz and lm.z > 0.0 or local.z < -hz and lm.z < 0.0:
+		lm.z = -absf(lm.z) * signf(local.z) * 0.5
+	return Basis(Vector3.UP, station.yaw) * lm
 
 
 func _animate(dt: float) -> void:

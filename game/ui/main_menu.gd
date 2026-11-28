@@ -53,7 +53,7 @@ func _ready() -> void:
 			owned += 1
 	iv.add_child(UiKit.label("%d / %d items found" % [owned, Registry.all_item_ids().size()], 16, Color(UiKit.MOSS, 0.75)))
 
-	var hint := UiKit.label("Left mouse: throw   ·   Q / right mouse: slow-mo   ·   1 2 3 / wheel: switch   ·   Tab: inventory   ·   Esc: pause", 15, UiKit.CREAM)
+	var hint := UiKit.label("WASD: walk  ·  Space: jump  ·  Mouse: look  ·  Left mouse: throw  ·  Q / right mouse: slow-mo  ·  1 2 3 / wheel: switch  ·  Z: highlight robots  ·  Tab: satchel  ·  Esc: pause", 15, UiKit.CREAM)
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	hint.position = Vector2(30, -40)
 	hint.add_theme_color_override("font_outline_color", UiKit.MOSS)

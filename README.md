@@ -1,6 +1,6 @@
 # Uncertainty Cut
 
-A free 3D game for Windows about cutting rogue robots down to scrap. You stand on floating solarpunk gardens and
+A free 3D game for Windows about cutting rogue robots down to scrap. You walk across floating solarpunk gardens and
 throw blades, boomerangs, mallets, seed bombs and more at the machines that came to wreck them. Levels are made
 at random from a seed, so every level is new but the same level is always the same when you retry it. A slow-mo
 switch slows time while you throw, items unlock as you go, and robots break into physical pieces you can watch
@@ -30,7 +30,7 @@ source (below).
 | Satchel (inventory) with live 3D previews, full stats, sharp / blunt | v0.1 |
 | Library: every robot, item and world in tabs | v0.1 |
 | Settings: audio, video, gameplay, key rebinding | working |
-| Walking (WASD, jump, mouse look), Creative Mode flying, robot highlight (Z) | planned for v0.2 |
+| Walking (WASD, jump, mouse look), Creative Mode flying, robot highlight (Z), railed bridges, robots that stay on their island | v0.2 |
 | Clean cuts: sharp items slice robots along the last hit | planned for v0.3 |
 | Open World: a seeded endless world with biomes, render distance, robots around you | planned for v0.4–v0.5 |
 | Windows download | planned for v1 |
@@ -41,9 +41,14 @@ The build queue and what is next: `ROADMAP.md`. What changed: `CHANGELOG.md`.
 
 | Key | Does |
 | --- | --- |
+| W A S D | walk |
+| Space | jump (fly up in Creative Mode) |
+| Shift | fly down (Creative Mode) |
+| Mouse | look and aim (the throw goes to the centre of the screen) |
 | Left mouse | throw (hold to keep throwing) |
 | Q or right mouse | slow-mo switch |
 | 1 2 3 or the wheel | switch item |
+| Z | neon boxes around every robot, with its distance in metres |
 | Tab | satchel (inventory) |
 | Esc | pause and settings |
 
