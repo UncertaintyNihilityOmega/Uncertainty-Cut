@@ -1,0 +1,35 @@
+Uncertainty Cut — Copyright (c) 2026 UncertaintyNihilityOmega (https://github.com/UncertaintyNihilityOmega)
+
+You may use, copy, change, share and sell this work for any purpose, as long as you credit it:
+"Uncertainty Cut by UncertaintyNihilityOmega", with a link to https://github.com/UncertaintyNihilityOmega/Uncertainty-Cut
+and the licence, and say if you changed it.
+
+The work is under two licences:
+
+1. Content: Creative Commons Attribution 4.0 International (CC BY 4.0)
+   Sounds and music in game/sfx/, the game icon (game/icon.png, game/icon.ico), the cursor and other images,
+   the written documents (*.md files, including README.md, CHANGELOG.md, ROADMAP.md and the area briefs and
+   packages in game/content/*/) and the names, descriptions and texts shown in the game.
+   Full licence: https://creativecommons.org/licenses/by/4.0/legalcode
+
+2. Code: MIT License
+   game/core/, game/levels/, game/player/, game/ui/, game/tools/, game/content/*/units/,
+   game/content/*/checks/, game/content/*/kit/, game/main.gd, game/main.tscn, game/project.godot and engine/.
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+   documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+   the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+   to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+   the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+   THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+   CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+   IN THE SOFTWARE.
+
+Third-party parts keep their own licences: the Godot Engine that runs the game and is packed into exported builds
+(MIT License, Copyright (c) 2014-present Godot Engine contributors, https://godotengine.org/license). No fonts are
+included: the game uses the fonts already installed on the player's computer.

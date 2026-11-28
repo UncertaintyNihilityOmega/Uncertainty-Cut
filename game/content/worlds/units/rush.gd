@@ -13,6 +13,7 @@ const LANDING_COLOR := Color(1.0, 0.82, 0.4)
 func _init() -> void:
 	id = "rush"
 	display_name = "Enemy Rush"
+	description = "The last station of every 5th level: a few robots wait, then three more waves drop out of the sky, faster if you clear them fast."
 	min_level = 5
 	weight = 1.0
 	every = 5

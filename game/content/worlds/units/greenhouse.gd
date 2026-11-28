@@ -19,6 +19,7 @@ const FRONT_Z := 0.8         # robots never stand in front of this (spawn z <= 0
 func _init() -> void:
 	id = "greenhouse"
 	display_name = "Greenhouse"
+	description = "The robots wait inside a glass greenhouse among planters. Every pane shatters, so the first throws break the front glass."
 	min_level = 4
 	weight = 1.0
 	banner = ""

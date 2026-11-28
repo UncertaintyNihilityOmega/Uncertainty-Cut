@@ -14,6 +14,7 @@ func _init() -> void:
 	id = "frost"
 	display_name = "Frost Infusion"
 	description = "A sliver of glacier. Hits freeze robots solid, and a third hit on a frozen robot shatters the ice for extra damage."
+	effects = ["Freeze: robots stop for %.1f s (bosses %.1f s) and take x1.5 damage while frozen" % [FREEZE_SECONDS, BOSS_FREEZE_SECONDS], "Shatter: hit %d on a frozen robot breaks the ice for %.1f extra damage" % [SHATTER_HITS, SHATTER_DAMAGE]]
 	unlock_level = 17
 	color = Color("9be8ff")
 	damage_mult = 0.85

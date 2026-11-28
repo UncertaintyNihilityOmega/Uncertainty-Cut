@@ -1,6 +1,25 @@
 # CHANGELOG
 
-## 0.1 — gold level (2026-11-28)
+Snapshots (v0.1, v0.2, …) are notes of what was done, not releases. Full versions (v1, v2, …) are released on
+GitHub.
+
+## v0.1 — Frame and fixes (2026-11-28)
+- The window fits the screen it opens on (16:9, at most 90% of the usable area, centred), also after leaving
+  fullscreen. It used to open at 1600x900, taller than a 768 px screen.
+- Settings: the slider bars show (their style had zero height) with round leaf-green knobs.
+- Satchel: previews keep spinning when you click another item (one shared clock instead of a restart).
+- Satchel and Library: every stat in blue, one per line: edge (SHARP / BLUNT), damage, throw rate, flight,
+  knockback with how far it shoves a scout, pierce, ricochet, hit size, sticking, and each item's special
+  effects (bees, shockwave, burn, freeze, chain lightning, roots, poison, snares…).
+- Leafrang: flies straight out and comes home on the mirrored side (thrown N° right of where you look, it
+  returns from N° left; straight out, straight back). Measured: -20° → +15°, 0° → 0°, +25° → -18°.
+- New game icon: a robot face cut in two along a bright slash, with open scissors cutting across.
+- Menus: leaf-and-brass mouse cursor and a glowing green tail that follows the mouse.
+- Library (main menu): Enemies, Items and Maps tabs; every robot, boss, throwable, infusion, world and
+  encounter with a live preview, its description and every stat.
+- LICENSE (content CC BY 4.0, code MIT), README, GitHub remote.
+
+## v0.0 — base game (run 1, 2026-11-28)
 - Playable loop: main menu over a live level preview → seeded random level of 2–4 stations →
   Level Complete / Wilted → next level.
 - Mouse-aim throwing (hold to keep throwing), item in hand, 3 loadout slots (1/2/3, wheel).

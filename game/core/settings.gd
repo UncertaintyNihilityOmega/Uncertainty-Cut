@@ -98,7 +98,10 @@ func _apply(key: String) -> void:
 			Audio.set_bus_volume(key, float(values[key]))
 		"fullscreen":
 			if DisplayServer.get_name() != "headless":
+				var was_full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if values[key] else DisplayServer.WINDOW_MODE_WINDOWED)
+				if was_full and not values[key]:
+					fit_window()
 		"vsync":
 			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if values[key] else DisplayServer.VSYNC_DISABLED)
 		"max_fps":
@@ -113,6 +116,19 @@ func _apply(key: String) -> void:
 		_:
 			if key.begins_with("key_"):
 				_setup_input()
+
+
+## Sizes the window to fit the screen it is on (16:9, at most 1600x900, at most 90% of the
+## usable area so the title bar and the taskbar stay visible) and centres it.
+func fit_window() -> void:
+	if DisplayServer.get_name() == "headless" or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		return
+	var scr := DisplayServer.window_get_current_screen()
+	var usable := DisplayServer.screen_get_usable_rect(scr)
+	var k := minf(1.0, minf(usable.size.x * 0.92 / 1600.0, (usable.size.y * 0.9 - 32.0) / 900.0))
+	var want := Vector2i(int(1600.0 * k), int(900.0 * k))
+	DisplayServer.window_set_size(want)
+	DisplayServer.window_set_position(usable.position + (usable.size - want) / 2 + Vector2i(0, 16))
 
 
 func _apply_to_level() -> void:

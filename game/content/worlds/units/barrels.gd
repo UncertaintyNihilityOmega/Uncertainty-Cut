@@ -18,6 +18,7 @@ const SIDE_GAP := 0.95        # robot stands this far to the side of its barrel
 func _init() -> void:
 	id = "barrels"
 	display_name = "Sap Barrels"
+	description = "Glowing sap barrels stand beside the robots. Break one and it bursts, hurting and shoving every robot nearby and setting off the barrels next to it."
 	min_level = 9
 	weight = 1.0
 	every = 0

@@ -14,6 +14,7 @@ const POST_H := 1.1
 func _init() -> void:
 	id = "boss"
 	display_name = "Boss Arena"
+	description = "The last station of every 10th level: the boss waits inside a glowing ring with a guard or two."
 	min_level = 10
 	weight = 0.0              # never rolled: only forced by `every`
 	every = 10

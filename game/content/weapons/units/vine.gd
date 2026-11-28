@@ -17,6 +17,7 @@ func _init() -> void:
 	id = "vine"
 	display_name = "Vine Infusion"
 	description = "A living seed. Hits root robots in place and poison them, and seeds that land on the floor sprout a snare."
+	effects = ["Root: robots are held in place for %.1f s (bosses %.1f s)" % [ROOT_SECONDS, BOSS_ROOT_SECONDS], "Poison: %.1f damage per second for %d s" % [POISON_DPS, POISON_SECONDS], "Snare: seeds that land on the floor sprout a %.1f m snare for %d s (up to %d at once)" % [SNARE_RADIUS, SNARE_SECONDS, MAX_SNARES]]
 	unlock_level = 23
 	color = Color("7ee06a")
 	damage_mult = 0.9

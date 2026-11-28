@@ -12,6 +12,7 @@ var color := Color(1, 0.8, 0.3)
 var damage_mult := 1.0
 var speed_mult := 1.0
 var cooldown_mult := 1.0
+var effects: Array[String] = []  # special effects shown on the item card, one line each
 
 
 ## Adds the infusion's look to a projectile's visual (default: a glow halo).
@@ -32,3 +33,17 @@ func on_world_hit(_p: Projectile, _res: Dictionary) -> void:
 
 func on_tick(_p: Projectile, _dt: float) -> void:
 	pass
+
+
+## Every stat as a readable line, for the satchel and the library.
+func stat_lines() -> Array[String]:
+	var out: Array[String] = []
+	out.append("Changes every throw while infused")
+	out.append("Damage: x%s" % WeaponDef.num(damage_mult))
+	if speed_mult != 1.0:
+		out.append("Flight speed: x%s" % WeaponDef.num(speed_mult))
+	if cooldown_mult != 1.0:
+		out.append("Throw rate: x%s" % WeaponDef.num(1.0 / cooldown_mult))
+	for e in effects:
+		out.append(e)
+	return out

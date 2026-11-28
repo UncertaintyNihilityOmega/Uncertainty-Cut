@@ -5,3 +5,10 @@
 - [ ] (REVIEW P1-P4) A "poison" status (dps, green overlay) or Robot._status_overlay showing root above burn: vine's poison now reads as solar's burn.
   - Organizer 2026-11-28: root above burn is done (game/core/robot.gd _status_overlay, commit d1a5510). A separate "poison" status is still open.
   - Organizer 2026-11-28: gravity step fixed in game/player/thrower.gd; seedbomb on_throw lift removed; BRIEF rule updated.
+
+## Organizer edits (v0.1, 2026-11-28, user request)
+- WeaponDef/ElementDef: `effects` (special-effect lines for the item card), `sharp` (-1 auto from category:
+  blade/disc sharp), `is_sharp()`, `stat_lines()`. Every unit with a special effect got an `effects = [...]`
+  line built from its constants; leafrang `sharp = 1`, beehive `sharp = 0`.
+- leafrang: outward flight is straight; return follows a Bezier through the mirror point (thrown N° right of
+  the camera's forward → comes home from N° left). Check extended with three mirror throws (-20°, 0°, 25°).

@@ -14,7 +14,7 @@ func _ready() -> void:
 
 	var col := UiKit.vbox(14)
 	col.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
-	col.position = Vector2(90, -250)
+	col.position = Vector2(90, -285)
 	add_child(col)
 	var t1 := UiKit.title("UNCERTAINTY", 84, UiKit.CREAM)
 	t1.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -35,6 +35,7 @@ func _ready() -> void:
 	play.custom_minimum_size.y = 64
 	col.add_child(play)
 	col.add_child(UiKit.button("INVENTORY", func(): get_parent().get_parent().show_inventory(), 340))
+	col.add_child(UiKit.button("LIBRARY", func(): get_parent().get_parent().show_library(), 340))
 	col.add_child(UiKit.button("SETTINGS", func(): get_parent().get_parent().show_settings(), 340))
 	col.add_child(UiKit.button("QUIT", func(): get_tree().quit(), 340))
 	play.grab_focus.call_deferred()

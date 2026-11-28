@@ -5,6 +5,7 @@ extends RefCounted
 
 var id := ""
 var display_name := ""
+var description := ""     # one or two sentences for the Library
 var min_level := 1
 var weight := 1.0          # chance relative to other eligible encounters
 var every := 0             # >0: forced on the last station of every Nth level

@@ -11,6 +11,7 @@ func _init() -> void:
 	id = "riverstone"
 	display_name = "River Stone"
 	description = "A flat grey stone worn smooth by the river. Throw it low and it skips along the floor, clipping robots on the way."
+	effects = ["Skips along the floor, hopping knee high, clipping robots on the way"]
 	unlock_level = 19
 	category = "blunt"
 	speed = 36.0

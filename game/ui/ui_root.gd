@@ -18,6 +18,12 @@ func _ready() -> void:
 	_screen_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_screen_layer)
+	add_child(MouseTrail.new())
+	if not Game.headless:
+		var cur := load("res://ui/cursor.png") as Texture2D
+		if cur:
+			Input.set_custom_mouse_cursor(cur, Input.CURSOR_ARROW, Vector2(2, 2))
+			Input.set_custom_mouse_cursor(cur, Input.CURSOR_POINTING_HAND, Vector2(2, 2))
 
 
 func _clear() -> void:
@@ -78,6 +84,13 @@ func show_inventory() -> void:
 		if s is InventoryMenu:
 			return
 	push(InventoryMenu.new())
+
+
+func show_library() -> void:
+	for s in _stack:
+		if s is LibraryMenu:
+			return
+	push(LibraryMenu.new())
 
 
 func show_result(stats: Dictionary, newly: Array) -> void:

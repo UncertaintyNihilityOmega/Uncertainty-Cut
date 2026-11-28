@@ -13,6 +13,7 @@ func _init() -> void:
 	id = "seedbomb"
 	display_name = "Seed Bomb"
 	description = "A fat seed pod with a glowing fuse sprout. It bursts the moment it lands and blasts every robot standing close together."
+	effects = ["Bursts on landing: %.1f damage to every robot within %.1f m" % [BLAST_DAMAGE, BLAST_RADIUS], "Blast knockback %d" % BLAST_KNOCKBACK]
 	unlock_level = 8
 	category = "explosive"
 	speed = 22.0

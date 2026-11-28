@@ -18,6 +18,7 @@ const STRAP := Color("5a5f63")
 func _init() -> void:
 	id = "scrap_tower"
 	display_name = "Scrap Tower"
+	description = "The robots stand on a stack of crates. Hit the crates to knock them down, then finish them on the floor."
 	min_level = 7
 	weight = 1.0
 	banner = ""

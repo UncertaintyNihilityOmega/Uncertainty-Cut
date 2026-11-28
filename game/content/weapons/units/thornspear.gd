@@ -10,6 +10,7 @@ func _init() -> void:
 	id = "thornspear"
 	display_name = "Thorn Javelin"
 	description = "A long thorn-tipped javelin that skewers through robots in a line and pins each one in place, so they stand still while you finish them."
+	effects = ["Pins every robot it hits in place for %.1f s" % PIN_SECONDS]
 	unlock_level = 10
 	category = "blade"
 	speed = 44.0

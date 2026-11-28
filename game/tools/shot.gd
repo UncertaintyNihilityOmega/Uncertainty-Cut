@@ -1,7 +1,7 @@
 extends Node
 ## Screenshot tour (needs a real window, not --headless):
 ##   godot --path game res://tools/shot.tscn -- [--level n] [--out <abs dir>] [--only name]
-## Saves menu, play, slowmo, hit, inventory, settings, result PNGs.
+## Saves menu, play, slowmo, hit, inventory, settings, library(_items, _maps), result PNGs.
 
 var out_dir := "user://shots"
 var level_n := 4
@@ -26,6 +26,12 @@ func _ready() -> void:
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
 	await wait(1.2)
+	# sweep the mouse so the menu trail shows
+	var vs := get_viewport().get_visible_rect().size
+	for i in 14:
+		var k := i / 13.0
+		get_viewport().warp_mouse(Vector2(vs.x * (0.45 + 0.35 * k), vs.y * (0.62 - 0.25 * sin(k * PI))))
+		await get_tree().process_frame
 	await snap("menu")
 	Game.start_level(level_n)
 	var lvl: Level = Game.level
@@ -53,6 +59,15 @@ func _ready() -> void:
 	main.ui.show_settings()
 	await wait(0.3)
 	await snap("settings")
+	main.ui.back()
+	main.ui.show_library()
+	await wait(0.6)
+	await snap("library")
+	var lib = main.ui._stack.back()
+	for tab in ["items", "maps"]:
+		lib._set_tab(tab)
+		await wait(0.5)
+		await snap("library_" + tab)
 	main.ui.back()
 	Game.pause(false)
 	var t := 0.0

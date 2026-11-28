@@ -30,6 +30,8 @@ var color := Color.WHITE       # main colour, used for the inventory card
 var trail_color := Color(1, 1, 1, 0.55)
 var sound_throw := "throw_light"
 var sound_hit := ""            # optional extra sound on robot hit
+var sharp := -1                # 1 sharp, 0 blunt, -1 = from category (blade, disc = sharp)
+var effects: Array[String] = []  # special effects shown on the item card, one line each
 
 
 ## The visual. Must return a new node each call (it is used for the hand model,
@@ -74,3 +76,44 @@ func stats_line() -> String:
 	if count > 1:
 		bits.append("x%d" % count)
 	return "  ".join(bits)
+
+
+## True when the item cuts (robots it finishes are sliced); false = blunt (they burst).
+func is_sharp() -> bool:
+	if sharp >= 0:
+		return sharp == 1
+	return category in ["blade", "disc"]
+
+
+## Every stat as a readable line, for the satchel and the library.
+func stat_lines() -> Array[String]:
+	var out: Array[String] = []
+	out.append("Edge: %s" % ("SHARP (cuts robots apart)" if is_sharp() else "BLUNT (bursts robots into scrap)"))
+	var per_hit := "Damage: %s per hit (x2 on weak spots)" % num(damage)
+	if count > 1:
+		per_hit = "Damage: %s per piece, %d pieces per throw (%s° apart)" % [num(damage), count, num(spread_deg)]
+	out.append(per_hit)
+	out.append("Throw rate: %.1f per second (cooldown %.2f s)" % [1.0 / maxf(cooldown, 0.01), cooldown])
+	var arc := "straight" if gravity < 4.0 else ("low arc" if gravity < 9.0 else "high arc")
+	out.append("Flight: %s m/s, %s" % [num(speed), arc])
+	var push := knockback * knockback / 18.0
+	var word := "light" if knockback < 3.0 else ("medium" if knockback < 7.0 else ("strong" if knockback < 11.0 else "huge"))
+	out.append("Knockback: %s, %s (shoves a scout about %s m)" % [num(knockback), word, num(push)])
+	if pierce >= 50:
+		out.append("Pierce: passes through every robot in its path")
+	elif pierce > 0:
+		out.append("Pierce: passes through %d robot%s" % [pierce, "" if pierce == 1 else "s"])
+	if bounces > 0:
+		out.append("Ricochet: %d bounce%s, keeps %d%% speed each" % [bounces, "" if bounces == 1 else "s", int(bounce_keep * 100.0)])
+	if hit_radius > 0.0:
+		out.append("Hit size: %s m wide (easier to land)" % num(hit_radius * 2.0))
+	out.append("Sticks where it lands" if stick else "Drops or flies on after a hit")
+	for e in effects:
+		out.append(e)
+	return out
+
+
+## A short number for cards: 2.0 -> "2", 1.25 -> "1.25", 9.389 -> "9.4".
+static func num(x: float) -> String:
+	var s := str(snappedf(x, 0.1 if absf(x) >= 5.0 else 0.01))
+	return s.trim_suffix(".0")

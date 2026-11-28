@@ -15,5 +15,6 @@ func _ready() -> void:
 	add_child(layer)
 	ui = UiRoot.new()
 	layer.add_child(ui)
+	Settings.fit_window()
 	Game.register_main(self)
 	Game.show_menu()

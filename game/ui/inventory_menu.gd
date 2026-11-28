@@ -164,8 +164,8 @@ func _build_detail() -> void:
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size.x = 340
 	_detail.add_child(desc)
+	_detail.add_child(UiKit.stat_list(d.stat_lines()))
 	if d is WeaponDef:
-		_detail.add_child(UiKit.label((d as WeaponDef).stats_line(), 16, UiKit.TEAL))
 		var row := UiKit.hbox(8)
 		for i in 3:
 			var slot := i

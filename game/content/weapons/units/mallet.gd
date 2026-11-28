@@ -10,6 +10,7 @@ func _init() -> void:
 	id = "mallet"
 	display_name = "Clockwork Mallet"
 	description = "A brass gear-hammer that tumbles through a high arc. Hits so hard that robots fly backward, so aim for the edge of the platform."
+	effects = ["Shockwave: robots within %.1f m of the hit are shoved too (force %d)" % [SHOVE_RADIUS, SHOVE_FORCE], "Built for ring-outs: knock robots off the platform edge"]
 	unlock_level = 6
 	category = "blunt"
 	speed = 26.0

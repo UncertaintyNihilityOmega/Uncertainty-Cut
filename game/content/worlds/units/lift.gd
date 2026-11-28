@@ -22,6 +22,7 @@ const LAMP := Color("ff7a3a")
 func _init() -> void:
 	id = "lift"
 	display_name = "Cargo Lift"
+	description = "The robots ride a cargo deck that slides from side to side. Knock them off and they fight from the floor."
 	min_level = 12
 	weight = 1.0
 	banner = ""

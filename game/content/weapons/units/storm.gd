@@ -15,6 +15,7 @@ func _init() -> void:
 	id = "storm"
 	display_name = "Storm Infusion"
 	description = "A bottled thunderhead. Every hit sends lightning leaping to the two nearest robots, shocking them stiff for a moment."
+	effects = ["Chain lightning: jumps to %d robots within %.1f m" % [CHAIN_TARGETS, CHAIN_RANGE], "Each jump deals %d%% of the hit (at most %.1f) and shocks the robot stiff for %.1f s" % [int(CHAIN_SHARE * 100), CHAIN_DAMAGE, SHOCK_SECONDS]]
 	unlock_level = 11
 	color = Color("b48cff")
 	damage_mult = 0.9

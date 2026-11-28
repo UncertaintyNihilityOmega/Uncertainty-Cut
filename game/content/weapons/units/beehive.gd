@@ -19,6 +19,8 @@ func _init() -> void:
 	id = "beehive"
 	display_name = "Beehive"
 	description = "A woven straw hive that bursts on impact into a swarm of little bees. Each bee hunts the nearest robot, even around cover."
+	effects = ["Bursts into %d bees on impact" % BEE_COUNT, "Each bee hunts the nearest robot within %d m for %.1f s, %.1f damage per sting" % [BEE_RANGE, BEE_LIFETIME, BEE_DAMAGE]]
+	sharp = 0
 	unlock_level = 21
 	category = "special"
 	speed = 24.0

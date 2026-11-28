@@ -10,6 +10,7 @@ func _init() -> void:
 	id = "gearsaw"
 	display_name = "Gear Saw"
 	description = "A toothed brass disc that spins through a robot, then swings round to the nearest one still standing, up to three times."
+	effects = ["Ricochet hunt: after each robot it swings to the nearest one within %d m" % RICOCHET_RANGE]
 	unlock_level = 13
 	category = "disc"
 	speed = 34.0

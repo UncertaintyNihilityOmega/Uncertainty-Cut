@@ -7,6 +7,7 @@ func _init() -> void:
 	id = "solar"
 	display_name = "Solar Infusion"
 	description = "Sunlight stored in amber. Hits set robots burning and flare a small sunburst that scorches anything next to them."
+	effects = ["Burn: the robot hit takes 1 damage per second for 3 s", "Sunburst: robots within 1.6 m burn 0.8 per second for 2 s"]
 	unlock_level = 3
 	color = Color("ffb13b")
 	damage_mult = 1.0

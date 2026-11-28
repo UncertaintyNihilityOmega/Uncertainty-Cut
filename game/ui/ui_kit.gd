@@ -83,9 +83,13 @@ static func theme() -> Theme:
 	t.set_stylebox("pressed", "CheckButton", box(Color(0, 0, 0, 0), 8, Color(0, 0, 0, 0), 0, 6))
 	t.set_stylebox("hover_pressed", "CheckButton", box(Color(1, 1, 1, 0.35), 8, Color(0, 0, 0, 0), 0, 6))
 	t.set_stylebox("focus", "CheckButton", box(Color(0, 0, 0, 0), 8, SUN, 2, 6))
-	t.set_stylebox("slider", "HSlider", box(Color(0.12, 0.2, 0.15, 0.25), 6, Color(0, 0, 0, 0), 0, 0))
-	t.set_stylebox("grabber_area", "HSlider", box(LEAF, 6, Color(0, 0, 0, 0), 0, 0))
-	t.set_stylebox("grabber_area_highlight", "HSlider", box(LEAF_HI, 6, Color(0, 0, 0, 0), 0, 0))
+	# slider bars: a StyleBoxFlat with no content margin is drawn 0 px tall, so give them a height
+	t.set_stylebox("slider", "HSlider", bar(Color(0.12, 0.2, 0.15, 0.28), 5))
+	t.set_stylebox("grabber_area", "HSlider", bar(LEAF, 5))
+	t.set_stylebox("grabber_area_highlight", "HSlider", bar(LEAF_HI, 5))
+	t.set_icon("grabber", "HSlider", knob(LEAF, CREAM))
+	t.set_icon("grabber_highlight", "HSlider", knob(LEAF_HI, SUN))
+	t.set_icon("grabber_disabled", "HSlider", knob(Color(0.5, 0.55, 0.5), CREAM))
 	t.set_stylebox("normal", "OptionButton", box(TEAL, 10, TEAL.darkened(0.25), 2, 12))
 	t.set_stylebox("hover", "OptionButton", box(TEAL.lightened(0.15), 10, SUN, 2, 12))
 	t.set_stylebox("pressed", "OptionButton", box(TEAL.darkened(0.15), 10, SUN, 2, 12))
@@ -107,6 +111,47 @@ static func theme() -> Theme:
 	t.set_stylebox("grabber", "VScrollBar", box(LEAF, 6, Color(0, 0, 0, 0), 0, 2))
 	_theme = t
 	return t
+
+
+## A slider track or fill: rounded, half_h pixels above and below the centre line.
+static func bar(c: Color, half_h := 5) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.set_corner_radius_all(half_h)
+	s.content_margin_top = half_h
+	s.content_margin_bottom = half_h
+	s.anti_aliasing = true
+	return s
+
+
+## A round slider knob: fill colour with a ring.
+static func knob(fill: Color, ring: Color, px := 24) -> ImageTexture:
+	var img := Image.create(px, px, false, Image.FORMAT_RGBA8)
+	var c := Vector2(px, px) * 0.5
+	for y in px:
+		for x in px:
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(c)
+			var r := px * 0.5 - 1.0
+			if d > r + 0.5:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+				continue
+			var a := clampf(r + 0.5 - d, 0.0, 1.0)
+			var col := ring if d > r - 3.5 else fill
+			if d > r - 4.5 and d <= r - 3.5:
+				col = fill.lerp(ring, 0.5)
+			img.set_pixel(x, y, Color(col, a))
+	return ImageTexture.create_from_image(img)
+
+
+## Stats in blue, one line each (item cards in the satchel and the library).
+static func stat_list(lines: Array, size := 15) -> VBoxContainer:
+	var v := vbox(1)
+	for line in lines:
+		var l := label("• " + String(line), size, TEAL)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 340
+		v.add_child(l)
+	return v
 
 
 static func label(text: String, size := 20, color := MOSS, align := HORIZONTAL_ALIGNMENT_LEFT) -> Label:
