@@ -47,3 +47,22 @@ and with one odd weapon, e.g. a bomb or boomerang, if it exists).
   spinning `whirr`; a distinct hit sound via `sound_hit` when it helps.
 - A unit check (`checks/<id>.gd`) proves the trick works (e.g. leafrang returns within 2 m of the
   player; mallet pushes a scout ≥ 2 m; storm damages a second robot that was not hit directly).
+
+## Rules from review
+- (REVIEW P1-P4) Single-target dps (damage / cooldown) is counted for ONE throw at ONE robot 12–15 m
+  from the perch, using only the hits that really land there: a boomerang's second pass, the extra
+  darts of a fan and bees that may miss do not count. That number must be ≥ 3.5 (area and crowd
+  items included); the "everything lands" number must stay ≤ 1.4x kunai (8.1). Leafrang and seed bomb
+  were both under 3.5.
+- (REVIEW P1-P4) Root and freeze from a per-hit effect must not lock a robot forever: add_status
+  refreshes the timer, so any weapon faster than the duration keeps it pinned. Give every per-hit
+  root/freeze a per-robot break (robot meta with `r.age`, see frost `frost_free_until`, vine
+  `vine_root_ready`) of ≥ 1 s, and halve it on bosses. Frost and vine both locked robots.
+- (REVIEW P1-P4) Lobbed items that burst or land on the floor (bombs, hives, anything with gravity ≥ 9
+  that ends on contact) use `hit_radius` 0 (a ray) or ≤ 0.05, and act at `res.position`, not
+  `p.global_position` (the projectile is still at the start of the tick). A 0.2 m sphere touched the
+  floor ~1.5 m before the aimed point. To land exactly on the aimed point add
+  `p.vel.y += 0.5 * p.gravity / Engine.physics_ticks_per_second` in on_throw (see seedbomb).
+- (REVIEW P1-P4) Infusion extras that deal damage per hit (chains, bursts, shatters) scale with
+  `h.damage` or skip children (`p.data["child"]`), so bees, darts and splits do not multiply them.
+  Every child projectile sets `p.data["child"] = true` in its on_throw.

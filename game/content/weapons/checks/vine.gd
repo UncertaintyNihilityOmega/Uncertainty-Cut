@@ -18,7 +18,7 @@ func run(c) -> Array:
 	_park(lvl)
 	var st: Station = lvl.current_station()
 	# 1: a direct hit
-	var a: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -2.0)))
+	var a: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -0.4)))
 	a.active = false
 	a.hp = 30.0
 	await c.frames(5)
@@ -69,5 +69,40 @@ func run(c) -> Array:
 		errs.append("a floor hit grew no vine snare")
 	elif not rooted_b:
 		errs.append("a scout walking into the snare was not rooted")
+	var odd: int = await _odd_weapons(c, lvl, st)
+	print("DATA vine pairing: seedbomb/leafrang/beehive hurt a scout in %d of 3" % odd)
+	if odd < 3:
+		errs.append("vine with seedbomb/leafrang/beehive hurt scouts in only %d of 3 tries" % odd)
 	await c.free_level(lvl)
 	return errs
+
+
+## Review pairing test: the infusion on the odd throwables (bomb, boomerang, hive), once at a
+## scout and once at the floor. Script errors show up as ENGINE errors; returns how many hurt.
+func _odd_weapons(c, lvl: Level, st: Station) -> int:
+	_park(lvl)
+	await c.frames(2)
+	var hurt: int = 0
+	for w in ["seedbomb", "leafrang", "beehive"]:
+		Save.data.loadout = [w, "", ""]
+		var r: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -0.4)))
+		var r2: Robot = st.spawn_robot("scout", st.to_world(Vector3(1.4, 0, -0.8)))
+		for x in [r, r2]:
+			x.hp = 30.0
+			x.active = false
+		await c.frames(5)
+		var hp0: float = r.hp + r2.hp
+		lvl.thrower.throw_toward(Projectile.chest(r))
+		await c.frames(150)
+		lvl.thrower.throw_toward(st.to_world(Vector3(-1.5, 0, -1.0)))
+		await c.frames(150)
+		var hp1: float = 0.0
+		for x in [r, r2]:
+			if is_instance_valid(x) and not x.dead:
+				hp1 += x.hp
+				x.set_physics_process(false)
+				x.global_position += Vector3(0, 80, 0)
+		if hp1 < hp0 - 0.01:
+			hurt += 1
+	Save.data.loadout = ["kunai", "", ""]
+	return hurt

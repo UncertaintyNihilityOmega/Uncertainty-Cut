@@ -5,6 +5,7 @@ extends ElementDef
 
 const ROOT_SECONDS := 1.4
 const BOSS_ROOT_SECONDS := 0.7       # big machines snap the roots sooner
+const REGROW_SECONDS := 1.0          # after the roots let go, hits cannot root that robot again for this long
 const POISON_DPS := 0.6
 const POISON_SECONDS := 3.0
 const SNARE_RADIUS := 1.5            # metres, centre to the edge where it grabs
@@ -32,7 +33,11 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 	var r: Robot = h.robot
 	if not is_instance_valid(r) or r.dead:
 		return
-	r.add_status("root", BOSS_ROOT_SECONDS if r.boss else ROOT_SECONDS)
+	# roots once, then a short break, so a fast thrower cannot pin a robot (or a boss) forever
+	if r.age >= float(r.get_meta("vine_root_ready", -1.0)):
+		var secs: float = BOSS_ROOT_SECONDS if r.boss else ROOT_SECONDS
+		r.add_status("root", secs)
+		r.set_meta("vine_root_ready", r.age + secs + REGROW_SECONDS)
 	r.add_status("burn", POISON_SECONDS, {"dps": POISON_DPS})
 	Fx.burst(h.pos, color, 0.8, 0.3)
 	Audio.play("vine", h.pos, -4.0)
@@ -43,7 +48,7 @@ func on_world_hit(p: Projectile, res: Dictionary) -> void:
 	# only floors grow snares, only thrown items (not bees or other children) and not too many
 	var normal: Vector3 = res.normal
 	var lvl: Level = Game.level
-	if lvl == null or normal.y < 0.7 or p.data.get("is_bee", false) or p.data.get("vine_snare", false):
+	if lvl == null or normal.y < 0.7 or p.data.get("is_bee", false) or p.data.get("child", false) or p.data.get("vine_snare", false):
 		return
 	p.data["vine_snare"] = true
 	if lvl.get_tree().get_nodes_in_group("vine_snares").size() >= MAX_SNARES:

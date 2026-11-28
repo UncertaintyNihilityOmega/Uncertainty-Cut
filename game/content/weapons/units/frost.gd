@@ -6,7 +6,8 @@ extends ElementDef
 const FREEZE_SECONDS := 1.6
 const BOSS_FREEZE_SECONDS := 0.8   # big machines thaw faster
 const SHATTER_HITS := 3
-const SHATTER_DAMAGE := 2.0
+const SHATTER_DAMAGE := 1.2         # x1.5 on the frozen robot; cycle with the kunai stays near 1.1x
+const THAW_SECONDS := 1.0           # after a shatter the robot cannot be frozen again for this long
 
 
 func _init() -> void:
@@ -32,6 +33,9 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 		return
 	# hits are counted on the robot itself; the count restarts once it has thawed.
 	# (take_hit has already run, so a robot frozen before this hit still has the status.)
+	# just shattered: the robot stands free for THAW_SECONDS, or fast throwers would lock it forever
+	if r.age < float(r.get_meta("frost_free_until", -1.0)):
+		return
 	var was_frozen: bool = r.has_status("freeze")
 	var n: int = (int(r.get_meta("frost_hits", 0)) + 1) if was_frozen else 1
 	r.set_meta("frost_hits", n)
@@ -44,6 +48,7 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 ## The ice around the robot bursts: extra damage, then it stands free again.
 func _shatter(r: Robot, h: Dictionary) -> void:
 	r.set_meta("frost_hits", 0)
+	r.set_meta("frost_free_until", r.age + THAW_SECONDS)
 	var at: Vector3 = r.global_position + Vector3.UP * (1.0 * r.scale_factor)
 	var dir: Vector3 = Vector3(h.dir).normalized()
 	Audio.play("freeze", at, -2.0)

@@ -51,7 +51,7 @@ func run(c) -> Array:
 	if not rem_after:
 		errs.append("the leafrang is still flying after 4.5 s")
 	if dealt < 1.0:
-		errs.append("the scout on the outward path took %.2f damage (expected about 1.2)" % dealt)
+		errs.append("the scout on the outward path took %.2f damage (expected about the leafrang damage)" % dealt)
 	await c.frames(10)
 	if is_instance_valid(p) and not p.is_queued_for_deletion():
 		errs.append("the leafrang projectile still exists after the check")

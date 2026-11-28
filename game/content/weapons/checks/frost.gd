@@ -28,7 +28,7 @@ func run(c) -> Array:
 	await c.arrive(lvl)
 	_park(lvl)
 	var st: Station = lvl.current_station()
-	var a: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -2.0)))
+	var a: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -0.4)))
 	a.hp = 30.0
 	await c.frames(5)
 	var hp0: float = a.hp
@@ -50,9 +50,16 @@ func run(c) -> Array:
 		var before: float = b.hp
 		await _hit(c, lvl, b)
 		losses.append(before - b.hp)
+	await c.frames(2)
 	var thawed: bool = not b.has_status("freeze")
+	# a fourth hit right after the shatter must not freeze it again (the thaw window)
+	await _hit(c, lvl, b)
+	var refrozen: bool = b.has_status("freeze")
 	var e = Registry.elements["frost"]
-	print("DATA frost: frozen=%s, moved %.2f m in 0.67 s, hit losses %.2f / %.2f / %.2f (third shatters), thawed after shatter=%s, damage_mult %.2f" % [str(frozen), moved.length(), losses[0], losses[1], losses[2], str(thawed), e.damage_mult])
+	var shatter: float = e.get_script().get_script_constant_map()["SHATTER_DAMAGE"]
+	print("DATA frost: frozen=%s, moved %.2f m in 0.67 s, hit losses %.2f / %.2f / %.2f (third shatters), thawed after shatter=%s, refrozen at once=%s, damage_mult %.2f" % [str(frozen), moved.length(), losses[0], losses[1], losses[2], str(thawed), str(refrozen), e.damage_mult])
+	if refrozen:
+		errs.append("a hit right after the shatter froze the scout again (no thaw window)")
 	if loss1 <= 0.01:
 		errs.append("the kunai did no damage to the scout")
 	if not frozen:
@@ -61,9 +68,44 @@ func run(c) -> Array:
 		errs.append("the freeze ended before 1 s was up")
 	if moved.length() > 0.1:
 		errs.append("the frozen scout moved %.2f m while frozen" % moved.length())
-	if losses[2] < losses[1] + 1.5:
+	if losses[2] < losses[1] + shatter:
 		errs.append("the third hit did not shatter the ice (losses %.2f then %.2f)" % [losses[1], losses[2]])
 	if not thawed:
 		errs.append("the scout is still frozen after the ice shattered")
+	var odd: int = await _odd_weapons(c, lvl, st)
+	print("DATA frost pairing: seedbomb/leafrang/beehive hurt a scout in %d of 3" % odd)
+	if odd < 3:
+		errs.append("frost with seedbomb/leafrang/beehive hurt scouts in only %d of 3 tries" % odd)
 	await c.free_level(lvl)
 	return errs
+
+
+## Review pairing test: the infusion on the odd throwables (bomb, boomerang, hive), once at a
+## scout and once at the floor. Script errors show up as ENGINE errors; returns how many hurt.
+func _odd_weapons(c, lvl: Level, st: Station) -> int:
+	_park(lvl)
+	await c.frames(2)
+	var hurt: int = 0
+	for w in ["seedbomb", "leafrang", "beehive"]:
+		Save.data.loadout = [w, "", ""]
+		var r: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -0.4)))
+		var r2: Robot = st.spawn_robot("scout", st.to_world(Vector3(1.4, 0, -0.8)))
+		for x in [r, r2]:
+			x.hp = 30.0
+			x.active = false
+		await c.frames(5)
+		var hp0: float = r.hp + r2.hp
+		lvl.thrower.throw_toward(Projectile.chest(r))
+		await c.frames(150)
+		lvl.thrower.throw_toward(st.to_world(Vector3(-1.5, 0, -1.0)))
+		await c.frames(150)
+		var hp1: float = 0.0
+		for x in [r, r2]:
+			if is_instance_valid(x) and not x.dead:
+				hp1 += x.hp
+				x.set_physics_process(false)
+				x.global_position += Vector3(0, 80, 0)
+		if hp1 < hp0 - 0.01:
+			hurt += 1
+	Save.data.loadout = ["kunai", "", ""]
+	return hurt

@@ -5,7 +5,8 @@ extends ElementDef
 
 const CHAIN_RANGE := 4.5      # metres from the robot that was hit
 const CHAIN_TARGETS := 2
-const CHAIN_DAMAGE := 0.8
+const CHAIN_DAMAGE := 0.8     # at most; a jump deals CHAIN_SHARE of the hit that started it
+const CHAIN_SHARE := 0.6      # so bees, darts and other small hits do not chain 0.8 each
 const SHOCK_SECONDS := 0.5
 const BOLT_SECONDS := 0.12
 
@@ -43,13 +44,14 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 	if found.is_empty():
 		return
 	found.sort_custom(func(a, b): return a[0] < b[0])
+	var jump_dmg: float = minf(CHAIN_DAMAGE, float(h.get("damage", 0.0)) * CHAIN_SHARE)
 	Audio.play("zap", from, -3.0)
 	Fx.burst(from, color, 0.9, 0.2)
 	for i in mini(CHAIN_TARGETS, found.size()):
 		var r: Robot = found[i][1]
 		var to: Vector3 = r.global_position + Vector3.UP * (1.0 * r.scale_factor)
 		var dir: Vector3 = (to - from).normalized()
-		r.take_hit({"pos": to, "dir": dir, "normal": -dir, "damage": CHAIN_DAMAGE, "knockback": 0.0,
+		r.take_hit({"pos": to, "dir": dir, "normal": -dir, "damage": jump_dmg, "knockback": 0.0,
 			"weakspot": false, "armor": 1.0, "part": null, "robot": r, "projectile": null, "killed": false})
 		if is_instance_valid(r) and not r.dead:
 			r.add_status("shock", SHOCK_SECONDS)

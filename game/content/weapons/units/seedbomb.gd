@@ -4,7 +4,7 @@ extends WeaponDef
 ## catches everything standing close. Built for crowds, weak against one target.
 
 const BLAST_RADIUS := 2.6     # metres, under the 3.5 m cap
-const BLAST_DAMAGE := 2.4     # to every robot except the one the pod hit directly
+const BLAST_DAMAGE := 2.4     # to every robot in range, the one hit directly included
 const BLAST_KNOCKBACK := 8.0
 const BLAST_COLOR := Color("9fd36a")
 
@@ -17,7 +17,7 @@ func _init() -> void:
 	category = "explosive"
 	speed = 22.0
 	gravity = 13.0
-	damage = 1.0
+	damage = 0.6                # direct hit; the blast adds up to 2.4 (single target 4.0 dps)
 	knockback = 3.0
 	cooldown = 0.75
 	lifetime = 3.0
@@ -25,7 +25,7 @@ func _init() -> void:
 	spin = 6.0
 	spin_axis = Vector3.RIGHT
 	align_to_velocity = true
-	hit_radius = 0.2
+	hit_radius = 0.0            # a ray: a 0.2 m sphere grazed the floor ~1.5 m short on a flat arc
 	color = Color("9fd36a")
 	trail_color = Color(0.7, 1.0, 0.45, 0.55)
 	sound_throw = "throw_heavy"
@@ -52,26 +52,33 @@ func build_mesh() -> Node3D:
 	return root
 
 
-func on_hit(p: Projectile, _h: Dictionary) -> void:
-	_burst(p)
+## The engine steps gravity before moving, so a lobbed throw lands g*dt*t/2 low
+## (~0.4 m short on a flat arc). This small lift puts the pod on the aimed point.
+func on_throw(p: Projectile) -> void:
+	p.vel.y += 0.5 * p.gravity / float(Engine.physics_ticks_per_second)
 
 
-func on_world_hit(p: Projectile, _res: Dictionary) -> bool:
-	_burst(p)
+func on_hit(p: Projectile, h: Dictionary) -> void:
+	_burst(p, h.pos)
+
+
+func on_world_hit(p: Projectile, res: Dictionary) -> bool:
+	_burst(p, Vector3(res.position) + Vector3(res.normal) * 0.1)
 	return true
 
 
 func on_expire(p: Projectile) -> void:
-	_burst(p)
+	_burst(p, p.global_position)
 
 
-## One blast per pod, whichever of the three endings comes first.
-func _burst(p: Projectile) -> void:
+## One blast per pod, whichever of the three endings comes first. It goes off at the
+## impact point (the pod itself still sits at the start of this tick's move).
+## The robot hit directly is caught by the blast too.
+func _burst(p: Projectile, at: Vector3) -> void:
 	if p.data.get("burst", false):
 		return
 	p.data["burst"] = true
-	var at := p.global_position
-	p.explode(BLAST_RADIUS, BLAST_DAMAGE, BLAST_KNOCKBACK, BLAST_COLOR)
+	Fx.explode(at, BLAST_RADIUS, BLAST_DAMAGE * p.damage_mult, BLAST_KNOCKBACK, BLAST_COLOR)
 	Fx.sparks(at, BLAST_COLOR, 5, 4.0)
 	Audio.play("wood_break", at, -3.0)
 	p.finish()

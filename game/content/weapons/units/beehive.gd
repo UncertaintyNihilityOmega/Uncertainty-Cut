@@ -116,6 +116,7 @@ class Bee extends WeaponDef:
 
 	func on_throw(p: Projectile) -> void:
 		p.data["is_bee"] = true
+		p.data["child"] = true     # infusions that spawn or repeat things skip children
 		p.data["retarget"] = 0.0
 
 	func on_tick(p: Projectile, dt: float) -> void:

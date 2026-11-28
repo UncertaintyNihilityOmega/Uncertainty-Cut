@@ -1,14 +1,19 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Packages written + committed: weapons P1–P4, enemies P1–P2, worlds P1–P2 (see `node engine/status.mjs`).
-- Running at the end of the last session (check their result first): Opus REVIEW weapons P1–P4, Sonnet WRITE
-  enemies P3. If a package shows "claimed" but its units fail `check`, start a resume Writer for it.
-- Open review notes (Organizer): weapons/REVIEW.md (seedbomb early burst, storm odd-weapon test),
-  worlds/REVIEW.md (canopy fog washes out robots, scrap_tower 4 s idle, rush budget padding).
-- Next steps, in order: commit the review + enemies P3 → FIX weapons P1–P4 items (Sonnet) → enemies P4 (boss),
-  worlds P3 → REVIEW worlds P1–P4 and enemies P1–P4 once each has 4 packages → continue P5+.
-- Measured cost: a Sonnet WRITE package ≈ 6–8 points of the Pro 5-hour window; Organizer checks ≈ 1.
+- Run 1 ended 2026-11-28 at 5h 76% / week 54% (5-hour window resets 13:40 UTC). Nothing is running; no lock.
+- Written + committed: weapons P1–P4 (reviewed), enemies P1–P3, worlds P1–P2. 32 units pass the full check.
+- Next steps, in order:
+  1. Organizer: answer game/content/weapons/REQUESTS.md — fix the gravity step in game/player/thrower.gd
+     throw_toward (`v.y += 0.5 * w.gravity * (t + Engine.time_scale / Engine.physics_ticks_per_second)`),
+     then remove the on_throw lift from weapons/units/seedbomb.gd (and beehive if present) and update the
+     lobbed-items rule in weapons/BRIEF.md; full check. Optional: a "poison" status in game/core/robot.gd.
+  2. Sonnet FIX weapons P1–P4: the open "- [ ]" items in weapons/REVIEW.md (leafrang curve, beehive early
+     burst, thornspear boss pin, bamboo darts range/check, sunstar description). One FIX agent for all four
+     packages (prompt: "FIX P1-P4", run done "FIX Pn" per package).
+  3. Writers: enemies P4 (boss_harvester), worlds P3 (barrels, boss, lift), weapons P5.
+  4. Opus REVIEW enemies P1–P4 and worlds P1–P4 when each has 4 written packages. worlds/REVIEW.md already
+     holds Organizer notes (canopy fog too thick, scrap_tower 4 s idle, rush budget padding).
 - USER: please play the gold level (item 2) when you can; content keeps being added meanwhile.
 
 ## Rules

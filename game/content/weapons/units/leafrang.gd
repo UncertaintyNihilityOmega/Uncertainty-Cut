@@ -17,9 +17,9 @@ func _init() -> void:
 	category = "special"
 	speed = 30.0
 	gravity = 0.0
-	damage = 1.2
+	damage = 1.6                 # 3.6 dps on one pass, 7.1 if both passes land (1.22x kunai)
 	knockback = 3.0
-	cooldown = 0.55
+	cooldown = 0.45
 	lifetime = 4.0
 	stick = false
 	pierce = 99
