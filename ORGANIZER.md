@@ -4,8 +4,8 @@ Read this first in every Organizer session, then ROADMAP.md (`## Now`), then run
 `node engine/status.mjs`.
 
 ## The product
-A 3D Godot 4.6 game in `game/`: throw items at rogue robots with the mouse; random seeded levels of
-2–4 stations on floating platforms; robots break into physical scrap; items unlock by level into a
+A 3D Godot 4.6 game in `game/`: walk (WASD, mouse look) and throw items at rogue robots; Islands mode =
+random seeded levels of 2–4 stations on floating platforms; Open World mode = endless seeded chunked terrain; robots break into physical scrap; items unlock by level into a
 3-slot loadout + 1 infusion; a slow-mo toggle (Q / right mouse / HUD switch) that slows time only
 while the player is throwing; generated SFX and music; settings page (audio, video, gameplay,
 rebinding). Inspiration: the two videos in `insipiration/` (git-ignored) — same genre, original
@@ -13,7 +13,12 @@ look, names and content. Never copy a specific existing game's name, characters 
 
 ## User decisions (2026-11-28)
 - Scope: **Full**. Platform: **PC, mouse aim**. Look: **solarpunk, natural backgrounds, robot enemies**.
-- Git: local repo only, no remote. Videos git-ignored.
+- Git: GitHub remote `origin` = https://github.com/UncertaintyNihilityOmega/Uncertainty-Cut (added 2026-11-28;
+  push only with the user's yes). Videos git-ignored.
+- Versions (user decision 2026-11-28): work is grouped in **snapshots** v0.1, v0.2, … that are notes only
+  (CHANGELOG.md; ROADMAP "Done" holds only the current snapshot). Only full versions v1, v2, … are released on
+  GitHub. LICENSE: content CC BY 4.0, code MIT (credit "Uncertainty Cut by UncertaintyNihilityOmega").
+- Play: WASD walk, mouse look (2026-11-28 plan). Two modes: Islands and Open World (seeded).
 - Agents: **at most 2 Sonnet Writers + 1 Opus Specialist** at a time. **No scheduled sessions**: runs
   happen only inside a live session the user started.
 - The roadmap queue (ROADMAP.md) is the project's main tracking file.
