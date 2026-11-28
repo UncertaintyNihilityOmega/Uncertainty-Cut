@@ -1,0 +1,68 @@
+# ORGANIZER — Uncertainty Cut
+
+Read this first in every Organizer session, then ROADMAP.md (`## Now`), then run
+`node engine/status.mjs`.
+
+## The product
+A 3D Godot 4.6 game in `game/`: throw items at rogue robots with the mouse; random seeded levels of
+2–4 stations on floating platforms; robots break into physical scrap; items unlock by level into a
+3-slot loadout + 1 infusion; a slow-mo toggle (Q / right mouse / HUD switch) that slows time only
+while the player is throwing; generated SFX and music; settings page (audio, video, gameplay,
+rebinding). Inspiration: the two videos in `insipiration/` (git-ignored) — same genre, original
+look, names and content. Never copy a specific existing game's name, characters or art.
+
+## User decisions (2026-11-28)
+- Scope: **Full**. Platform: **PC, mouse aim**. Look: **solarpunk, natural backgrounds, robot enemies**.
+- Git: local repo only, no remote. Videos git-ignored.
+- Agents: **at most 2 Sonnet Writers + 1 Opus Specialist** at a time. **No scheduled sessions**: runs
+  happen only inside a live session the user started.
+- The roadmap queue (ROADMAP.md) is the project's main tracking file.
+
+## Roles here
+| Role | Model | Where | Does |
+|---|---|---|---|
+| Organizer | Opus (main session) | root, `game/core`, `game/levels`, `game/player`, `game/ui`, `engine/` | engine, gold units, git, queue, launches agents, assembly |
+| Specialist | Opus agent | one area | REVIEW every 4 packages, REVIEW FINAL, LEAD of later items |
+| Writer | Sonnet agent (high effort) | one area | WRITE / FIX one package |
+| Reader | Sonnet agent | one area | playtest read of a batch (READER.md) |
+The LEAD of all three areas (plans, briefs, package files, gold units) was done by the Organizer on
+2026-11-28 to save a cold start.
+
+## Areas (`game/content/<area>/`)
+- `weapons`: throwables (WeaponDef) + infusions (ElementDef). Gold: kunai, solar.
+- `enemies`: robots + bosses (Robot). Gold: scout.
+- `worlds`: biomes (BiomeDef) + encounters (EncounterDef). Gold: verdant, wave.
+Each area: CLAUDE.md (generated — `node engine/sync.mjs`), BRIEF.md, plan.json, packages/Pn.md,
+units/, checks/, status.json + STATUS.md (kit only), REVIEW.md, REQUESTS.md, READER.md, kit/.
+The Registry finds units by scanning folders; nothing is listed by hand.
+
+## Commands (root)
+- `node engine/check.mjs [--area a] [--unit id] [--quick] [--data] [--notes] [--no-import]` — headless
+  checker (0 failed + 0 engine errors is the baseline). Full run ≈ 10 s now; grows with units.
+- `node engine/shot.mjs [--level n] [--only menu|play|slowmo|hit|inventory|settings|result]` — real
+  window screenshot tour into `shots/`. Opens a window on the user's desktop for ~15 s.
+- `node engine/status.mjs` — one line per area.
+- `node engine/sync.mjs` — regenerate area CLAUDE.md + kits (never while agents run).
+- `node engine/sfx.mjs [names]` — regenerate sounds into game/sfx.
+- Play: open `game/project.godot` in `C:/Users/Uncertainty/Desktop/Godot/Godot_v4.6.1-stable_win64.exe`.
+
+## Rules
+- After every step: check, commit only that step's files (`P<n> <area>: ...` or `Engine: ...`),
+  update ROADMAP `## Now`. Commit message ends with the Co-Authored-By line from the system.
+- After agents finish: `git status` must show changes only inside the agent's area; anything else is
+  reverted and noted.
+- The Organizer edits an area's files only to answer REQUESTS.md, fix an engine-caused failure, or at
+  assembly, and notes it in that area's REQUESTS.md.
+- Engine changes: run the full check before and after; then `node engine/sync.mjs` if the template or
+  kit changed (only when no agent is running).
+- Design is frozen after the gold level is approved (ROADMAP item 2). Visible changes are shown to
+  the user on one level first.
+
+## Environment quirks
+- Windows + Git Bash. Shell heredocs eat backslashes in JS/regex: write scripts with the file tool.
+- Godot console exe for headless (`--headless --audio-driver Dummy --fixed-fps 60` runs the sim
+  faster than real time). Real-time timers (`create_timer(..., true, false, true)`) do NOT speed up
+  with --fixed-fps: tests must poll state (e.g. `Level.result`), not wait for those signals.
+- Two checkers at once are fine with `--no-import` (the kit uses it); a full `--import` only from the
+  Organizer when no agent is running (new sounds, new resources).
+- `game/sfx` is ~17 MB of WAV (music 22 kHz mono). Item 8 converts music to OGG with ffmpeg.

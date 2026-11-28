@@ -151,7 +151,7 @@ func pick_enemies(budget: float, allow_boss := false) -> Array[String]:
 		var info: Dictionary = Registry.enemies[id]
 		if forced_enemy != "" and id != forced_enemy:
 			continue
-		if info.min_level <= n and (allow_boss or not info.boss):
+		if info.min_level <= n and (allow_boss or forced_enemy != "" or not info.boss):
 			pool.append(info)
 	if pool.is_empty():
 		return out

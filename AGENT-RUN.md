@@ -1,0 +1,52 @@
+# AGENT-RUN — how agent runs work here
+
+No scheduled tasks (user decision). A run happens inside a live Organizer session: the Organizer
+launches background agents with the Agent tool and handles their reports.
+
+## Limits (the one home of these numbers)
+- At most **2 Sonnet Writers** (WRITE / FIX / READER) and **1 Opus Specialist** (REVIEW) at a time.
+- Two Writers never work in the same area at the same time (shared plan/status files).
+- Usage gate (Pro plan, read `get_usage` before every launch):
+  - Writer launch only if 5-hour window ≤ 65% (≈ 15 points for the new one + 10 per running agent
+    must stay under 90).
+  - Review/FIX launch only if ≤ 70%.
+  - Nothing if weekly ≥ 85%.
+  - Otherwise: launch nothing, let running agents finish, write "waiting for the reset at <time>" in
+    ROADMAP Now, end the run cleanly.
+- Reviews: the kit refuses `claim` when 8 packages wait for review; the Organizer starts a REVIEW after
+  every 4 written packages of an area.
+
+## Lock
+`.run/run.lock` = `{"session", "beat", "id"}` (git-ignored). Live if `beat` < 90 min old. A new
+Organizer session that finds a live lock asks the user before doing anything.
+
+## Prompt templates
+Common block (every agent):
+```
+You are a <ROLE> agent for the Uncertainty Cut Godot project. Your area folder is
+<ABS>/game/content/<area>. Read <area>/CLAUDE.md first and follow it exactly. Work only inside that
+folder (you may read game/core and game/levels for the API). Never run git, never start subagents or
+background processes, bundle tool calls, keep tool output short. Save each file as soon as it is
+written. Run commands from the area folder: node kit/kit.mjs <cmd>.
+```
+Writer:
+```
+1. node kit/kit.mjs claim <Pn>. If it fails, report the message and stop.
+2. Read BRIEF.md (follow every rule), the gold unit(s) named in BRIEF.md, and packages/<Pn>.md.
+3. Write each unit in full at the gold unit's depth, then its checks/<id>.gd; node kit/kit.mjs check
+   <id> must pass (0 FAIL, 0 ENGINE). Touch only <Pn>'s files.
+4. Add your notes under "## Writer's notes" in packages/<Pn>.md (choices, DATA numbers, anything not done).
+5. node kit/kit.mjs done "WRITE <Pn>" "<units; notes for the reviewer>".
+Reply in at most 6 lines: units with check results and DATA numbers, anything left undone.
+```
+Specialist (review):
+```
+REVIEW of <Pa>-<Pd>: follow the REVIEW step in CLAUDE.md. Fix serious problems directly (bugs,
+balance outside BRIEF.md's table, broken checks); list the rest in REVIEW.md; turn any problem seen
+twice into a rule in BRIEF.md. Then node kit/kit.mjs done "REVIEW <Pa>-<Pd>" "<summary>".
+Reply in at most 8 lines.
+```
+
+## Usage log (one line per launch / report)
+`<date time> | <area step> | <model> | 5h <x>% wk <y>% | others: <running>`
+- 2026-11-28 11:10 | Organizer engine + gold + LEAD | opus | 5h 2%→~30% wk 45%→~48% | none

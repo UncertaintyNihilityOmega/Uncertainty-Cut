@@ -1,8 +1,9 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Item 1 (engine core + gold units) in progress: Organizer is building the Godot core in `game/`.
-- Next: item 2 (user plays the gold level), then items 3–5 (content areas) by agents in packages.
+- Item 1 done (engine, gold units, UI, settings, SFX, checker, LEAD of all areas). Items 3–5 running:
+  Writers start with weapons P1 and enemies P1; worlds P1 next. Specialist review after 4 packages/area.
+- USER: please play the gold level (item 2) when you can; content keeps being added meanwhile.
 
 ## Rules
 - After each step: run `node engine/check.mjs` (0 errors), commit only that step's files, update "Now".
@@ -13,12 +14,6 @@
 - A package is one unit of work, one review entry and one commit: `P<n> <area>: <units>`.
 
 ## Queue
-1. **Engine core + gold units** (Organizer, `game/core`, `game/player`, `game/levels`, `game/ui`, `engine/`):
-   project, autoloads (Settings, Save, Audio, TimeCtl, Registry, Game), mouse-aim throwing, slow-mo toggle,
-   robot base with shatter-into-scrap deaths, seeded level generator with stations, HUD, main menu, pause,
-   inventory with unlocks and 3-slot loadout, settings page, generated SFX + music, headless checker, area kits.
-   Gold units: weapon `kunai`, element `solar`, enemy `scout`, biome `verdant`, encounter `wave`.
-   Done when: `node engine/check.mjs` passes and a level can be played start → complete → next level.
 2. **USER: play the gold level and approve the feel** (see For the user). Format freezes after this.
 3. **Weapons** (`game/content/weapons`): LEAD (plan, brief, packages) → W packages → reviews → playtest → FIX →
    REVIEW FINAL → assembly. ~18 throwables and 5 elements, unlock curve over levels 1–60.
@@ -33,7 +28,7 @@
 8. **Release build** (Organizer): Windows export preset, icon, CHANGELOG 1.0, smoke test of the exported exe.
 
 ## Done
-- (none yet)
+- 1 Engine core + gold units: Godot project, autoloads, throwing, slow-mo toggle, robots with scrap deaths, seeded level generator, HUD, menus, satchel inventory, settings page, 54 generated sounds, headless checker, screenshot tour, area kits; gold kunai/solar/scout/verdant/wave; LEAD (plans, briefs, 24 package files) for weapons, enemies, worlds (2026-11-28).
 
 ## For the user
 - **Play the gold level (item 2).** Open `game/project.godot` in Godot 4.6.1 (Desktop/Godot), press F5. Try:

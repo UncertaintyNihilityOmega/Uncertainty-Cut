@@ -193,7 +193,10 @@ func _sweep(from: Vector3, to: Vector3) -> void:
 			vel *= 0.85
 			cur = hit_pos
 			continue
-		# level geometry
+		# level geometry (physics props get pushed)
+		if col is RigidBody3D and not spent:
+			var rb := col as RigidBody3D
+			rb.apply_impulse(vel.normalized() * def.knockback * 0.8, hit_pos - rb.global_position)
 		if element:
 			element.on_world_hit(self, res)
 		if def.on_world_hit(self, res):
@@ -271,3 +274,62 @@ func finish() -> void:
 ## Area damage helper for weapons and infusions.
 func explode(radius: float, dmg: float, kb: float, color: Color) -> void:
 	Fx.explode(global_position, radius, dmg * damage_mult, kb, color, hit_robots)
+
+
+# ---------------------------------------------------------------- helpers for weapon and infusion units
+
+## Launches another projectile (bees, splits, shrapnel). It uses def `d`;
+## the infusion is copied unless inherit_element is false.
+func spawn_child(d: WeaponDef, from: Vector3, velocity: Vector3, inherit_element := true) -> Projectile:
+	var p := Projectile.new()
+	p.setup(d, element if inherit_element else null, from, velocity)
+	p.damage_mult = damage_mult
+	if Game.level:
+		Game.level.add_projectile(p)
+	else:
+		get_parent().add_child(p)
+	return p
+
+
+## Closest living robot within max_dist of the projectile, skipping `exclude`.
+func nearest_robot(max_dist := 30.0, exclude: Array = []) -> Robot:
+	var best: Robot = null
+	var bd := max_dist
+	if Game.level == null:
+		return null
+	for r in Game.level.robots():
+		if r in exclude:
+			continue
+		var d := r.global_position.distance_to(global_position)
+		if d < bd:
+			bd = d
+			best = r
+	return best
+
+
+## Where to aim at a robot (its chest).
+static func chest(r: Robot) -> Vector3:
+	return r.global_position + Vector3.UP * (1.1 * r.scale_factor)
+
+
+## Turns the velocity toward a point at `rate` radians per second, same speed.
+func steer_to(target: Vector3, rate: float, dt: float) -> void:
+	var want := (target - global_position).normalized()
+	var spd := vel.length()
+	var cur := vel.normalized()
+	var ang := cur.angle_to(want)
+	if ang < 0.0001:
+		return
+	var k := clampf(rate * dt / ang, 0.0, 1.0)
+	vel = cur.slerp(want, k).normalized() * spd
+
+
+## The player's eye position (for boomerangs coming back).
+func player_eye() -> Vector3:
+	return Game.level.player_eye() if Game.level else origin
+
+
+## Lets the projectile hit robots it already hit (second pass of a boomerang).
+func reset_hits() -> void:
+	hit_robots.clear()
+	_exclude.clear()

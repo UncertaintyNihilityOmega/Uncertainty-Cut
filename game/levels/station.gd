@@ -25,7 +25,10 @@ func spawn_point(i: int, total: int, rng: RandomNumberGenerator) -> Vector3:
 	var col := i % cols
 	var w := size.x * 0.7
 	var x := -w * 0.5 + (col + 0.5) * w / cols + rng.randf_range(-0.4, 0.4)
-	var z := -size.z * 0.05 - row * 1.6 - rng.randf_range(0.0, 0.8)
+	var z := -size.z * 0.05 - row * 1.4 - rng.randf_range(0.0, 0.6)
+	# stay 1.3 m inside the edges and clear of the decorated back corners
+	x = clampf(x, -size.x * 0.5 + 1.6, size.x * 0.5 - 1.6)
+	z = clampf(z, -size.z * 0.5 + 1.5, 0.0)
 	return to_world(Vector3(x, 0.0, z))
 
 

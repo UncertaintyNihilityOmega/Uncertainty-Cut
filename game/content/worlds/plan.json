@@ -1,0 +1,199 @@
+{
+  "area": "worlds",
+  "gold": [
+    "verdant",
+    "wave"
+  ],
+  "units": [
+    {
+      "id": "verdant",
+      "title": "Verdant Terraces",
+      "kind": "biome",
+      "level": 1
+    },
+    {
+      "id": "wave",
+      "title": "Patrol",
+      "kind": "encounter",
+      "level": 1
+    },
+    {
+      "id": "greenhouse",
+      "title": "Greenhouse",
+      "kind": "encounter",
+      "level": 4
+    },
+    {
+      "id": "rush",
+      "title": "Enemy Rush",
+      "kind": "encounter",
+      "level": 5
+    },
+    {
+      "id": "canopy",
+      "title": "Mistwood Canopy",
+      "kind": "biome",
+      "level": 6
+    },
+    {
+      "id": "scrap_tower",
+      "title": "Scrap Tower",
+      "kind": "encounter",
+      "level": 7
+    },
+    {
+      "id": "barrels",
+      "title": "Sap Barrels",
+      "kind": "encounter",
+      "level": 9
+    },
+    {
+      "id": "boss",
+      "title": "Boss Arena",
+      "kind": "encounter",
+      "level": 10
+    },
+    {
+      "id": "dunes",
+      "title": "Heliostat Dunes",
+      "kind": "biome",
+      "level": 12
+    },
+    {
+      "id": "lift",
+      "title": "Cargo Lift",
+      "kind": "encounter",
+      "level": 12
+    },
+    {
+      "id": "ambush",
+      "title": "Ambush",
+      "kind": "encounter",
+      "level": 14
+    },
+    {
+      "id": "turret_nest",
+      "title": "Turret Nest",
+      "kind": "encounter",
+      "level": 16
+    },
+    {
+      "id": "fjord",
+      "title": "Aurora Fjord",
+      "kind": "biome",
+      "level": 18
+    },
+    {
+      "id": "sniper",
+      "title": "Long Shot",
+      "kind": "encounter",
+      "level": 19
+    },
+    {
+      "id": "bloom",
+      "title": "Bloom City",
+      "kind": "biome",
+      "level": 24
+    },
+    {
+      "id": "reef",
+      "title": "Sky Reef",
+      "kind": "biome",
+      "level": 30
+    },
+    {
+      "id": "foundry",
+      "title": "Mossy Foundry",
+      "kind": "biome",
+      "level": 36
+    }
+  ],
+  "packages": [
+    {
+      "id": "P1",
+      "units": [
+        "rush",
+        "greenhouse"
+      ],
+      "extras": [
+        "checks/rush.gd",
+        "checks/greenhouse.gd"
+      ]
+    },
+    {
+      "id": "P2",
+      "units": [
+        "canopy",
+        "scrap_tower"
+      ],
+      "extras": [
+        "checks/canopy.gd",
+        "checks/scrap_tower.gd"
+      ]
+    },
+    {
+      "id": "P3",
+      "units": [
+        "barrels",
+        "boss",
+        "lift"
+      ],
+      "extras": [
+        "checks/barrels.gd",
+        "checks/boss.gd",
+        "checks/lift.gd"
+      ]
+    },
+    {
+      "id": "P4",
+      "units": [
+        "dunes",
+        "ambush"
+      ],
+      "extras": [
+        "checks/dunes.gd",
+        "checks/ambush.gd"
+      ]
+    },
+    {
+      "id": "P5",
+      "units": [
+        "turret_nest",
+        "sniper",
+        "fjord"
+      ],
+      "extras": [
+        "checks/turret_nest.gd",
+        "checks/sniper.gd",
+        "checks/fjord.gd"
+      ]
+    },
+    {
+      "id": "P6",
+      "units": [
+        "bloom"
+      ],
+      "extras": [
+        "checks/bloom.gd"
+      ]
+    },
+    {
+      "id": "P7",
+      "units": [
+        "reef"
+      ],
+      "extras": [
+        "checks/reef.gd"
+      ]
+    },
+    {
+      "id": "P8",
+      "units": [
+        "foundry"
+      ],
+      "extras": [
+        "checks/foundry.gd"
+      ]
+    }
+  ]
+}

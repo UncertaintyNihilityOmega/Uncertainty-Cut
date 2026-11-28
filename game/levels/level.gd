@@ -245,6 +245,8 @@ func robots_near(pos: Vector3, radius: float) -> Array[Robot]:
 
 
 func _on_robot_died(_r: Robot, how: String) -> void:
+	if not _r.counts_as_kill:
+		return
 	stats.kills += 1
 	Game.note("kills")
 	if how == "fall":

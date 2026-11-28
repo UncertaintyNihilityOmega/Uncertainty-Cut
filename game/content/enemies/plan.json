@@ -1,0 +1,192 @@
+{
+  "area": "enemies",
+  "gold": [
+    "scout"
+  ],
+  "units": [
+    {
+      "id": "scout",
+      "title": "Sprocket Scout",
+      "kind": "robot",
+      "level": 1
+    },
+    {
+      "id": "drone",
+      "title": "Pollen Drone",
+      "kind": "robot",
+      "level": 3
+    },
+    {
+      "id": "brute",
+      "title": "Compost Brute",
+      "kind": "robot",
+      "level": 5
+    },
+    {
+      "id": "shieldbot",
+      "title": "Bulwark",
+      "kind": "robot",
+      "level": 7
+    },
+    {
+      "id": "spitter",
+      "title": "Sprinkler Turret",
+      "kind": "robot",
+      "level": 9
+    },
+    {
+      "id": "boss_harvester",
+      "title": "Grand Harvester",
+      "kind": "boss",
+      "level": 10
+    },
+    {
+      "id": "mite",
+      "title": "Seed Mite",
+      "kind": "robot",
+      "level": 11
+    },
+    {
+      "id": "stilt",
+      "title": "Stilt Picker",
+      "kind": "robot",
+      "level": 14
+    },
+    {
+      "id": "bomber",
+      "title": "Fuse Beetle",
+      "kind": "robot",
+      "level": 16
+    },
+    {
+      "id": "mirror",
+      "title": "Glint Sentinel",
+      "kind": "robot",
+      "level": 20
+    },
+    {
+      "id": "boss_hive",
+      "title": "Hive Mother",
+      "kind": "boss",
+      "level": 20
+    },
+    {
+      "id": "mender",
+      "title": "Mender",
+      "kind": "robot",
+      "level": 23
+    },
+    {
+      "id": "thresher",
+      "title": "Thresher",
+      "kind": "robot",
+      "level": 27
+    },
+    {
+      "id": "hopper",
+      "title": "Hopper",
+      "kind": "robot",
+      "level": 31
+    },
+    {
+      "id": "boss_colossus",
+      "title": "Rust Colossus",
+      "kind": "boss",
+      "level": 30
+    },
+    {
+      "id": "boss_warden",
+      "title": "The Warden",
+      "kind": "boss",
+      "level": 40
+    }
+  ],
+  "packages": [
+    {
+      "id": "P1",
+      "units": [
+        "drone",
+        "brute"
+      ],
+      "extras": [
+        "checks/drone.gd",
+        "checks/brute.gd"
+      ]
+    },
+    {
+      "id": "P2",
+      "units": [
+        "shieldbot",
+        "spitter"
+      ],
+      "extras": [
+        "checks/shieldbot.gd",
+        "checks/spitter.gd"
+      ]
+    },
+    {
+      "id": "P3",
+      "units": [
+        "mite",
+        "stilt",
+        "bomber"
+      ],
+      "extras": [
+        "checks/mite.gd",
+        "checks/stilt.gd",
+        "checks/bomber.gd"
+      ]
+    },
+    {
+      "id": "P4",
+      "units": [
+        "boss_harvester"
+      ],
+      "extras": [
+        "checks/boss_harvester.gd"
+      ]
+    },
+    {
+      "id": "P5",
+      "units": [
+        "mirror",
+        "mender",
+        "thresher"
+      ],
+      "extras": [
+        "checks/mirror.gd",
+        "checks/mender.gd",
+        "checks/thresher.gd"
+      ]
+    },
+    {
+      "id": "P6",
+      "units": [
+        "hopper",
+        "boss_hive"
+      ],
+      "extras": [
+        "checks/hopper.gd",
+        "checks/boss_hive.gd"
+      ]
+    },
+    {
+      "id": "P7",
+      "units": [
+        "boss_colossus"
+      ],
+      "extras": [
+        "checks/boss_colossus.gd"
+      ]
+    },
+    {
+      "id": "P8",
+      "units": [
+        "boss_warden"
+      ],
+      "extras": [
+        "checks/boss_warden.gd"
+      ]
+    }
+  ]
+}

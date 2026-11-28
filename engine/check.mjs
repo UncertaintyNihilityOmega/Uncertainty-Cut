@@ -22,22 +22,24 @@ function run(extra, timeout) {
 }
 
 mkdirSync(join(ROOT, ".run"), { recursive: true });
+const ai = args.indexOf("--area");
+const LOG = join(ROOT, ".run", `last-check-${ai >= 0 ? args[ai + 1] : "all"}.log`);
 let log = "";
 if (!noImport) {
   const imp = run(["--import"], 300000);
   log += imp.out;
   const bad = imp.out.split(/\r?\n/).filter((l) => /SCRIPT ERROR|Parse Error|Failed to load script/i.test(l));
   if (bad.length) {
-    writeFileSync(join(ROOT, ".run", "last-check.log"), log);
+    writeFileSync(LOG, log);
     console.log(bad.slice(0, 30).join("\n"));
-    console.log(`check: ${bad.length} script errors during import (see .run/last-check.log)`);
+    console.log(`check: ${bad.length} script errors during import (see ${LOG})`);
     process.exit(1);
   }
 }
 const t0 = Date.now();
 const r = run(["--fixed-fps", "60", "res://tools/check.tscn", "--", ...pass], 1500000);
 log += r.out;
-writeFileSync(join(ROOT, ".run", "last-check.log"), log);
+writeFileSync(LOG, log);
 const lines = r.out.split(/\r?\n/);
 const engineErrors = [];
 for (let i = 0; i < lines.length; i++) {
@@ -59,7 +61,7 @@ if (args.includes("--notes") || fails.length + uniq.length === 0) for (const n o
 if (args.includes("--data")) for (const d of lines.filter((l) => l.startsWith("DATA "))) console.log(d);
 const secs = ((Date.now() - t0) / 1000).toFixed(0);
 if (!result) {
-  console.log(`check: the checker did not finish (exit ${r.code}${r.err ? ", " + r.err.message : ""}). See .run/last-check.log`);
+  console.log(`check: the checker did not finish (exit ${r.code}${r.err ? ", " + r.err.message : ""}). See ${LOG}`);
   process.exit(1);
 }
 const total = fails.length + uniq.length;

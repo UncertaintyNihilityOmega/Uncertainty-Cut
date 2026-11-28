@@ -1,0 +1,255 @@
+{
+  "area": "weapons",
+  "gold": [
+    "kunai",
+    "solar"
+  ],
+  "units": [
+    {
+      "id": "kunai",
+      "title": "Reed Kunai",
+      "kind": "throwable",
+      "level": 1
+    },
+    {
+      "id": "sunstar",
+      "title": "Sun Star",
+      "kind": "throwable",
+      "level": 2
+    },
+    {
+      "id": "solar",
+      "title": "Solar Infusion",
+      "kind": "infusion",
+      "level": 3
+    },
+    {
+      "id": "leafrang",
+      "title": "Leafrang",
+      "kind": "throwable",
+      "level": 4
+    },
+    {
+      "id": "mallet",
+      "title": "Clockwork Mallet",
+      "kind": "throwable",
+      "level": 6
+    },
+    {
+      "id": "seedbomb",
+      "title": "Seed Bomb",
+      "kind": "throwable",
+      "level": 8
+    },
+    {
+      "id": "thornspear",
+      "title": "Thorn Javelin",
+      "kind": "throwable",
+      "level": 10
+    },
+    {
+      "id": "storm",
+      "title": "Storm Infusion",
+      "kind": "infusion",
+      "level": 11
+    },
+    {
+      "id": "gearsaw",
+      "title": "Gear Saw",
+      "kind": "throwable",
+      "level": 13
+    },
+    {
+      "id": "bamboo_darts",
+      "title": "Bamboo Darts",
+      "kind": "throwable",
+      "level": 15
+    },
+    {
+      "id": "frost",
+      "title": "Frost Infusion",
+      "kind": "infusion",
+      "level": 17
+    },
+    {
+      "id": "riverstone",
+      "title": "River Stone",
+      "kind": "throwable",
+      "level": 19
+    },
+    {
+      "id": "beehive",
+      "title": "Beehive",
+      "kind": "throwable",
+      "level": 21
+    },
+    {
+      "id": "vine",
+      "title": "Vine Infusion",
+      "kind": "infusion",
+      "level": 23
+    },
+    {
+      "id": "anchor",
+      "title": "Moss Anchor",
+      "kind": "throwable",
+      "level": 25
+    },
+    {
+      "id": "prism",
+      "title": "Prism Shard",
+      "kind": "throwable",
+      "level": 27
+    },
+    {
+      "id": "magnet_bola",
+      "title": "Magnet Bola",
+      "kind": "throwable",
+      "level": 29
+    },
+    {
+      "id": "echo",
+      "title": "Echo Infusion",
+      "kind": "infusion",
+      "level": 31
+    },
+    {
+      "id": "chakram",
+      "title": "Sunflower Chakram",
+      "kind": "throwable",
+      "level": 33
+    },
+    {
+      "id": "coconut",
+      "title": "Cannon Coconut",
+      "kind": "throwable",
+      "level": 36
+    },
+    {
+      "id": "wrench",
+      "title": "Monkey Wrench",
+      "kind": "throwable",
+      "level": 39
+    },
+    {
+      "id": "gale",
+      "title": "Gale Infusion",
+      "kind": "infusion",
+      "level": 42
+    },
+    {
+      "id": "swallow",
+      "title": "Swallow Kunai",
+      "kind": "throwable",
+      "level": 45
+    },
+    {
+      "id": "comet",
+      "title": "Comet Seed",
+      "kind": "throwable",
+      "level": 48
+    }
+  ],
+  "packages": [
+    {
+      "id": "P1",
+      "units": [
+        "sunstar",
+        "leafrang",
+        "mallet"
+      ],
+      "extras": [
+        "checks/sunstar.gd",
+        "checks/leafrang.gd",
+        "checks/mallet.gd"
+      ]
+    },
+    {
+      "id": "P2",
+      "units": [
+        "seedbomb",
+        "thornspear",
+        "storm"
+      ],
+      "extras": [
+        "checks/seedbomb.gd",
+        "checks/thornspear.gd",
+        "checks/storm.gd"
+      ]
+    },
+    {
+      "id": "P3",
+      "units": [
+        "gearsaw",
+        "bamboo_darts",
+        "frost"
+      ],
+      "extras": [
+        "checks/gearsaw.gd",
+        "checks/bamboo_darts.gd",
+        "checks/frost.gd"
+      ]
+    },
+    {
+      "id": "P4",
+      "units": [
+        "riverstone",
+        "beehive",
+        "vine"
+      ],
+      "extras": [
+        "checks/riverstone.gd",
+        "checks/beehive.gd",
+        "checks/vine.gd"
+      ]
+    },
+    {
+      "id": "P5",
+      "units": [
+        "anchor",
+        "prism",
+        "magnet_bola"
+      ],
+      "extras": [
+        "checks/anchor.gd",
+        "checks/prism.gd",
+        "checks/magnet_bola.gd"
+      ]
+    },
+    {
+      "id": "P6",
+      "units": [
+        "echo",
+        "chakram",
+        "coconut"
+      ],
+      "extras": [
+        "checks/echo.gd",
+        "checks/chakram.gd",
+        "checks/coconut.gd"
+      ]
+    },
+    {
+      "id": "P7",
+      "units": [
+        "wrench",
+        "gale",
+        "swallow"
+      ],
+      "extras": [
+        "checks/wrench.gd",
+        "checks/gale.gd",
+        "checks/swallow.gd"
+      ]
+    },
+    {
+      "id": "P8",
+      "units": [
+        "comet"
+      ],
+      "extras": [
+        "checks/comet.gd"
+      ]
+    }
+  ]
+}

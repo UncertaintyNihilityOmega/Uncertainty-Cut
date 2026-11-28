@@ -297,7 +297,7 @@ func check_enemy(id: String) -> void:
 		fail(id, "bad stats (max_hp>0, threat>0, min_level>=1)")
 	r.free()
 	var n := maxi(int(info.min_level), 2)
-	var lvl := make_level(n, {"biome": "verdant", "encounter": "boss_test" if info.boss else "wave", "enemy": id})
+	var lvl := make_level(n, {"biome": "verdant", "encounter": "wave", "enemy": id})
 	if lvl.gen.stations[0].robots.is_empty():
 		var st := lvl.gen.stations[0]
 		st.spawn_robot(id, st.spawn_point(0, 1, lvl.gen.rng))
@@ -388,8 +388,6 @@ func _check_floor(id: String, lvl: Level) -> void:
 
 func check_encounter(e: EncounterDef) -> void:
 	var id := e.id
-	if id == "boss_test":
-		return
 	var n := maxi(e.min_level, e.every if e.every > 0 else 1)
 	Save.data.loadout = ["kunai", "", ""]
 	Save.data.infusion = ""
