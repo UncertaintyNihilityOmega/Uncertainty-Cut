@@ -64,3 +64,5 @@ Reply in at most 8 lines.
 - 2026-11-28 | run 2: Organizer v0.1–v0.4 + Opus slicer agent | 5h 2%→51% wk 56%→62% | ended for user feedback
 - 2026-11-28 | weapons FIX P1-P4 | sonnet | 5h 72% wk 65% | none
 - 2026-11-28 | weapons FIX P1-P4 done (92k tokens, 4 min) | sonnet | 5h ~80% | none
+- 2026-11-28 | weapons WRITE P5 | sonnet | 5h 79% wk 66% | none
+- 2026-11-28 | weapons P5 done (113k tokens, 3 min) | sonnet | run 3 ended | none

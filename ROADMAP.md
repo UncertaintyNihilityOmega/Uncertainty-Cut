@@ -1,12 +1,14 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 3 (2026-11-28, same day): fixed the user's start-up crash (Vulkan device lost on Intel UHD → D3D12),
-  added dash/sprint on E, compass strip, new-robot cards, Open World landmarks. 39 checks pass. Committed;
-  2 commits not pushed yet (push waits for the user's yes).
-- Waiting for the user: a playtest now that the game starts (glow is off now: the moving bars came from it).
-- Next steps: user feedback → v0.5 rest (render distance 8/12 timing) → content
-  track (writers P5, enemies REVIEW P1–P4, worlds P4).
+- Run 3 ended 2026-11-28 ~16:30 UTC at about 5h 80% / week 66% (usage gate). Nothing running, no lock.
+  Committed, not pushed (push only with the user's yes).
+- Done in run 3: crash fix (D3D12), moving-bars fix (glow off by default, settings v2), dash/sprint on E,
+  compass, new-robot cards, landmarks, daily seed, checker fail-fast, render distance 8/12 timing, weapons
+  FIX P1–P4, weapons P5. 42 checks pass.
+- Waiting for the user: a playtest.
+- Next steps: user feedback → content track: weapons P6, enemies REVIEW P1–P4 (Opus) then P5, worlds P4.
+  Never run the checker with --import while the user has the Godot editor open (use --no-import).
 
 ## Rules
 - After each step: run `node engine/check.mjs` (0 errors), commit only that step's files, update "Now".
@@ -50,7 +52,8 @@ menu background follows the last mode; frame rate measured: render distance 5 �
 3. **Weapons** (`game/content/weapons`): LEAD done → P1–P8 (22 units: 17 throwables + 5 infusions, unlocks to
    level 48) → reviews after P4, P8 → READER → FIX → REVIEW FINAL. Done when: all 24 units pass the checker.
    FIX P1–P4 done 2026-11-28 (beehive bursts on contact, thornspear boss pin 0.6 s, bamboo fan 8°, sunstar
-   text). Open: P5. Bamboo darts at 12–15 m may land only one dart (only 6 m measured).
+   text). P5 written 2026-11-28 (anchor, prism, magnet bola; stats moved into the dps band, see
+   packages/P5.md; no infusion pairing tests yet). Open: P6. Bamboo darts at 12–15 m may land only one dart (only 6 m measured).
 4. **Enemies** (`game/content/enemies`): LEAD done → P1–P8 (11 robots + 4 bosses at levels 10/20/30/40) →
    reviews → READER → FIX → REVIEW FINAL. Done when: all 16 units pass and every boss is beatable.
    Open: Opus REVIEW P1–P4 (enemies/REVIEW.md has Organizer notes), then P5.
