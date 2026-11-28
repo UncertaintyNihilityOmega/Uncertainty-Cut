@@ -60,6 +60,16 @@ func _ready() -> void:
 		Game.start_open_world(_seed.text), 360)
 	b.add_child(go_b)
 	_seed.text_submitted.connect(func(_t): go_b.pressed.emit())
+	# the daily seed: today's date, the same world for everyone today
+	var date := Save.today()
+	var daily := UiKit.button("DAILY  ·  %s" % date, func():
+		Save.data.mode = "open"
+		Save.save()
+		Game.start_open_world(date), 360)
+	daily.add_theme_stylebox_override("normal", UiKit.box(UiKit.SUN.darkened(0.15), 12, UiKit.SUN.darkened(0.4), 2, 16))
+	daily.add_theme_stylebox_override("hover", UiKit.box(UiKit.SUN, 12, UiKit.CREAM, 2, 16))
+	b.add_child(daily)
+	b.add_child(UiKit.label(PlayMenu.daily_line(date), 15, UiKit.CLAY))
 
 	var back := UiKit.small_button("Back", func(): (get_parent().get_parent() as UiRoot).back(), UiKit.CLAY)
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -81,6 +91,15 @@ func _card(parent: Control, title: String, text: String) -> VBoxContainer:
 	l.custom_minimum_size.x = 370
 	v.add_child(l)
 	return v
+
+
+## "Today: 3:42 · 27 robots · 410 m" or "No daily run yet today".
+static func daily_line(date: String) -> String:
+	var d := Save.daily_best(date)
+	if d.is_empty():
+		return "No daily run yet today: same world for everyone today."
+	var t := float(d.get("time", 0.0))
+	return "Today's best: %d:%02d  ·  %d robots  ·  %d m" % [int(t) / 60, int(t) % 60, int(d.get("kills", 0)), int(d.get("distance", 0.0))]
 
 
 func refresh() -> void:

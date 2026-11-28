@@ -34,7 +34,7 @@ source (below).
 | Walking (WASD, jump, mouse look), Creative Mode flying, robot highlight (Z), railed bridges, robots that stay on their island | v0.2 |
 | Clean cuts: sharp items slice robots along the last hit; poison | v0.3 |
 | Open World: a seeded endless world, 5 blended biomes, landmarks with seed pods, render distance, robots all around you | v0.4–v0.5 |
-| Compass strip (robots, next island, landmarks), new-robot cards, dash and sprint | v0.5 |
+| Compass strip (robots, next island, landmarks), new-robot cards, dash and sprint, daily seed | v0.5 |
 | Windows download | planned for v1 |
 
 The build queue and what is next: `ROADMAP.md`. What changed: `CHANGELOG.md`.

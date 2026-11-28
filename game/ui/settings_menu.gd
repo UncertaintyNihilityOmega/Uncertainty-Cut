@@ -31,7 +31,7 @@ func _ready() -> void:
 	_toggle(video, "V-Sync", "vsync")
 	_choice(video, "Anti-aliasing", "msaa", ["Off", "MSAA 2x", "MSAA 4x"])
 	_choice(video, "Shadows", "shadows", ["Off", "Sun only", "Everything"])
-	_toggle(video, "Glow / bloom", "glow")
+	_toggle(video, "Glow / bloom (can flicker bars on Intel GPUs)", "glow")
 	_toggle(video, "Ambient occlusion (SSAO)", "ssao")
 	_slider(video, "Render scale", "render_scale", 0.5, 1.0, 0.05, true)
 	_slider(video, "Render distance (Open World, chunks of 32 m)", "render_distance", 2.0, 16.0, 1.0, false, "%d")

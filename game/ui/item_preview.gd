@@ -37,7 +37,7 @@ func _ready() -> void:
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	e.ambient_light_color = Color(0.85, 0.9, 0.8)
 	e.ambient_light_energy = 0.7
-	e.glow_enabled = true
+	e.glow_enabled = false   # glow on a transparent SubViewport smears artifacts onto the screen
 	e.glow_intensity = 0.6
 	env.environment = e
 	_default_env = e

@@ -107,7 +107,7 @@ func _on_won(stats: Dictionary) -> void:
 
 func _on_lost(stats: Dictionary) -> void:
 	if stats.get("mode", "") == "open":
-		Save.record_open(stats)
+		stats["daily_new_best"] = Save.record_open(stats)
 	else:
 		Save.record(stats)
 	_set_state("result")

@@ -83,6 +83,10 @@ func _open_world() -> void:
 	v.add_child(UiKit.label("Robots scrapped: %d    Walked: %d m" % [stats.get("kills", 0), int(stats.get("distance", 0.0))], 20))
 	v.add_child(UiKit.label("Throws: %d    Accuracy: %d%%" % [stats.get("throws", 0), int(100.0 * float(stats.get("accuracy", 0.0)))], 20))
 	v.add_child(UiKit.label("Seed: %s" % stats.get("seed", ""), 20, UiKit.TEAL))
+	if String(stats.get("seed", "")) == Save.today():
+		if stats.get("daily_new_best", false):
+			v.add_child(UiKit.label("NEW DAILY BEST!", 22, UiKit.SUN))
+		v.add_child(UiKit.label("Daily " + Save.today() + "  ·  " + PlayMenu.daily_line(Save.today()), 16, UiKit.CLAY))
 	var best: Dictionary = Save.data.get("open_best", {})
 	v.add_child(UiKit.label("Best: %d:%02d, %d robots, %d m" % [int(best.get("time", 0.0)) / 60, int(best.get("time", 0.0)) % 60, int(best.get("kills", 0)), int(best.get("distance", 0.0))], 16, Color(UiKit.MOSS, 0.7)))
 	v.add_child(UiKit.label("+%d ✿ seeds" % int(stats.get("kills", 0)), 20, UiKit.LEAF))
@@ -92,6 +96,8 @@ func _open_world() -> void:
 	var again := UiKit.button("SAME SEED", func(): Game.start_open_world(String(stats.get("seed", ""))), 220)
 	btns.add_child(again)
 	btns.add_child(UiKit.button("NEW SEED", func(): Game.start_open_world(""), 200))
+	if String(stats.get("seed", "")) != Save.today():
+		btns.add_child(UiKit.button("DAILY", func(): Game.start_open_world(Save.today()), 160))
 	btns.add_child(UiKit.button("MENU", func(): Game.show_menu(), 160))
 	again.grab_focus.call_deferred()
 

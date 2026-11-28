@@ -12,12 +12,13 @@ const DEFAULTS := {
 	"music": 0.6,
 	"sfx": 0.9,
 	"ui": 0.8,
+	"settings_version": 2,  # bumped when a default must change for existing players too
 	"fullscreen": false,
 	"vsync": true,
 	"max_fps": 0,            # 0 = unlimited
 	"msaa": 1,               # 0 off, 1 2x, 2 4x
 	"shadows": 2,            # 0 off, 1 sun only, 2 everything
-	"glow": true,
+	"glow": false,           # off by default: on Intel UHD it smears moving bars at the screen edge
 	"ssao": false,
 	"render_scale": 1.0,
 	"render_distance": 5,    # Open World: chunks (32 m) loaded around the player
@@ -82,6 +83,11 @@ func _ready() -> void:
 		for k in DEFAULTS:
 			if cf.has_section_key("s", k):
 				values[k] = cf.get_value("s", k)
+		# v2 (2026-11-28): glow off for everyone once (it caused moving bars); they can turn it back on
+		if int(cf.get_value("s", "settings_version", 1)) < 2:
+			values["glow"] = false
+			values["settings_version"] = 2
+			save.call_deferred()
 	_setup_input()
 	apply_all.call_deferred()
 

@@ -4,9 +4,8 @@
 - Run 3 (2026-11-28, same day): fixed the user's start-up crash (Vulkan device lost on Intel UHD → D3D12),
   added dash/sprint on E, compass strip, new-robot cards, Open World landmarks. 39 checks pass. Committed;
   2 commits not pushed yet (push waits for the user's yes).
-- Waiting for the user: (1) a playtest now that the game starts; (2) go-ahead on the daily seed button
-  (explained in chat: one shared seed per calendar day, best run of the day kept).
-- Next steps: user feedback → daily seed if approved → v0.5 rest (render distance 8/12 timing) → content
+- Waiting for the user: a playtest now that the game starts (glow is off now: the moving bars came from it).
+- Next steps: user feedback → v0.5 rest (render distance 8/12 timing) → content
   track (weapons FIX P1–P4, writers P5, enemies REVIEW P1–P4, worlds P4).
 
 ## Rules
@@ -34,12 +33,11 @@
 
 ### v0.5 — Open World biomes and menu (current)
 Done so far (2026-11-28): start-up crash fix (D3D12), dash/sprint on E, compass strip, new-robot cards,
-landmarks with seed pods; five blended biomes with their own props, robot mix and music; Islands biome picker;
+landmarks with seed pods, daily seed, glow off (moving bars on Intel); five blended biomes with their own props, robot mix and music; Islands biome picker;
 menu background follows the last mode; frame rate measured at render distance 5.
 - [ ] USER: play Open World and Islands on foot and say what feels wrong (speed, jump, mouse, density, colours).
 - [ ] Frame time at render distance 8 and 12 on the user's PC; if low, a far-chunk LOD (8 m cells) and
   fewer props beyond 100 m.
-- [ ] Daily seed button: explained to the user 2026-11-28, waiting for their go-ahead before building it.
 - [ ] README and CHANGELOG for v0.1–v0.5 checked against the game by the user, then this snapshot closes.
 
 ## Open items

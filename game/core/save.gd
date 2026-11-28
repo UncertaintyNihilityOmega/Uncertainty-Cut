@@ -23,6 +23,7 @@ func defaults() -> Dictionary:
 		"island_biome": "",      # "" = the usual rotation
 		"seed_text": "",         # last Open World seed box text
 		"seen_robots": [],       # robot types already introduced by the new-robot card
+		"daily": {},             # "YYYY-MM-DD" -> best Open World run on that day's seed {time, kills, distance}
 		"open_best": {"time": 0.0, "kills": 0, "distance": 0.0},
 	}
 
@@ -105,8 +106,37 @@ func record(stats: Dictionary) -> Array[String]:
 	return newly
 
 
-## Records an Open World run (best time, kills, distance; seeds for kills).
-func record_open(stats: Dictionary) -> void:
+## The daily seed: today's local date, e.g. "2026-11-28". Everyone who plays the
+## daily on the same day gets the same world.
+static func today() -> String:
+	return Time.get_date_string_from_system()
+
+
+## Best run on a day's seed ({} when none): {time, kills, distance}.
+func daily_best(date: String) -> Dictionary:
+	return (data.get("daily", {}) as Dictionary).get(date, {})
+
+
+## Records an Open World run (best time, kills, distance; seeds for kills). A run on
+## today's daily seed also updates today's best (longest time, then most robots);
+## returns true when it is a new daily best.
+func record_open(stats: Dictionary) -> bool:
+	var new_daily := false
+	var date := today()
+	if String(stats.get("seed", "")) == date:
+		var days: Dictionary = (data.get("daily", {}) as Dictionary).duplicate()
+		var cur: Dictionary = days.get(date, {})
+		var t := float(stats.get("time", 0.0))
+		var k := int(stats.get("kills", 0))
+		if cur.is_empty() or t > float(cur.get("time", 0.0)) or (is_equal_approx(t, float(cur.get("time", 0.0))) and k > int(cur.get("kills", 0))):
+			days[date] = {"time": t, "kills": k, "distance": float(stats.get("distance", 0.0))}
+			new_daily = true
+		# keep the last 14 days
+		var keys := days.keys()
+		keys.sort()
+		while keys.size() > 14:
+			days.erase(keys.pop_front())
+		data.daily = days
 	var b: Dictionary = data.get("open_best", {"time": 0.0, "kills": 0, "distance": 0.0}).duplicate()
 	b.time = maxf(float(b.get("time", 0.0)), float(stats.get("time", 0.0)))
 	b.kills = maxi(int(b.get("kills", 0)), int(stats.get("kills", 0)))
@@ -114,6 +144,7 @@ func record_open(stats: Dictionary) -> void:
 	data.open_best = b
 	data.seeds = int(data.seeds) + int(stats.get("kills", 0))
 	save()
+	return new_daily
 
 
 func total_stars() -> int:

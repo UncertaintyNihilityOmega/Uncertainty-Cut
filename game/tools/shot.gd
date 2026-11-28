@@ -23,6 +23,11 @@ func _ready() -> void:
 			level_n = int(a[i + 1])
 		elif a[i] == "--only" and i + 1 < a.size():
 			only = a[i + 1]
+		elif a[i] == "--set" and i + 1 < a.size():
+			# --set key=value: a Settings value for this tour only (not saved)
+			var kv := a[i + 1].split("=")
+			Settings.values[kv[0]] = str_to_var(kv[1])
+			Settings.apply_all()
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	main = load("res://main.tscn").instantiate()
 	add_child(main)
@@ -124,6 +129,7 @@ func _ready() -> void:
 	if only == "" or only.begins_with("open") or only == "play_menu" or only == "landmark":
 		Game.show_menu()
 		await wait(0.5)
+		Save.data.daily = {Save.today(): {"time": 222.0, "kills": 27, "distance": 410.0}}
 		main.ui.show_play()
 		await wait(0.4)
 		await snap("play_menu")

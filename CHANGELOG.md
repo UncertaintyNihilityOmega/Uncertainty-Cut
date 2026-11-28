@@ -8,6 +8,12 @@ GitHub.
   ("Vulkan device was lost" in the log; the GPU driver's Vulkan 1.3.211 fails during the menu's UI pass).
   The game now uses Direct3D 12 on Windows (same Forward+ look; Vulkan stays as the fallback). Checked: 45 s
   normal start and the full screenshot tour on D3D12 with no crash.
+- **Moving bars fix:** faint blurred bars that slid up and down at the left edge of the screen (every mode)
+  came from the Glow / bloom effect on Intel UHD graphics. Glow is now off by default, and switched off once
+  for existing players (settings version 2). It can be turned back on in Settings > Video.
+- **Daily seed:** a DAILY button in the Open World picker starts today's world (the seed is the date, e.g.
+  2026-11-28), the same world for everyone that day. The best run of the day (longest time, then most robots)
+  is kept for 14 days and shown under the button and on the end screen ("NEW DAILY BEST!").
 - **Dash and sprint on E:** tap to dash (17 m/s for 0.2 s, one extra dash in the air, 0.75 s cooldown, a
   short FOV kick), hold to sprint (1.5x walking speed). Measured: one dash = 4.1 m. Shift is only "fly down"
   in Creative Mode again.

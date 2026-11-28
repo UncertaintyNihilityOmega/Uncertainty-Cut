@@ -618,6 +618,19 @@ func check_open_world() -> void:
 	var kinds := {}
 	for lm in lms:
 		kinds[lm.kind] = true
+	# daily seed: today's date; a longer run is a new best, a shorter one is not
+	var today := Save.today()
+	var saved_daily = Save.data.get("daily", {})
+	Save.data.daily = {}
+	var dd1 := Save.record_open({"seed": today, "time": 100.0, "kills": 5, "distance": 300.0})
+	var dd2 := Save.record_open({"seed": today, "time": 80.0, "kills": 9, "distance": 500.0})
+	var dd3 := Save.record_open({"seed": today, "time": 140.0, "kills": 2, "distance": 100.0})
+	var dd4 := Save.record_open({"seed": "12345", "time": 999.0, "kills": 99, "distance": 1.0})
+	if not (dd1 and not dd2 and dd3 and not dd4) or float(Save.daily_best(today).get("time", 0.0)) != 140.0:
+		fail(id, "daily best bookkeeping is wrong (%s %s %s %s, best %s)" % [dd1, dd2, dd3, dd4, Save.daily_best(today)])
+	if not today.is_valid_int() and WorldGen.seed_from_text(today) != WorldGen.seed_from_text(Save.today()):
+		fail(id, "the daily seed is not stable within a day")
+	Save.data.daily = saved_daily
 	# a live world
 	Settings.values["render_distance"] = 4
 	var ow := OpenWorld.new("uncertainty")
