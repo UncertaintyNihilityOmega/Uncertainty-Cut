@@ -105,6 +105,40 @@ Snapshots:
 The numbers are targets. Step 0 gives the real starting point, and if one step does nothing, that is
 written down.
 
+### 1.4 Result (built 2026-11-29 night, commit ec683c1; numbers from `node engine/perf.mjs`, V-Sync off)
+GPU ms per frame on this PC (Intel UHD, 1600x900). Before = defaults then; after = High (defaults) /
+Medium (the preset this PC now starts on).
+| Place | Before | After High | After Medium | Video memory before → after |
+|---|---|---|---|---|
+| Menu | 21.1 (Islands) / 33.2 (Open World) | 1.4 | 0.9 | 325–389 → 183–247 MB |
+| Library (enemies / items / maps) | 28 / 30 / 37 | 2.7 / 2.8 / 3.2 | same | 469 / 686 / 757 → 328 / 400 / 370 MB |
+| Inventory (paused) | 37.5 | 3.3 | 2.4 | 689 → 451–549 MB |
+| Islands level 4 | 23.3 | 29.6 (noisy, level start) | 18.8 | 619 → 450–548 MB |
+| 100 scrap pieces | 22.9 | 22.1 | 13.3 | |
+| Open World rd 5 | 28.9 (32.8 fps) | 22.0 (38 fps) | **12.0 (61 fps)** | 683 → 450–548 MB |
+| Open World rd 8 | 28.6 (28 fps) | 21.7 (33 fps) | 10.8 (50 fps) | |
+Targets: Open World ≥ 50 fps at rd 5: **met at Medium** (61), not at High (38). Menu ≤ 25%: met (6%).
+Library/Inventory video memory at most half: met for Library maps (49%), not quite for items (58%) and
+the Inventory (65–80%): the rest is the paused level's own memory, which stays loaded.
+What each step did:
+- Step 0: tour + measuring. Settings costs measured on Islands: shadows "everything" ~11 ms, MSAA 2x
+  ~4.5 ms, render scale 75% ~4.5 ms. **Shadows were the biggest single cost**, so presets lean on them.
+- Step 1 (still pictures): Library/Inventory video memory −30–50%; 4 fewer 3D scenes in the HUD.
+- Step 2 (menu pictures) + **added: the paused game is frozen as a picture** (3D off while paused): menus
+  and the Inventory went from 21–37 ms to 1–3 ms.
+- Step 3 (frame limits): play 60 by default, menus 60, pause 30, background 15, minimised 5.
+- Step 4 (sky): no measurable change alone, kept (it removes a per-frame sky update).
+- Steps 5–6 (simulation distance + far LOD): **region merging was not built**: the baseline showed only
+  ~390 draw calls in the Open World, so draw calls were not the limit. Instead far chunks (beyond the
+  simulation distance) are coarse (4 m cells, a skirt against cracks), have no physics and skip small
+  props. Primitives at rd 8: 124k → 78k (Medium).
+- Step 7: "Sun only" = 2 cascades / 2048 map, "Everything" = 4 / 4096.
+- Step 8: scrap sinks away after 25 s; limit 60 / 110 / 160 by preset.
+- Step 9: Graphics quality Low / Medium / High / Custom; Medium picked once on integrated GPUs.
+- Step 10: music OGG, `game/sfx` 17 MB → 4.3 MB.
+**Budget for every later package** (Medium, this PC): Open World rd 5 ≥ 50 fps, Islands ≥ 40 fps,
+menus ≤ 3 ms GPU; check with `node engine/perf.mjs --only <place>`.
+
 ---
 
 ## 2. v0.5: the other fixes (Organizer, UI/core)

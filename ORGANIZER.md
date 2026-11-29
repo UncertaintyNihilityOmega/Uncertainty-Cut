@@ -72,6 +72,8 @@ The Registry finds units by scanning folders; nothing is listed by hand.
 - `node engine/status.mjs` — one line per area.
 - `node engine/sync.mjs` — regenerate area CLAUDE.md + kits (never while agents run).
 - `node engine/sfx.mjs [names]` — regenerate sounds into game/sfx.
+- `node engine/perf.mjs [--label l] [--only place] [--set k=v]` — performance tour (real window ~1 min) → shots/perf.md.
+- `node engine/menu_pics.mjs` — re-render the menu background pictures (after adding a biome), then a full check.
 - Play: open `game/project.godot` in `C:/Users/Uncertainty/Desktop/Godot/Godot_v4.6.1-stable_win64.exe`.
 
 ## Rules
@@ -94,4 +96,4 @@ The Registry finds units by scanning folders; nothing is listed by hand.
   with --fixed-fps: tests must poll state (e.g. `Level.result`), not wait for those signals.
 - Two checkers at once are fine with `--no-import` (the kit uses it); a full `--import` only from the
   Organizer when no agent is running (new sounds, new resources).
-- `game/sfx` is ~17 MB of WAV (music 22 kHz mono). Item 8 converts music to OGG with ffmpeg.
+- `game/sfx` is ~4.3 MB: effects WAV, music OGG (sfx.mjs converts music with ffmpeg).

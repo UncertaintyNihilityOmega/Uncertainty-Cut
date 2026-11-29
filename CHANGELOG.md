@@ -22,6 +22,20 @@ GitHub.
 - Islands (review): Enemy Rush waves capped, the lift holds robots 4 s and they wake when hit, lighter Mistwood fog.
 
 ## v0.5 — Open World biomes, menu and fixes (in progress)
+- **Performance update (2026-11-29 night):** the game uses far less GPU and memory. On the test PC (Intel
+  UHD) the Open World runs at about 60 fps instead of 30, and menus cost almost nothing.
+  - Item, robot and map pictures in the HUD, Satchel, Library and cards are drawn once and kept, instead of
+    being live 3D scenes redrawn every frame. Only the big picture of the selected entry still turns.
+  - The main menu shows slowly panning pictures of the biomes instead of a live world.
+  - When the game is paused (pause menu, Satchel, Library from play), the world freezes as a picture and is
+    not drawn at all.
+  - Frame limit 60 by default; menus at most 60, pause 30, 15 when the window is in the background, 5 when
+    minimised.
+  - Open World: full detail and physics only near you (new setting **Simulation distance**); far ground is
+    coarser and has no small props. The sky only changes while you cross into another biome.
+  - **Graphics quality** Low / Medium / High / Custom in Settings > Video (shadows, anti-aliasing, render
+    scale with FSR, distances, scrap). The game picks Medium once on integrated graphics.
+  - Scrap sinks away after 25 s (new setting **Scrap pieces kept**). Music is stored as OGG (sounds 17 → 4 MB).
 - **Playtest fixes (2026-11-29):**
   - New game icon (Solar hex, "Leaf cells", picked from 20 designs). It is saved under a new file name
     (`icon_v2.ico`), so Windows stops showing the cached old picture on the shortcut; small sizes are stored

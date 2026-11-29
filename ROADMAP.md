@@ -61,6 +61,9 @@ menu background follows the last mode; frame rate measured: render distance 5 �
 - [x] 7 Drones climb at 1.2 m/s (was 3), dive capped vertically.
 - [x] 8 Robots go to the bridge mouth before crossing (none fall from corners; check with 50 robots).
 - [x] 9 Settings > Gameplay: weapon direction line (off by default).
+- [x] 10 Performance update (PLAN 1, all steps; results in PLAN 1.4): Open World 33 → 61 fps at Medium.
+- [ ] 11 Fixes (PLAN 2): Tab closes the inventory (done with item 10), item details scroll, slot-first equip,
+      "Weapons" title, F3 camera, drones over hills + flying up, Ocean biome.
 - [ ] README and CHANGELOG for v0.1–v0.5 checked against the game by the user, then this snapshot closes.
 
 ### v0.6 — Weapon skills, 20 weapons, 10 infusions (planned)
