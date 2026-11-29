@@ -7,6 +7,12 @@ const QUAKE_RADIUS := 2.8     # metres, under the 3.5 m cap
 const QUAKE_DAMAGE := 1.5     # to every robot in range except the one the anchor hit
 const QUAKE_KNOCKBACK := 9.0
 const QUAKE_COLOR := Color("7f9a4a")
+# skill: Undertow
+const CYCLE := 4              # every 4th anchor
+const PULL_RADIUS := 5.0      # robots this close to the impact are dragged in
+const PULL_SPEED := 6.0       # m/s, the most any robot is yanked
+const PULL_LEAD := 0.45      # seconds between the pull and the shockwave (6 m/s needs this long to close 1.5 m)
+const SKILL_GLOW := Color("a46bff")
 
 
 func _init() -> void:
@@ -32,6 +38,8 @@ func _init() -> void:
 	trail_color = Color(0.75, 0.9, 0.55, 0.5)
 	sound_throw = "throw_heavy"
 	sound_hit = "metal_heavy"
+	skill_name = "Undertow"
+	skill_text = "Every 4th anchor drags every robot within 5 m toward its impact just before the shockwave, so they all get hit together."
 
 
 func build_mesh() -> Node3D:
@@ -63,13 +71,71 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 	Fx.sparks(h.pos, color, 8, 4.0)
 
 
+# ---------------------------------------------------------------- skill
+
+## Fills with every anchor; full on the 3rd, because the next (4th) one is the special one.
+func skill_progress() -> float:
+	var n: int = Skills.count(id, "throws") % CYCLE
+	if n == CYCLE - 1:
+		return 1.0
+	return n / float(CYCLE)
+
+
+func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
+	if not Skills.every(Skills.count(id, "throws"), CYCLE):
+		return
+	for p in shots:
+		p.data["undertow"] = true
+		p.data["skill"] = true
+		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
+		Fx.sparks(p.global_position, SKILL_GLOW, 10, 3.0)
+	Audio.play("charge", shots[0].global_position if shots.size() > 0 else Vector3.ZERO, -4.0)
+
+
+## Yanks every non-boss robot near the impact toward it (a velocity kick, like the bola).
+func _pull(at: Vector3) -> void:
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl):
+		return
+	for r in lvl.robots_near(at, PULL_RADIUS):
+		if not is_instance_valid(r) or r.dead or r.boss:
+			continue
+		var to: Vector3 = at - r.global_position
+		to.y = 0.0
+		var dist: float = to.length()
+		if dist < 0.6:
+			continue
+		# friction is 5 m/s^2, so v = sqrt(10 d) coasts d metres: closer robots get a gentler tug and stop at the crater
+		var v: float = minf(PULL_SPEED, sqrt(10.0 * (dist - 0.5)) * 1.15)
+		r.vel += to.normalized() * v
+		r.vel.y += 0.3
+	Fx.burst(at, SKILL_GLOW, PULL_RADIUS * 0.6, 0.35)
+	Audio.play("rumble", at, -4.0)
+
+
+func _quake(at: Vector3, dmg: float, exclude: Array) -> void:
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl):
+		return
+	Fx.source_weapon = id
+	Fx.explode(at, QUAKE_RADIUS, dmg, QUAKE_KNOCKBACK, QUAKE_COLOR, exclude)
+	Fx.source_weapon = ""
+	Audio.play("metal_heavy", at, -1.0)
+	Fx.shake(0.4)
+
+
 ## The crash: once per anchor, at the point it touched down.
 func on_world_hit(p: Projectile, res: Dictionary) -> bool:
 	if p.data.get("quake", false) or p.spent:
 		return false
 	p.data["quake"] = true
 	var at: Vector3 = Vector3(res.position) + Vector3(res.normal) * 0.15
-	Fx.explode(at, QUAKE_RADIUS, QUAKE_DAMAGE * p.damage_mult, QUAKE_KNOCKBACK, QUAKE_COLOR, p.hit_robots)
-	Audio.play("metal_heavy", at, -1.0)
-	Fx.shake(0.4)
+	var dmg: float = QUAKE_DAMAGE * p.damage_mult
+	if p.data.get("undertow", false) and Game.level != null:
+		_pull(at)
+		var ex: Array = p.hit_robots
+		Game.level.get_tree().create_timer(PULL_LEAD, false).timeout.connect(func(): _quake(at, dmg, ex))
+	else:
+		_quake(at, dmg, p.hit_robots)
 	return false

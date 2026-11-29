@@ -17,3 +17,7 @@
 - 2026-11-29 Organizer → weapons P6: WeaponDef has a new virtual `aim_path(start, target, spd) -> PackedVector3Array` (the Settings direction line; default = the ballistic arc). Override it in leafrang.gd (its out-and-back loop) and in any item whose flight is not a plain arc (riverstone skips, gearsaw bounce is fine as an arc).
 
 - 2026-11-29 Organizer: Projectile.hit_radius (copied from the def in setup) is now what the sweep uses; mallet.gd sets p.hit_radius for the big mallet instead of changing the shared def each tick.
+
+- [ ] (P8 Writer, 2026-11-29) game/tools/check.gd check_weapon() has no melee path: for a melee item ("prism") the 12 straight throws at the nearest Scout never come within reach (2.2 m), so it fails "12 throws straight at a Scout did no damage", and then the script ERRORS at check.gd:285 (`report[id]["clear_s"]`, report[id] was never set because the else branch was skipped) so the unit check checks/prism.gd is never run. Needed: for `w.melee`, teleport/spawn a Scout 1.5 m in front of the player (or `lvl.thrower.facing()` * 1.5) before the 12 swings, and set `report[id]` before the autoplay line. With reach/arc temporarily widened the prism passes everything (autoplay clears level 3 in 3 s, unit check 0 FAIL).
+
+- 2026-11-29 Organizer: done. check.gd attack(lvl, r) steps a melee item to 1.3 m from the robot and swings; check_weapon and autoplay use it, and report[id] no longer crashes when the first-damage test fails.

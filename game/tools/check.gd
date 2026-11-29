@@ -71,44 +71,70 @@ func _run() -> void:
 	_check_sfx_names()
 	for w in Registry.weapon_list():
 		if _wants("weapons", w.id):
+			_fresh_save()
 			await check_weapon(w)
 	for e in Registry.element_list():
 		if _wants("weapons", e.id):
+			_fresh_save()
 			await check_element(e)
 	for id in Registry.enemies:
 		if _wants("enemies", id):
+			_fresh_save()
 			await check_enemy(id)
 	for b in Registry.biome_list():
 		if _wants("worlds", b.id):
+			_fresh_save()
 			await check_biome(b)
 	for e in Registry.encounter_list():
 		if _wants("worlds", e.id):
+			_fresh_save()
 			await check_encounter(e)
 	# engine checks by name: --unit walking | bridges | cuts | open_world | progression | level<n>
 	match unit:
 		"walking":
+			_fresh_save()
 			await check_walking()
 		"bridges":
+			_fresh_save()
 			await check_bridges()
 		"skills":
+			_fresh_save()
 			await check_skills()
 		"cuts":
+			_fresh_save()
 			await check_cuts()
 		"open_world":
+			_fresh_save()
 			await check_open_world()
 		"progression":
+			_fresh_save()
 			await check_progression()
 	if unit.begins_with("level") and unit.substr(5).is_valid_int():
+		_fresh_save()
 		await smoke_level(int(unit.substr(5)))
 	if unit == "" and area == "" and not quick:
+		_fresh_save()
 		await check_progression()
 		for n in [1, 6, 12]:
+			_fresh_save()
 			await smoke_level(n)
+		_fresh_save()
 		await check_walking()
+		_fresh_save()
 		await check_bridges()
+		_fresh_save()
 		await check_skills()
+		_fresh_save()
 		await check_cuts()
+		_fresh_save()
 		await check_open_world()
+
+
+## Each test starts from a fresh save (a test that equips a sword or picks slot 2
+## must not change what the next test throws).
+func _fresh_save() -> void:
+	Save.data = Save.defaults()
+	Save.data.best = 9999
 
 
 # ---------------------------------------------------------------- helpers
@@ -169,6 +195,21 @@ func aim_point(r: Robot) -> Vector3:
 	return r.global_position + Vector3.UP * (1.1 * r.scale_factor + r.hover_height * 0.0)
 
 
+## One attack at a robot: a throw at its aim point, or for a melee item (sword,
+## scythe) a step to 1.3 m in front of it, facing it, and a swing.
+func attack(lvl: Level, r: Robot) -> void:
+	if lvl.thrower.weapon().melee and lvl.player:
+		var to := r.global_position - lvl.player.global_position
+		to.y = 0.0
+		var dir := to.normalized() if to.length() > 0.1 else Vector3.FORWARD
+		var stand := r.global_position - dir * 1.3
+		lvl.player.global_position = Vector3(stand.x, r.global_position.y + 0.05, stand.z)
+		lvl.player.velocity = Vector3.ZERO
+		lvl.player.look_at_point(aim_point(r))
+		await get_tree().physics_frame
+	lvl.thrower.throw_toward(aim_point(r))
+
+
 ## Auto-player: throws at the nearest robot every `gap` seconds until the level
 ## ends or `limit` seconds pass. Returns true when the level was won.
 func autoplay(lvl: Level, limit := 90.0, gap := 0.3) -> bool:
@@ -181,7 +222,7 @@ func autoplay(lvl: Level, limit := 90.0, gap := 0.3) -> bool:
 			continue
 		var r := nearest_target(lvl)
 		if r:
-			lvl.thrower.throw_toward(aim_point(r))
+			await attack(lvl, r)
 			next = t + gap
 	await frames(100)
 	return lvl.result == "won"
@@ -267,7 +308,7 @@ func check_weapon(w: WeaponDef) -> void:
 		var r := nearest_target(lvl)
 		if r == null:
 			break
-		lvl.thrower.throw_toward(aim_point(r))
+		await attack(lvl, r)
 		throws += 1
 		await frames(24)
 		if robots_hp(lvl) < before - 0.01 or lvl.stats.kills > 0:
@@ -275,13 +316,14 @@ func check_weapon(w: WeaponDef) -> void:
 	await frames(60)
 	var dealt := before - robots_hp(lvl)
 	if dealt <= 0.01 and lvl.stats.kills == 0:
-		fail(id, "12 throws straight at a Scout did no damage (aim, speed or hit code)")
+		fail(id, "12 %s straight at a Scout did no damage (aim, speed or hit code)" % ("swings" if w.melee else "throws"))
 	else:
 		report[id] = {"throws_to_first_damage": throws, "ms": Time.get_ticks_msec() - t0}
 	var won := await autoplay(lvl, 60.0, maxf(0.25, w.cooldown))
 	if not won:
 		fail(id, "auto-player could not clear level 3 with only this weapon in 60 s")
 	else:
+		report[id] = report.get(id, {})
 		report[id]["clear_s"] = snappedf(lvl.stats.time, 0.1)
 		report[id]["throws"] = lvl.stats.throws
 	await free_level(lvl)
@@ -349,6 +391,7 @@ func check_enemy(id: String) -> void:
 	if not won:
 		fail(id, "auto-player with the Kunai could not clear a level of these robots in 90 s")
 	else:
+		report[id] = report.get(id, {})
 		report[id]["clear_s"] = snappedf(lvl.stats.time, 0.1)
 		report[id]["throws"] = lvl.stats.throws
 		if lvl.scrap_root.get_child_count() == 0 and lvl.stats.falls < lvl.stats.kills:

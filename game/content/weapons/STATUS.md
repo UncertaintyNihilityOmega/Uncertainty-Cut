@@ -9,7 +9,7 @@
 | P5 | anchor, prism, magnet_bola | written | 2026-11-28 16:20 |
 | P6 | sunstar, leafrang, mallet, seedbomb | written | 2026-11-29 00:48 |
 | P7 | thornspear, gearsaw, bamboo_darts, riverstone | written | 2026-11-29 01:02 |
-| P8 | beehive, anchor, prism, magnet_bola | open |  |
+| P8 | beehive, anchor, prism, magnet_bola | written | 2026-11-29 01:13 |
 | P9 | chakram, coconut, wrench, caltrops | open |  |
 | P10 | swallow, comet, echo, tide | open |  |
 | P11 | scythe, gale, spore | open |  |
@@ -36,3 +36,5 @@
 - 2026-11-29 00:48 done WRITE P6: sunstar, leafrang, mallet, seedbomb: skills added (Star Storm, Leaf Dance, Overwind, Brood + splash). Review: sunstar cycle dps ~1.36x (storm cooldown x0.5); seedbomb splash tick = 25% of BLAST_DAMAGE (0.6) may be high vs stationary robots; mallet hit_radius x1.5 set on the shared def in on_tick; leafrang progress shown as (throws%3)/2.
 - 2026-11-29 00:51 claim P7
 - 2026-11-29 01:02 done WRITE P7: thornspear (Bramble Line, thorn line 17 thorns/12.8 m, root 1.2 s + 0.5 dmg), gearsaw (Overclock, pierce 6, x1.5, 6/6 scouts cut), bamboo_darts (Volley, 3/7/3 darts, 40 deg; cycle 1.33x if all land), riverstone (Ripple, ring 1.2 m / 0.4, 5th stone 8 skips, ages at 0.55x to fit lifetime). All checks pass; see Writer's notes.
+- 2026-11-29 01:03 claim P8
+- 2026-11-29 01:13 done WRITE P8: beehive Queen's Brood, anchor Undertow (pull delay 0.45 s, not 0.15: see notes), prism reworked into a melee sword (shield heart, Rainbow Edge), magnet_bola Overcharge. Organizer made the generic weapon check melee-aware so prism's check runs.
