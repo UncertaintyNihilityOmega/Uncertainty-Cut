@@ -1,12 +1,14 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 4 started 2026-11-29 ~00:00 UTC (5h 2%, week 68%). The user's playtest feedback became
-  PLAN-v05-v07.md (v0.5 fixes, v0.6 weapon skills + 20 weapons + 10 infusions, v0.7 big islands, bosses,
-  new robots, achievements). Read that file before any v0.5–v0.7 step.
-- Icon: the user picked #6 Solar hex from 10 designs; 10 variants of it are in
-  game/tools/icons/hex_sheet.png. **Waiting for the user to pick a variant** (then v0.5 item 1).
-- Next steps: v0.5 items 2–9 (Organizer), then the v0.6 engine pieces, then weapons P6.
+- Run 4 (2026-11-29, night run, the user is away; started 5h 2%, week 68%). Decisions of the night are in
+  ORGANIZER.md "User decisions (2026-11-29)"; the plan is PLAN-v05-v07.md.
+- Done: v0.5 items 1–9 (icon Leaf cells, popups, half-disc compass, Library glow, highlight 35 m, drones,
+  bridge routing + 50-scout check, direction line), checker on default settings, v0.6 engine (core/skills.gd:
+  counters, kill attribution, buffs, auras, attack-speed cap, shield/bonus hearts, melee swing, purple skill
+  text + slot rings), weapons LEAD for v0.6 (plan 30 units, packages P6–P12, gold skill on the kunai).
+- Running (agents): weapons WRITE P6 (sonnet), enemies REVIEW P1–P4 (opus). One weapons Writer at a time.
+- Next: weapons P7, P8, then REVIEW P5–P8 (opus), FIX, P9–P12. 46 checks pass (+ area checks).
   Never run the checker with --import while the user has the Godot editor open (use --no-import).
 
 ## Rules
@@ -50,13 +52,13 @@ menu background follows the last mode; frame rate measured: render distance 5 �
 - [ ] README and CHANGELOG for v0.1–v0.5 checked against the game by the user, then this snapshot closes.
 
 ### v0.6 — Weapon skills, 20 weapons, 10 infusions (planned)
-- [ ] Engine: skill counters (reset per Open World run, kept in Islands), purple skill text, slot passives,
+- [x] Engine: skill counters (reset per Open World run, kept in Islands), purple skill text, slot passives,
       melee swing, player buffs (attack speed capped), bonus hearts, facing-relative angles.
-- [ ] Weapons LEAD: plan.json 24 → 30 units (20 weapons + 10 infusions), packages P6–P10, BRIEF rules for skills.
+- [x] Weapons LEAD: plan.json 24 → 30 units (20 weapons + 10 infusions), packages P6–P12, BRIEF rules for skills.
 - [ ] weapons P6–P7: skills for the 13 existing weapons (prism becomes a sword, magnet charge, beehive queen,
       leafrang 3/6/12, seed bomb splash).
 - [ ] weapons P8–P9: chakram, coconut, rust wrench, thistle caltrops, paper swallow, comet seed, Solarpunk Scythe.
-- [ ] weapons P10: infusions echo, tide, gale, spore, bloom, rust.
+- [ ] weapons P10–P12: swallow, comet, scythe + infusions echo, tide, gale, spore, bloom, rust.
 - [ ] Reviews (P5–P7, P8–P10), READER, FIX, REVIEW FINAL; the user tries leafrang, prism, beehive, magnet, scythe.
 
 ### v0.7 — Bigger islands, a boss every level, new robots, achievements (planned)
