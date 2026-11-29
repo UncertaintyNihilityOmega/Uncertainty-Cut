@@ -85,3 +85,5 @@ Reply in at most 8 lines.
 - 2026-11-29 05:50 | weapons FIX P5-P8 | sonnet | 5h 82% wk 78% | none (last launch: 82+8 = 90)
 - 2026-11-29 | weapons FIX P5-P8 done (sonnet, 85k tokens, 1.7 min) | 5h 84% wk 79%
 - 2026-11-29 | run 4 ended at the usage gate (P10 would project 94 > 92) | 5h 84% wk 79%
+- 2026-11-29 23:35 | run 5: worlds FIX P1-P4 | sonnet | 5h ~9% wk 80% | none
+- 2026-11-29 | worlds FIX P1-P4 done (sonnet, 76k tokens, 0.7 min) |

@@ -46,11 +46,16 @@ func setup(st: Station, gen: LevelGen) -> void:
 		var alt := gen.pick_enemies(1.5)
 		guard_id = alt[0] if not alt.is_empty() else ""
 	for i in guards:
-		if guard_id == "":
+		var gid := guard_id
+		if gen.n >= 20:
+			var gp := gen.pick_enemies(st.budget * 0.3)    # tougher guards deeper in
+			if not gp.is_empty():
+				gid = gp[0]
+		if gid == "":
 			break
 		var gx := (-1.0 if i % 2 == 0 else 1.0) * 2.6
 		gx = clampf(gx, -hx + 1.4, hx - 1.4)
-		st.spawn_robot(guard_id, st.to_world(Vector3(gx, 0.0, -hz * 0.1 - r.randf_range(0.0, 0.5))))
+		st.spawn_robot(gid, st.to_world(Vector3(gx, 0.0, -hz * 0.1 - r.randf_range(0.0, 0.5))))
 	# arena dressing: a glowing ring under the boss, low pylons in the back corners (deco only)
 	gen.add_deco(Mk.torus(1.9, 2.1, RING, spot + Vector3.UP * 0.03, Vector3.ZERO, 1.4, 0.4, 0.2), st)
 	gen.add_deco(Mk.cyl(1.9, 0.02, Color(RING.r, RING.g, RING.b), spot + Vector3.UP * 0.012, Vector3.ZERO, -1.0, 20, 0.35, 0.6), st)

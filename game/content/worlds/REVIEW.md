@@ -11,8 +11,8 @@
 Check: all 11 worlds units pass, 0 engine errors (the one FAIL is weapons/gearsaw.gd failing to parse, not this area). Node counts all <= 3000 (budget 3500).
 Fixed directly: rush budget cap and lone-robot trigger; lift/scrap_tower held robots wake on hit; lift HOLD 4; canopy fog; greenhouse now always covers every spawn point (side walls were up to 0.05 m inside the widest spawn x at hx 4.6-4.9, back wall capped at 4.4 m).
 New BRIEF rules: minimum counts come out of the budget; held robots <= 4 s and wake on hit.
-- [ ] boss: guards are always 1-2 Sprocket Scouts, trivial from level 20 on. From level 20, pick each guard with `gen.pick_enemies(st.budget * 0.3)` (first id, non-boss), keep scouts below 20.
-- [ ] dunes: giant cacti (40-115 m) and wind-catchers (60-100 m) use fixed distances from the level centre; compute `reach` from `gen.level_bounds()` like canopy.build_backdrop and place them at reach + 10..60 m so they never stand in the play space.
+- [x] boss: guards are always 1-2 Sprocket Scouts, trivial from level 20 on. From level 20, pick each guard with `gen.pick_enemies(st.budget * 0.3)` (first id, non-boss), keep scouts below 20. FIXED: level >= 20 picks each guard with gen.pick_enemies(st.budget * 0.3), scouts below 20.
+- [x] dunes: giant cacti (40-115 m) and wind-catchers (60-100 m) use fixed distances from the level centre; compute `reach` from `gen.level_bounds()` like canopy.build_backdrop and place them at reach + 10..60 m so they never stand in the play space. FIXED: reach from level_bounds like canopy, both placed at reach + 10..60 m.
 Note (no action): lift is still the slowest clear (39.8 s); if READER finds it slow, PERIOD 5 -> 6.5.
 
 ## v0.7 (bigger islands 12-15 m, 4-8 islands, a boss island at the end of every level)

@@ -128,6 +128,8 @@ func build_backdrop(gen: LevelGen) -> void:
 	var r := gen.rng
 	var c := gen.center_of_level()
 	var sea_y := gen.kill_y - 6.0
+	var bs := gen.level_bounds().size
+	var reach := Vector2(bs.x, bs.z).length() * 0.5 + 14.0    # towers and cacti stand outside this
 	# the desert floor
 	var sand := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -150,12 +152,12 @@ func build_backdrop(gen: LevelGen) -> void:
 	# wind-catcher towers on the plain
 	for i in 6:
 		var a := r.randf() * TAU
-		var d := r.randf_range(60.0, 100.0)
+		var d := reach + r.randf_range(10.0, 60.0)
 		_big_windcatcher(gen, Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d), r.randf_range(14.0, 22.0), a)
 	# giant cacti
 	for i in 10:
 		var a := r.randf() * TAU
-		var d := r.randf_range(40.0, 115.0)
+		var d := reach + r.randf_range(10.0, 60.0)
 		_giant_cactus(gen, Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d), r.randf_range(6.0, 11.0))
 	_caravan(gen, c)
 	# thin haze streaks high up
