@@ -73,7 +73,13 @@ and `Save.data.infusion = ""` (or an infusion id).
   damage, knockback, cooldown (real seconds), lifetime, stick, pierce, bounces, bounce_keep, count,
   spread_deg, spin, spin_axis, align_to_velocity, hit_radius, color, trail_color, sound_throw,
   sound_hit. Hooks: build_mesh() (points along -Z), on_throw(p), on_tick(p, dt), on_hit(p, h),
-  on_world_hit(p, res) -> bool handled, on_expire(p).
+  on_world_hit(p, res) -> bool handled, on_expire(p), aim_path(start, target, spd).
+  Skills (v0.6): skill_name, skill_text, melee, reach, arc_deg, swing_time, dash_mult, slot_shield,
+  shield_regen; hooks skill_progress() -> 0..1, on_skill_throw(t, shots, target), on_any_kill(r, by),
+  swing_shape(), on_swing(t, hits). `Skills`: count(id, key), add(id, key, n), put(id, key, v),
+  every(value, n), add_buff(name, secs, mults, color, permanent), has_buff, remove_buff, mult(key),
+  grant_bonus_heart(cap). Thrower t: launch(def, from, vel) -> Projectile, facing(), weapon(), swing().
+  Projectile.owner_id (the thrown item; child pieces keep it). Hit dicts may carry "weapon": id.
 - `ElementDef` (infusions): id, display_name, description, unlock_level, color, damage_mult,
   speed_mult, cooldown_mult; decorate(visual), on_hit(p, h), on_world_hit(p, res), on_tick(p, dt).
 - `Projectile` p: vel, gravity, age, origin, pierce_left, bounces_left, damage_mult, stuck, spent,

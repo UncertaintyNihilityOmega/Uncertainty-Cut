@@ -38,15 +38,15 @@ landmarks with seed pods, daily seed, glow off (moving bars on Intel); five blen
 menu background follows the last mode; frame rate measured: render distance 5 → 29–31 fps, 8 → 30 fps
 (289 chunks, full ring in 7.7 s), 12 → 31 fps (625 chunks, 15.6 s) on this PC at 1600x900.
 - [x] USER: play Open World and Islands and say what feels wrong (feedback 2026-11-29 → PLAN-v05-v07.md).
-- [ ] 1 Icon: user picks a Solar hex variant; new file name (cache), BMP small sizes, re-made shortcut.
-- [ ] 2 No centre banner when entering a biome (HUD corner only).
-- [ ] 3 Centre banners → small top-line popups under the compass (centre text only for level end).
-- [ ] 4 Compass as a semi-transparent semicircle.
-- [ ] 5 Library > Maps: biome preview follows the Glow setting (the sliding-bars bug).
-- [ ] 6 Z-highlight limited to 35 m in Islands, no limit in Open World.
-- [ ] 7 Drones climb at 1.2 m/s (was 3), dive capped vertically.
-- [ ] 8 Robots go to the bridge mouth before crossing (none fall from corners; check with 50 robots).
-- [ ] 9 Settings > Gameplay: weapon direction line (off by default).
+- [x] 1 Icon: user picks a Solar hex variant; new file name (cache), BMP small sizes, re-made shortcut.
+- [x] 2 No centre banner when entering a biome (HUD corner only).
+- [x] 3 Centre banners → small top-line popups under the compass (centre text only for level end).
+- [x] 4 Compass as a semi-transparent semicircle.
+- [x] 5 Library > Maps: biome preview follows the Glow setting (the sliding-bars bug).
+- [x] 6 Z-highlight limited to 35 m in Islands, no limit in Open World.
+- [x] 7 Drones climb at 1.2 m/s (was 3), dive capped vertically.
+- [x] 8 Robots go to the bridge mouth before crossing (none fall from corners; check with 50 robots).
+- [x] 9 Settings > Gameplay: weapon direction line (off by default).
 - [ ] README and CHANGELOG for v0.1–v0.5 checked against the game by the user, then this snapshot closes.
 
 ### v0.6 — Weapon skills, 20 weapons, 10 infusions (planned)

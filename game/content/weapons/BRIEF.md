@@ -3,10 +3,11 @@
 Gold units: `units/kunai.gd` (throwable), `units/solar.gd` (infusion). Read both whole first.
 
 ## Scope
-18 throwables and 6 infusions, unlocked one or two at a time over levels 1–48 (see plan.json `level`
-= the unit's `unlock_level`; use exactly that number). The player equips 3 throwables + 1 infusion; an
-infusion changes every throw, so each infusion must work with every throwable (test with the kunai
-and with one odd weapon, e.g. a bomb or boomerang, if it exists).
+20 weapons (18 throwables + 2 melee: the Prism Shard sword and the Solarpunk Scythe) and 10 infusions,
+unlocked over levels 1–52 (plan.json `level` = the unit's `unlock_level`; use exactly that number). The
+player equips 3 weapons + 1 infusion; an infusion changes every throw, so each infusion must work with
+every throwable (test with the kunai and with one odd weapon, e.g. a bomb or boomerang).
+**v0.6: every weapon has a skill** (a combo or charge, shown in purple). Infusions have no skill.
 
 ## Feel and tone
 - Solarpunk: things made of reed, bamboo, seeds, river stone, brass gears, sun-amber, glass. Bright,
@@ -37,6 +38,37 @@ and with one odd weapon, e.g. a bomb or boomerang, if it exists).
   trick is crowd-only (then ≤ 1.0x single-target).
 - Status durations ≤ 3 s; root/freeze ≤ 2 s. Explosion radius ≤ 3.5 m (comet up to 4).
 - Child projectiles (bees, splits): ≤ 6 per throw, each with lifetime ≤ 3 s.
+
+## Skills (v0.6, gold: units/kunai.gd "Clean Streak" + checks/kunai.gd)
+- Set `skill_name` (2 words) and `skill_text` (one sentence, player-facing, may use numbers: "every 6th
+  hive…", "after 6 robots…") in `_init()`.
+- Counters ONLY through `Skills.count(id, key)`, `Skills.add(id, key, n)`, `Skills.put(id, key, v)`, never
+  in def vars (the def is shared, and counters must reset per Open World run but persist in Islands; the
+  engine picks the store). The engine already counts `"throws"` (every throw or swing of the item) and
+  `"kills"` (robots it scrapped, its bees / splashes / child pieces included) before your hooks run.
+- Hooks: `skill_progress()` 0..1 for the purple HUD ring (1 = the next use is special; -1 = no ring);
+  `on_skill_throw(t, shots, target)` after each throw (change the shots, or add more with
+  `t.launch(self, from, velocity)`); `on_any_kill(r, by)` for every scrapped robot while the item is in a
+  slot (held or not; `by` = id of the item that scrapped it); melee: `swing_shape()` and `on_swing(t, hits)`.
+- "Every Nth throw": `Skills.every(Skills.count(id, "throws"), N)` inside on_skill_throw. Charged states
+  that wait for the next throw: a counter key `"charged"` 0/1.
+- Angles of extra blades are measured from `t.facing()` at the moment they spawn (where the player faces
+  NOW), never from the first throw's direction (user rule).
+- Projectiles a skill adds set `p.data["child"] = true` (infusion extras skip them) and `p.data["skill"] = true`.
+- A charged/special use glows purple (`Mk.glow(Color("a46bff"), 2.0)` as material_overlay on the shot's meshes,
+  see kunai) or in the colour the skill text names (rainbow, purple…), plus `Audio.play("charge")`.
+- Balance: the special use may break the dps ceiling, but averaged over one full cycle (N throws) the item
+  stays ≤ 1.3x its own normal dps. Caps still apply: ≤ 12 projectiles from one throw, statuses ≤ 3 s,
+  explosion radius ≤ 4 m, splash areas ≤ 3.5 m and ≤ 8 s.
+- Every skill gets a test in the item's check: `Save.data.skills = {}` first, trigger the skill by real
+  throws (or `Skills.put` to just below the threshold, then one throw), assert the special effect with
+  numbers, and `Save.data.skills = {}` at the end.
+- Melee items (`melee = true`): left mouse swings (`reach`, `arc_deg`, `swing_time`, `cooldown` = time
+  between swings); the Thrower hits robots in the arc; dps rule: damage / cooldown within 0.8–1.6x kunai
+  (melee is risky, so it may hit harder). `build_mesh()` is the item in the hand (blade along -Z).
+- Lingering ground areas (honey, pollen splash, caltrops): one Node3D under `Game.level.shots_root` with a
+  flat glowing disc, ticking with a Timer or `_process`, freed when done; slow = `r.add_status("slow", t,
+  {"factor": 0.5})`; damage = `r.take_hit({...})` with `"weapon": id` so kills count for the item.
 
 ## Code rules
 - `extends WeaponDef` / `extends ElementDef`, stats in `_init()`, no `class_name`.

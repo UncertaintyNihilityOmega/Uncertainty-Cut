@@ -115,9 +115,15 @@
     },
     {
       "id": "chakram",
-      "title": "Sunflower Chakram",
+      "title": "Lotus Chakram",
       "kind": "throwable",
       "level": 33
+    },
+    {
+      "id": "tide",
+      "title": "Tide Infusion",
+      "kind": "infusion",
+      "level": 35
     },
     {
       "id": "coconut",
@@ -127,7 +133,7 @@
     },
     {
       "id": "wrench",
-      "title": "Monkey Wrench",
+      "title": "Rust Wrench",
       "kind": "throwable",
       "level": 39
     },
@@ -135,19 +141,49 @@
       "id": "gale",
       "title": "Gale Infusion",
       "kind": "infusion",
+      "level": 41
+    },
+    {
+      "id": "caltrops",
+      "title": "Thistle Caltrops",
+      "kind": "throwable",
       "level": 42
     },
     {
+      "id": "spore",
+      "title": "Spore Infusion",
+      "kind": "infusion",
+      "level": 44
+    },
+    {
       "id": "swallow",
-      "title": "Swallow Kunai",
+      "title": "Paper Swallow",
       "kind": "throwable",
       "level": 45
+    },
+    {
+      "id": "bloom",
+      "title": "Bloom Infusion",
+      "kind": "infusion",
+      "level": 47
     },
     {
       "id": "comet",
       "title": "Comet Seed",
       "kind": "throwable",
       "level": 48
+    },
+    {
+      "id": "scythe",
+      "title": "Solarpunk Scythe",
+      "kind": "melee",
+      "level": 50
+    },
+    {
+      "id": "rust",
+      "title": "Rust Infusion",
+      "kind": "infusion",
+      "level": 52
     }
   ],
   "packages": [
@@ -219,36 +255,100 @@
     {
       "id": "P6",
       "units": [
-        "echo",
-        "chakram",
-        "coconut"
+        "sunstar",
+        "leafrang",
+        "mallet",
+        "seedbomb"
       ],
       "extras": [
-        "checks/echo.gd",
-        "checks/chakram.gd",
-        "checks/coconut.gd"
+        "checks/sunstar.gd",
+        "checks/leafrang.gd",
+        "checks/mallet.gd",
+        "checks/seedbomb.gd"
       ]
     },
     {
       "id": "P7",
       "units": [
-        "wrench",
-        "gale",
-        "swallow"
+        "thornspear",
+        "gearsaw",
+        "bamboo_darts",
+        "riverstone"
       ],
       "extras": [
-        "checks/wrench.gd",
-        "checks/gale.gd",
-        "checks/swallow.gd"
+        "checks/thornspear.gd",
+        "checks/gearsaw.gd",
+        "checks/bamboo_darts.gd",
+        "checks/riverstone.gd"
       ]
     },
     {
       "id": "P8",
       "units": [
-        "comet"
+        "beehive",
+        "anchor",
+        "prism",
+        "magnet_bola"
       ],
       "extras": [
-        "checks/comet.gd"
+        "checks/beehive.gd",
+        "checks/anchor.gd",
+        "checks/prism.gd",
+        "checks/magnet_bola.gd"
+      ]
+    },
+    {
+      "id": "P9",
+      "units": [
+        "chakram",
+        "coconut",
+        "wrench",
+        "caltrops"
+      ],
+      "extras": [
+        "checks/chakram.gd",
+        "checks/coconut.gd",
+        "checks/wrench.gd",
+        "checks/caltrops.gd"
+      ]
+    },
+    {
+      "id": "P10",
+      "units": [
+        "swallow",
+        "comet",
+        "echo",
+        "tide"
+      ],
+      "extras": [
+        "checks/swallow.gd",
+        "checks/comet.gd",
+        "checks/echo.gd",
+        "checks/tide.gd"
+      ]
+    },
+    {
+      "id": "P11",
+      "units": [
+        "scythe",
+        "gale",
+        "spore"
+      ],
+      "extras": [
+        "checks/scythe.gd",
+        "checks/gale.gd",
+        "checks/spore.gd"
+      ]
+    },
+    {
+      "id": "P12",
+      "units": [
+        "bloom",
+        "rust"
+      ],
+      "extras": [
+        "checks/bloom.gd",
+        "checks/rust.gd"
       ]
     }
   ]
