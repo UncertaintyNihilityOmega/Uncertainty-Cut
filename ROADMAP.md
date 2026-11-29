@@ -7,8 +7,11 @@
   bridge routing + 50-scout check, direction line), checker on default settings, v0.6 engine (core/skills.gd:
   counters, kill attribution, buffs, auras, attack-speed cap, shield/bonus hearts, melee swing, purple skill
   text + slot rings), weapons LEAD for v0.6 (plan 30 units, packages P6–P12, gold skill on the kunai).
-- Running (agents): weapons REVIEW P5-P8 (opus). Done tonight: weapons P6, P7, P8; enemies REVIEW + FIX P1-P4; worlds REVIEW P1-P4.
-- Next: weapons P7, P8, then REVIEW P5–P8 (opus), FIX, P9–P12. 46 checks pass (+ area checks).
+- Running (agents): weapons WRITE P9 (sonnet; chakram, coconut, wrench, caltrops). Done tonight: weapons P6–P8 +
+  REVIEW P5–P8 (4 open items in weapons/REVIEW.md), enemies REVIEW + FIX P1–P4, worlds REVIEW P1–P4.
+- For the user: the Magnet Bola's Overcharge (your design: charges from kills with ANY weapon) is charged
+  almost every time you throw it; the reviewer flagged it. Kept as designed; say if it should charge slower.
+- Next: weapons FIX P5–P8, P10–P12 (swallow, comet, scythe, 6 infusions), REVIEW P9–P12, then v0.7. 46 checks pass (+ area checks).
   Never run the checker with --import while the user has the Godot editor open (use --no-import).
 
 ## Rules

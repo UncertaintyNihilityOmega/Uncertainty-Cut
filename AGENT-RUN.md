@@ -79,3 +79,5 @@ Reply in at most 8 lines.
 - 2026-11-29 04:35 | weapons WRITE P8 | sonnet | 5h ~56% wk 75% | none
 - 2026-11-29 | weapons P8 done (sonnet, 193k tokens, 9.4 min; Organizer fixed the melee checker) | next REVIEW P5-P8
 - 2026-11-29 05:20 | weapons REVIEW P5-P8 | opus | 5h 66% wk 76% | none
+- 2026-11-29 | weapons REVIEW P5-P8 done (opus, 170k tokens, 8 min) |
+- 2026-11-29 05:35 | weapons WRITE P9 | sonnet | 5h 74% wk 77% | none (last launch of this window: 74+10 = 84)
