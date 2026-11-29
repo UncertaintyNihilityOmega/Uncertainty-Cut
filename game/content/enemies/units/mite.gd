@@ -17,13 +17,13 @@ func _init() -> void:
 	display_name = "Seed Mite"
 	description = "Tiny and quick, and they come in swarms. One hit on the glowing head pops a mite."
 	min_level = 11
-	threat = 0.4
+	threat = 0.5
 	max_hp = 1.0
 	speed = 3.2
 	mass = 0.5
 	attack_range = 0.9
 	attack_windup = 0.6
-	attack_cooldown = 1.2
+	attack_cooldown = 1.8
 	scale_factor = 0.55
 	accent = Color("ff8ad8")
 

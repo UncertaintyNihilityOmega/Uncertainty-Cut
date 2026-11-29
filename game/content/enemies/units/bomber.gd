@@ -16,7 +16,7 @@ var _step_sign := 1.0
 func _init() -> void:
 	id = "bomber"
 	display_name = "Fuse Beetle"
-	description = "Rolls at you and blows up. Shoot the lit fuse from afar, and keep it away from friends."
+	description = "Rolls at you and blows up. Shoot the lit fuse from afar, and keep it away from friends. Its own fuse hurts you; a shot one only hurts robots."
 	min_level = 16
 	threat = 1.4
 	max_hp = 2.0

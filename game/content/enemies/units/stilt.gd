@@ -88,7 +88,9 @@ func _animate(dt: float) -> void:
 	var k := clampf(12.0 * dt, 0.0, 1.0)
 	if toppled:
 		# the body falls to the floor and drags itself along
-		_upper.position.y = lerpf(_upper.position.y, -TOPPLE_DROP, k)
+		# during the windup the body rises 0.25 m so the lunge is easy to see
+		var rise := 0.25 if state == "windup" else 0.0
+		_upper.position.y = lerpf(_upper.position.y, -TOPPLE_DROP + rise, k)
 		_upper.rotation.x = lerpf(_upper.rotation.x, -0.12, k)
 	else:
 		# gentle stilt walk: small strokes, body sways, heavy footfalls
@@ -149,27 +151,7 @@ func _topple(h: Dictionary) -> void:
 	for mi in _leg_parts:
 		if not is_instance_valid(mi):
 			continue
-		for c in mi.get_children():
-			if c is Area3D:
-				c.queue_free()
-		var xf := mi.global_transform
-		var size := (mi.mesh.get_aabb().size * xf.basis.get_scale()).max(Vector3.ONE * 0.08)
-		var rb := Scrap.new()
-		rb.collision_layer = 4
-		rb.collision_mask = 1 | 4
-		rb.mass = clampf(size.x * size.y * size.z * 30.0, 0.3, 4.0)
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = size
-		cs.shape = sh
-		rb.add_child(cs)
-		var holder: Node3D = level.scrap_root if level else get_parent()
-		holder.add_child(rb)
-		rb.global_transform = Transform3D(xf.basis.orthonormalized(), xf * mi.mesh.get_aabb().get_center())
-		mi.reparent(rb, true)
-		rb.apply_central_impulse((dir * 2.5 + Vector3.UP * 2.5) * rb.mass)
-		rb.angular_velocity = Vector3(randf_range(-5, 5), randf_range(-5, 5), randf_range(-5, 5))
-		parts.erase(mi)
+		break_off(mi, dir * 2.5)
 	_leg_parts.clear()
 	for n in ["stilt_l", "stilt_r"]:
 		if limbs.has(n):

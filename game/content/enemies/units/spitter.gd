@@ -144,6 +144,8 @@ class SeedBolt extends Robot:
 	var dir := Vector3.FORWARD
 	var target := Vector3.ZERO
 	var _spark := 0.0
+	var _last := Vector3.ZERO
+	var _has_last := false
 
 	func _init() -> void:
 		id = "seed_bolt"
@@ -182,6 +184,16 @@ class SeedBolt extends Robot:
 			Audio.play("hiss", global_position)
 			_vanish()
 			return Vector3.ZERO
+		# cover stops the bolt: ray (layer 1) from the last to the new position
+		if _has_last:
+			var q := PhysicsRayQueryParameters3D.create(_last, global_position, 1)
+			var res := get_world_3d().direct_space_state.intersect_ray(q)
+			if not res.is_empty():
+				Fx.sparks(res.position, accent, 8, 3.0)
+				_vanish()
+				return Vector3.ZERO
+		_last = global_position
+		_has_last = true
 		return dir * speed * speed_mult()
 
 	func _vanish() -> void:

@@ -124,6 +124,8 @@ func think(dt: float) -> Vector3:
 					_harvest_t = 0.0
 					_harvested = false
 					Audio.play("charge", global_position)
+					if phase == 2:
+						Audio.play("alarm", global_position, -4.0)  # warns of the next 2 scouts
 				else:
 					_harvest_in = 1.0
 	_lid.rotation.x = lerpf(_lid.rotation.x, -1.2 * open, clampf(8.0 * dt, 0.0, 1.0))
@@ -162,12 +164,25 @@ func _spawn_scouts() -> void:
 		var side := -1.0 if i == 0 else 1.0
 		var pos := global_position + back * 1.0 + right * side * 2.3
 		pos.y = global_position.y + 0.2
+		pos = _spawn_on_floor(pos)
 		var s := station.spawn_robot("scout", pos, true)
 		if s != null:
 			scouts_spawned += 1
 			Fx.burst(pos + Vector3.UP * 0.5, accent, 0.8, 0.25)
 			Fx.sparks(pos + Vector3.UP * 0.5, accent, 8, 3.0)
 	Audio.play("boing", global_position)
+
+
+## Pull a spawn point toward the boss until a ray down (layer 1, 5 m) finds floor.
+func _spawn_on_floor(pos: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	for i in 6:
+		var p := pos.lerp(global_position, i / 5.0)
+		var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 5.0, 1)
+		if not space.intersect_ray(q).is_empty():
+			p.y = pos.y
+			return p
+	return global_position + Vector3(0, 0.2, 0)
 
 
 func attack_player() -> void:
@@ -200,7 +215,10 @@ func _enter_phase2() -> void:
 	for p in _plates:
 		if is_instance_valid(p) and parts.has(p):
 			Fx.sparks(p.global_position, accent, 14, 6.0)
-			_drop_as_scrap(p)
+			var out := p.global_position - global_position
+			out.y = 0.0
+			out = out.normalized() if out.length() > 0.01 else global_transform.basis.x
+			break_off(p, out * 4.0)
 	Audio.play("metal_heavy", global_position)
 	Fx.shake(0.3)
 	Fx.burst(global_position + Vector3.UP * 3.8, accent, 1.6, 0.4)
@@ -213,33 +231,6 @@ func telegraph(progress: float) -> void:
 	if progress > 0.0 and is_instance_valid(_core):
 		_core.material_overlay = Mk.glow(Color(1, 0.4, 0.1, 0.5 * progress), 2.0)
 
-
-## Same pattern as the Bulwark's shield: the part leaves the robot as a Scrap body.
-func _drop_as_scrap(mi: MeshInstance3D) -> void:
-	for c in mi.get_children():
-		if c is Area3D:
-			c.queue_free()
-	var xf := mi.global_transform
-	var size := (mi.mesh.get_aabb().size * xf.basis.get_scale()).max(Vector3.ONE * 0.08)
-	var rb := Scrap.new()
-	rb.collision_layer = 4
-	rb.collision_mask = 1 | 4
-	rb.mass = clampf(size.x * size.y * size.z * 30.0, 0.5, 6.0)
-	var cs := CollisionShape3D.new()
-	var sh := BoxShape3D.new()
-	sh.size = size
-	cs.shape = sh
-	rb.add_child(cs)
-	var holder: Node3D = level.scrap_root if level else get_parent()
-	holder.add_child(rb)
-	var out := mi.global_position - global_position
-	out.y = 0.0
-	out = out.normalized() if out.length() > 0.01 else global_transform.basis.x
-	rb.global_transform = Transform3D(xf.basis.orthonormalized(), xf * mi.mesh.get_aabb().get_center())
-	mi.reparent(rb, true)
-	rb.apply_central_impulse((out * 4.0 + Vector3.UP * 3.0) * rb.mass)
-	rb.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
-	parts.erase(mi)
 
 
 func on_death(_how: String) -> void:

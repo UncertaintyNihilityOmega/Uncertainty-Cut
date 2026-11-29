@@ -133,27 +133,7 @@ func _knock_off_shield(h: Dictionary) -> void:
 	for mi in _shield_parts:
 		if not is_instance_valid(mi):
 			continue
-		for c in mi.get_children():
-			if c is Area3D:
-				c.queue_free()
-		var xf := mi.global_transform
-		var size := (mi.mesh.get_aabb().size * xf.basis.get_scale()).max(Vector3.ONE * 0.08)
-		var rb := Scrap.new()
-		rb.collision_layer = 4
-		rb.collision_mask = 1 | 4
-		rb.mass = clampf(size.x * size.y * size.z * 30.0, 0.3, 6.0)
-		var cs := CollisionShape3D.new()
-		var sh := BoxShape3D.new()
-		sh.size = size
-		cs.shape = sh
-		rb.add_child(cs)
-		var holder: Node3D = level.scrap_root if level else get_parent()
-		holder.add_child(rb)
-		rb.global_transform = Transform3D(xf.basis.orthonormalized(), xf * mi.mesh.get_aabb().get_center())
-		mi.reparent(rb, true)
-		rb.apply_central_impulse((dir * 4.0 + Vector3.UP * 3.0) * rb.mass)
-		rb.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
-		parts.erase(mi)
+		break_off(mi, dir * 4.0)
 	_shield_parts.clear()
 	if is_instance_valid(_shield):
 		_shield.queue_free()
