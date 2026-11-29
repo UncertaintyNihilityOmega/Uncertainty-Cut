@@ -7,9 +7,10 @@
 | P3 | barrels, boss, lift | written | 2026-11-28 10:03 |
 | P4 | dunes, ambush | written | 2026-11-28 16:27 |
 | P5 | turret_nest, sniper, fjord | open |  |
-| P6 | bloom | open |  |
+| P6 | urban | open |  |
 | P7 | reef | open |  |
 | P8 | foundry | open |  |
+| P9 | cherry, crimson | written | 2026-11-29 21:33 |
 
 ## Reviews
 - 2026-11-29 01:00: REVIEW P1-P4 — All 11 units pass (only FAIL is weapons/gearsaw parse, other area). Fixed: rush plans sub-waves first and caps threat at 1.6x (+1 cheapest) and no longer drops the next wave at once on a lone robot (check asserts cap); lift HOLD 6->4 s; lift/scrap_tower held robots wake when hit; canopy fog 0.012->0.008 darker (check uses a range); greenhouse always covers every spawn point. Barrels kept (falloff ~1.6-2 dmg). Open: boss guards past lvl 20, dunes backdrop distances from level_bounds. 2 new BRIEF rules (minimums inside budget; holds <=4 s, wake on hit). v0.7 blockers listed in REVIEW.md (boss every=1 vs rush every=5, node budget per island, lift/barrels caps).
@@ -26,3 +27,5 @@
 - 2026-11-28 16:27 done WRITE P4: dunes (biome, min 12) + ambush (encounter, min 14). Mirrors/tower names get deduped so dunes check counts by mesh size. Ambush uses vel pop (7 up, 2 inward) from 1.2 m below the edge; budget 1.2x; allow_first true. See packages/P4.md.
 - 2026-11-29 01:00 done REVIEW P1-P4: All 11 units pass (only FAIL is weapons/gearsaw parse, other area). Fixed: rush plans sub-waves first and caps threat at 1.6x (+1 cheapest) and no longer drops the next wave at once on a lone robot (check asserts cap); lift HOLD 6->4 s; lift/scrap_tower held robots wake when hit; canopy fog 0.012->0.008 darker (check uses a range); greenhouse always covers every spawn point. Barrels kept (falloff ~1.6-2 dmg). Open: boss guards past lvl 20, dunes backdrop distances from level_bounds. 2 new BRIEF rules (minimums inside budget; holds <=4 s, wake on hit). v0.7 blockers listed in REVIEW.md (boss every=1 vs rush every=5, node budget per island, lift/barrels caps).
 - 2026-11-29 20:25 done FIX P1-P4: boss: from level 20 each guard = first non-boss id of gen.pick_enemies(budget*0.3), scouts below 20; dunes: giant cacti and wind-catchers placed at reach (from level_bounds, like canopy) + 10..60 m. Both checks pass 0 FAIL 0 ENGINE.
+- 2026-11-29 21:27 claim P9
+- 2026-11-29 21:33 done WRITE P9: cherry + crimson biomes (units, checks); notes in packages/P9.md. Reviewer: both checks pass; not seen in-game: lava streak and gate rotation maths.
