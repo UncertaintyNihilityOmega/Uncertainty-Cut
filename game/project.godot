@@ -6,8 +6,8 @@ config_version=5
 config/name="Uncertainty Cut"
 config/description="Solarpunk throwing game: cut rogue robots down to scrap."
 run/main_scene="res://main.tscn"
-config/icon="res://icon.png"
-config/windows_native_icon="res://icon.ico"
+config/icon="res://icon_v2.png"
+config/windows_native_icon="res://icon_v2.ico"
 config/features=PackedStringArray("4.6", "Forward Plus")
 
 [autoload]

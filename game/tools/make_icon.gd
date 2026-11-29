@@ -1,184 +1,105 @@
 extends SceneTree
-## Draws the game icon and the menu cursor.
+## Makes the game icon and the menu cursor.
 ## Run: godot --headless --path game -s res://tools/make_icon.gd
-## Icon: a glossy rounded badge with a sun-ray background, a robot face cut clean in
-## two along a bright slash, and open scissors cutting across on top.
-## Writes res://icon.png (256), res://icon.ico (256/64/48/32/16, PNG inside) and
-## res://ui/cursor.png (32, leaf-and-brass pointer).
+## Icon: the SVG in SOURCE (the user's pick, 2026-11-29: Solar hex "Leaf cells"), rasterised by
+## Godot at every size (sharper than scaling one big image down). Writes:
+##   res://<NAME>.png  256 px, the project / window icon
+##   res://<NAME>.ico  256 (PNG) + 128/64/48/32/24/16 (32-bit BMP: some Explorer views ignore
+##                     PNG entries at small sizes)
+##   res://ui/cursor.png (32, leaf-and-brass pointer)
+## Windows caches a shortcut's icon by file path, so a new icon must get a NEW name: bump NAME,
+## then point project.godot and engine/make_launcher.ps1 at it and re-make the shortcut.
 
-const HI := 768        # drawn at 3x, then scaled down for smooth edges
-const OUT := 256
+const SOURCE := "res://tools/icons/hex_02.svg"
+const NAME := "icon_v2"
+const ICO_SIZES := [256, 128, 64, 48, 32, 24, 16]
 
 const MOSS := Color("1f3427")
-const CREAM := Color("f4ecd6")
-const LEAF := Color("4f9f5c")
 const SUN := Color("f2b33d")
-
-var cut_d := Vector2(1.0, -0.72).normalized()   # slash direction (image y points down)
-var cut_n := Vector2(0.72, 1.0).normalized()    # normal: + side = lower right
-var head_c := Vector2(0.47, 0.57)
 
 
 func _init() -> void:
-	var img := Image.create(HI, HI, false, Image.FORMAT_RGBA8)
-	for y in HI:
-		for x in HI:
-			var p := Vector2(x + 0.5, y + 0.5) / HI
-			img.set_pixel(x, y, shade(p))
-	var big := img.duplicate() as Image
-	big.resize(OUT, OUT, Image.INTERPOLATE_LANCZOS)
-	big.save_png("res://icon.png")
-	var sizes := [256, 64, 48, 32, 16]
-	var pngs: Array[PackedByteArray] = []
-	for s in sizes:
-		var im := img.duplicate() as Image
-		im.resize(s, s, Image.INTERPOLATE_LANCZOS)
-		pngs.append(im.save_png_to_buffer())
-	_write_ico("res://icon.ico", sizes, pngs)
+	var svg := FileAccess.get_file_as_string(SOURCE)
+	if svg == "":
+		push_error("missing " + SOURCE)
+		quit(1)
+		return
+	var images: Array[Image] = []
+	for s in ICO_SIZES:
+		images.append(_raster(svg, s))
+	images[0].save_png("res://%s.png" % NAME)
+	_write_ico("res://%s.ico" % NAME, images)
 	_cursor()
-	print("icon + cursor written")
+	print("icon %s + cursor written" % NAME)
 	quit()
 
 
-# ------------------------------------------------------------------ icon
-
-func shade(p: Vector2) -> Color:
-	var col := Color(0, 0, 0, 0)
-	# badge: rounded square with a cream rim
-	var badge := sd_round_box(p - Vector2(0.5, 0.5), Vector2(0.47, 0.47), 0.17)
-	if badge > 0.0:
-		return col
-	var r := p.distance_to(Vector2(0.5, 0.48))
-	col = Color("5cbf6c").lerp(Color("17402b"), smoothstep(0.05, 0.72, r))
-	# sun rays from the centre
-	var ang := atan2(p.y - 0.48, p.x - 0.5)
-	if fposmod(ang * 16.0 / TAU, 1.0) < 0.5:
-		col = col.lerp(Color("bdf08a"), 0.10 * (1.0 - smoothstep(0.1, 0.7, r)))
-	# glossy top
-	if p.y < 0.42:
-		col = col.lerp(Color.WHITE, 0.10 * (1.0 - p.y / 0.42))
-	col = over(col, slash(p))
-	col = over(col, head(p))
-	col = over(col, slash_core(p))
-	col = over(col, scissors(p))
-	# rim
-	if badge > -0.022:
-		col = CREAM
-	if badge > -0.008:
-		col = MOSS
-	return col
+func _raster(svg: String, size: int) -> Image:
+	var img := Image.new()
+	img.load_svg_from_string(svg, float(size) / 256.0)
+	img.convert(Image.FORMAT_RGBA8)
+	if img.get_width() != size:
+		img.resize(size, size, Image.INTERPOLATE_LANCZOS)
+	return img
 
 
-## The robot face: two halves pushed apart along the cut normal.
-func head(p: Vector2) -> Color:
-	for side: float in [1.0, -1.0]:
-		var off := cut_n * 0.034 * side + cut_d * 0.01 * side
-		var q := p - off
-		var rel := q - head_c
-		if rel.dot(cut_n) * side < 0.0:
-			continue
-		var c := face(q, rel)
-		if c.a > 0.0:
-			# the cut face: a hot band along the straight edge
-			var edge := absf(rel.dot(cut_n))
-			if edge < 0.014 and c != MOSS:
-				c = Color("fff3c4").lerp(Color("ff9d3b"), edge / 0.014)
-			return c
-	return Color(0, 0, 0, 0)
+## ICO: the 256 entry as PNG, the rest as 32-bit BGRA bitmaps (bottom-up, plus an AND mask).
+func _write_ico(path: String, images: Array[Image]) -> void:
+	var blobs: Array[PackedByteArray] = []
+	for img in images:
+		blobs.append(img.save_png_to_buffer() if img.get_width() >= 256 else _bmp(img))
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_16(0)
+	f.store_16(1)
+	f.store_16(images.size())
+	var offset := 6 + 16 * images.size()
+	for i in images.size():
+		var s := images[i].get_width()
+		f.store_8(0 if s >= 256 else s)
+		f.store_8(0 if s >= 256 else s)
+		f.store_8(0)
+		f.store_8(0)
+		f.store_16(1)
+		f.store_16(32)
+		f.store_32(blobs[i].size())
+		f.store_32(offset)
+		offset += blobs[i].size()
+	for b in blobs:
+		f.store_buffer(b)
+	f.close()
 
 
-func face(q: Vector2, rel: Vector2) -> Color:
-	# antenna with a leaf
-	var ant := sd_segment(q, head_c + Vector2(0, -0.2), head_c + Vector2(0, -0.29))
-	var leaf := sd_leaf(q - (head_c + Vector2(0.045, -0.31)), 0.055, 0.6)
-	var hd := sd_round_box(rel, Vector2(0.25, 0.2), 0.08)
-	var ear_l := sd_round_box(rel - Vector2(-0.27, 0.0), Vector2(0.03, 0.07), 0.02)
-	var ear_r := sd_round_box(rel - Vector2(0.27, 0.0), Vector2(0.03, 0.07), 0.02)
-	var shape := minf(minf(hd, minf(ear_l, ear_r)), minf(ant - 0.012, leaf))
-	if shape > 0.0:
-		return Color(0, 0, 0, 0)
-	if shape > -0.013:
-		return MOSS
-	if leaf < 0.0:
-		return Color("7fd16a").lerp(Color("3f8f46"), clampf((q.y - (head_c.y - 0.33)) * 12.0, 0.0, 1.0))
-	if ant - 0.012 < 0.0 and hd > 0.0:
-		return Color("c99a3a")
-	if hd > 0.0:
-		return SUN.darkened(0.1)
-	var col := Color("efe2b8").lerp(Color("c9b27a"), clampf((rel.y + 0.2) / 0.4, 0.0, 1.0))
-	if rel.y < -0.12 and absf(rel.x) < 0.2:
-		col = col.lerp(Color.WHITE, 0.25)
-	# eyes
-	for ex: float in [-0.11, 0.11]:
-		var d := rel.distance_to(Vector2(ex, -0.03))
-		if d < 0.07:
-			if d > 0.058:
-				return MOSS
-			var glow := Color("b6fbff").lerp(Color("22c3e6"), d / 0.058)
-			if rel.distance_to(Vector2(ex - 0.018, -0.05)) < 0.016:
-				glow = Color.WHITE
-			return glow
-	# mouth grille
-	var m := rel - Vector2(0.0, 0.1)
-	if absf(m.x) < 0.11 and absf(m.y) < 0.035:
-		if absf(m.x) > 0.1 or absf(m.y) > 0.026:
-			return MOSS
-		return MOSS.lightened(0.15) if fposmod((m.x + 0.11) / 0.037, 1.0) < 0.35 else Color("2a4a36")
-	# cheek bolts
-	for bx: float in [-0.2, 0.2]:
-		if rel.distance_to(Vector2(bx, 0.1)) < 0.017:
-			return SUN
-	return col
-
-
-## Wide soft glow of the slash across the whole badge.
-func slash(p: Vector2) -> Color:
-	var rel := p - head_c
-	var dist := absf(rel.dot(cut_n))
-	var along := rel.dot(cut_d)
-	if dist > 0.06 or absf(along) > 0.48:
-		return Color(0, 0, 0, 0)
-	var fade := 1.0 - smoothstep(0.25, 0.48, absf(along))
-	return Color(Color("fff6c8"), 0.55 * (1.0 - dist / 0.06) * fade)
-
-
-## Thin bright core of the slash, drawn over the head halves (in the gap).
-func slash_core(p: Vector2) -> Color:
-	var rel := p - head_c
-	var dist := absf(rel.dot(cut_n))
-	var along := rel.dot(cut_d)
-	var w := 0.009 * (1.0 - smoothstep(0.1, 0.46, absf(along)))
-	if dist > w or absf(along) > 0.46:
-		return Color(0, 0, 0, 0)
-	return Color(Color.WHITE, 0.95)
-
-
-## Open scissors in the upper right, blades reaching down-left along the cut.
-func scissors(p: Vector2) -> Color:
-	var pivot := head_c + cut_d * 0.33 + Vector2(-0.01, 0.0)
-	var back := -cut_d  # blades point down-left along the slash, handles up-right
-	var out := Color(0, 0, 0, 0)
-	for k: float in [1.0, -1.0]:
-		var bd: Vector2 = back.rotated(0.22 * k)
-		var tip: Vector2 = pivot + bd * 0.3
-		var blade := sd_blade(p, pivot - bd * 0.03, tip, 0.03)
-		var hd: Vector2 = (-back).rotated(0.5 * k)
-		var ring_c: Vector2 = pivot + hd * 0.12
-		var ring := absf(p.distance_to(ring_c) - 0.05) - 0.018
-		var arm := sd_segment(p, pivot, ring_c - hd * 0.05) - 0.016
-		var handle := minf(ring, arm)
-		if handle < 0.0:
-			out = MOSS if handle > -0.009 else Color("4fbf63").lerp(Color("2f7f40"), clampf((p - ring_c).dot(hd) * 8.0 + 0.5, 0.0, 1.0))
-		if blade < 0.0:
-			if blade > -0.008:
-				out = MOSS
-			else:
-				var s := (p - pivot).dot(bd.orthogonal()) * k
-				out = Color("f4f7f8").lerp(Color("9fb0b8"), clampf(0.5 + s * 22.0, 0.0, 1.0))
-	var screw := p.distance_to(pivot)
-	if screw < 0.03:
-		out = MOSS if screw > 0.021 else SUN.lightened(0.2 * (1.0 - screw / 0.021))
-	return out
+func _bmp(img: Image) -> PackedByteArray:
+	var s := img.get_width()
+	var mask_row := ((s + 31) / 32) * 4
+	var out := StreamPeerBuffer.new()
+	out.big_endian = false
+	out.put_32(40)          # BITMAPINFOHEADER
+	out.put_32(s)
+	out.put_32(s * 2)       # colour + mask
+	out.put_16(1)
+	out.put_16(32)
+	out.put_32(0)
+	out.put_32(s * s * 4 + mask_row * s)
+	out.put_32(0)
+	out.put_32(0)
+	out.put_32(0)
+	out.put_32(0)
+	for y in range(s - 1, -1, -1):
+		for x in s:
+			var c := img.get_pixel(x, y)
+			out.put_u8(c.b8)
+			out.put_u8(c.g8)
+			out.put_u8(c.r8)
+			out.put_u8(c.a8)
+	for y in range(s - 1, -1, -1):
+		var row := PackedByteArray()
+		row.resize(mask_row)
+		for x in s:
+			if img.get_pixel(x, y).a8 == 0:
+				row[x / 8] |= 0x80 >> (x % 8)
+		out.put_data(row)
+	return out.data_array
 
 
 # ------------------------------------------------------------------ cursor
@@ -213,42 +134,11 @@ func _cursor() -> void:
 
 # ------------------------------------------------------------------ shapes
 
-static func over(dst: Color, src: Color) -> Color:
-	if src.a <= 0.0:
-		return dst
-	var a := src.a + dst.a * (1.0 - src.a)
-	if a <= 0.0:
-		return Color(0, 0, 0, 0)
-	var rgb := (Vector3(src.r, src.g, src.b) * src.a + Vector3(dst.r, dst.g, dst.b) * dst.a * (1.0 - src.a)) / a
-	return Color(rgb.x, rgb.y, rgb.z, a)
-
-
-static func sd_round_box(p: Vector2, half: Vector2, r: float) -> float:
-	var q := p.abs() - half + Vector2(r, r)
-	return Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - r
-
-
 static func sd_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
 	var pa := p - a
 	var ba := b - a
 	var h := clampf(pa.dot(ba) / ba.dot(ba), 0.0, 1.0)
 	return (pa - ba * h).length()
-
-
-## A blade from a (wide) to b (point).
-static func sd_blade(p: Vector2, a: Vector2, b: Vector2, w: float) -> float:
-	var pa := p - a
-	var ba := b - a
-	var h := clampf(pa.dot(ba) / ba.dot(ba), 0.0, 1.0)
-	return (pa - ba * h).length() - w * (1.0 - h * 0.92)
-
-
-## A leaf: intersection of two circles, rotated.
-static func sd_leaf(p: Vector2, size: float, rot: float) -> float:
-	var q := p.rotated(-rot)
-	var c1 := (q - Vector2(0, size * 0.7)).length() - size * 1.2
-	var c2 := (q + Vector2(0, size * 0.7)).length() - size * 1.2
-	return maxf(c1, c2)
 
 
 static func sd_poly(p: Vector2, v: PackedVector2Array) -> float:
@@ -267,25 +157,3 @@ static func sd_poly(p: Vector2, v: PackedVector2Array) -> float:
 			s = -s
 		j = i
 	return s * sqrt(d)
-
-
-func _write_ico(path: String, sizes: Array, pngs: Array[PackedByteArray]) -> void:
-	var f := FileAccess.open(path, FileAccess.WRITE)
-	f.store_16(0)
-	f.store_16(1)
-	f.store_16(sizes.size())
-	var offset := 6 + 16 * sizes.size()
-	for i in sizes.size():
-		var s: int = sizes[i]
-		f.store_8(0 if s >= 256 else s)
-		f.store_8(0 if s >= 256 else s)
-		f.store_8(0)
-		f.store_8(0)
-		f.store_16(1)
-		f.store_16(32)
-		f.store_32(pngs[i].size())
-		f.store_32(offset)
-		offset += pngs[i].size()
-	for b in pngs:
-		f.store_buffer(b)
-	f.close()

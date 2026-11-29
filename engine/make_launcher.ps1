@@ -8,7 +8,7 @@ $lnk = $shell.CreateShortcut((Join-Path $root "Uncertainty Cut.lnk"))
 $lnk.TargetPath = $cfg.godot_gui
 $lnk.Arguments = "--path `"$game`""
 $lnk.WorkingDirectory = $game
-$lnk.IconLocation = (Join-Path $game "icon.ico") + ",0"
+$lnk.IconLocation = (Join-Path $game "icon_v2.ico") + ",0"
 $lnk.Description = "Play Uncertainty Cut"
 $lnk.Save()
 Write-Output "launcher written: $(Join-Path $root 'Uncertainty Cut.lnk')"

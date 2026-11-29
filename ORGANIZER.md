@@ -27,6 +27,15 @@ look, names and content. Never copy a specific existing game's name, characters 
 - Play with the shortcut `Uncertainty Cut.lnk` in the project root (game icon; recreate with
   `powershell -ExecutionPolicy Bypass -File engine/make_launcher.ps1`).
 
+## User decisions (2026-11-29)
+- The plan for v0.5–v0.7 is PLAN-v05-v07.md (from the user's playtest list). Accepted: attack speed cap
+  (1 throw / 0.03 s, 60 projectiles), purple skill rings on the weapon slots, bonus hearts as "♥ x N",
+  achievement unlocks as top-line popups, fps measured after doubling the islands.
+- The 666-kill Solarpunk Scythe rule stays exactly as written (counts reset per Open World run).
+- Islands levels 1–9 end with a Champion; real bosses from level 10. Z-highlight radius in Islands: 35 m.
+- Icon: Solar hex "Leaf cells" (game/tools/icons/hex_02.svg) → game/icon_v2.png / icon_v2.ico.
+- Night runs: the Organizer continues alone (v0.5, then v0.6) within the usage gate.
+
 ## Roles here
 | Role | Model | Where | Does |
 |---|---|---|---|

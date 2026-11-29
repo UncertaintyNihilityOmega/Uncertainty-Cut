@@ -15,7 +15,7 @@ Organizer work, mostly UI. One run.
 
 1. **Icon.** Round 1: 10 candidates in `game/tools/icons/` (`sheet.png`, `gallery.html`); the user picked
    #6 **Solar hex** (2026-11-29). Round 2: 10 variants of it (`hex_sheet.png`, `hex_gallery.html`, files
-   `hex_NN.svg`), made by `node engine/icons.mjs` and
+   `hex_NN.svg`); the user picked **#2 Leaf cells** → `game/icon_v2.png` / `icon_v2.ico`. Made by `node engine/icons.mjs` and
    `godot --headless --path game -s res://tools/icon_sheet.gd -- hex`. When the user picks a variant,
    `make_icon.gd` rasterises that SVG to the icon files.
    **Why the old icon never changed on the file:** Windows caches a shortcut's icon by its file path. The
@@ -36,7 +36,7 @@ Organizer work, mostly UI. One run.
 5. **Library > Maps bar bug.** Cause found: the biome preview takes the biome's sky environment, which turns
    Glow on (`core/biome_def.gd:51`), and Glow on this Intel GPU draws the sliding bars. Fix: the preview
    follows the Glow setting (off by default), like the levels already do.
-6. **Highlight radius in Islands.** Z-highlight shows only robots within **35 m (default)** in Islands; no
+6. **Highlight radius in Islands.** Z-highlight shows only robots within **35 m (user OK 2026-11-29)** in Islands; no
    limit in Open World.
 7. **Drones climb slower.** Drone height follows the floor at 3 m/s now (`drone.gd:_rise`); lower to
    **1.2 m/s (default)** and cap the dive's vertical part, so a drone can't shoot up to a flying player.
@@ -137,7 +137,7 @@ has tried the leafrang, prism, beehive, magnet and scythe skills.
 ### Islands
 - **Double the size and the number of islands**: 4–8 islands per level (was 2–4), platforms 12–15 m a side
   (was 8–10.5), bridges 7–10 m. Robots spread over the platform in 2–3 groups instead of one tight cluster.
-- **A boss at the end of every level** **(default)**: the last island is a round boss arena. Levels 1–9 end
+- **A boss at the end of every level** (Champions for 1–9: user OK 2026-11-29): the last island is a round boss arena. Levels 1–9 end
   with a **Champion** (a big elite of a robot you already met: 6x health, 1.4x size, its own boss bar).
   Levels 10/20/30/40/50 introduce the 5 bosses; after that, any boss met so far, scaled by level.
 - Frame rate measured again at 1600x900 (target ≥ 30 fps as now).
