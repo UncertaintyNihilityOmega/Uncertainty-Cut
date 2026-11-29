@@ -81,3 +81,5 @@ Reply in at most 8 lines.
 - 2026-11-29 05:20 | weapons REVIEW P5-P8 | opus | 5h 66% wk 76% | none
 - 2026-11-29 | weapons REVIEW P5-P8 done (opus, 170k tokens, 8 min) |
 - 2026-11-29 05:35 | weapons WRITE P9 | sonnet | 5h 74% wk 77% | none (last launch of this window: 74+10 = 84)
+- 2026-11-29 | weapons P9 done (sonnet, 198k tokens, 10 min) |
+- 2026-11-29 05:50 | weapons FIX P5-P8 | sonnet | 5h 82% wk 78% | none (last launch: 82+8 = 90)

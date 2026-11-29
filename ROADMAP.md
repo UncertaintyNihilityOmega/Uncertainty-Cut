@@ -7,7 +7,7 @@
   bridge routing + 50-scout check, direction line), checker on default settings, v0.6 engine (core/skills.gd:
   counters, kill attribution, buffs, auras, attack-speed cap, shield/bonus hearts, melee swing, purple skill
   text + slot rings), weapons LEAD for v0.6 (plan 30 units, packages P6–P12, gold skill on the kunai).
-- Running (agents): weapons WRITE P9 (sonnet; chakram, coconut, wrench, caltrops). Done tonight: weapons P6–P8 +
+- Running (agents): weapons FIX P5–P8 (sonnet), the last launch of this window. Done tonight: weapons P6–P9 +
   REVIEW P5–P8 (4 open items in weapons/REVIEW.md), enemies REVIEW + FIX P1–P4, worlds REVIEW P1–P4.
 - For the user: the Magnet Bola's Overcharge (your design: charges from kills with ANY weapon) is charged
   almost every time you throw it; the reviewer flagged it. Kept as designed; say if it should charge slower.
@@ -60,7 +60,7 @@ menu background follows the last mode; frame rate measured: render distance 5 �
 - [x] Weapons LEAD: plan.json 24 → 30 units (20 weapons + 10 infusions), packages P6–P12, BRIEF rules for skills.
 - [x] weapons P6–P8: skills for the 13 existing weapons (prism becomes a sword, magnet charge, beehive queen,
       leafrang 3/6/12, seed bomb splash).
-- [ ] weapons P8–P9: chakram, coconut, rust wrench, thistle caltrops, paper swallow, comet seed, Solarpunk Scythe.
+- [ ] weapons P8–P9: chakram, coconut, rust wrench, thistle caltrops (P9 done 2026-11-29), paper swallow, comet seed, Solarpunk Scythe.
 - [ ] weapons P10–P12: swallow, comet, scythe + infusions echo, tide, gale, spore, bloom, rust.
 - [ ] Reviews (P5–P7, P8–P10), READER, FIX, REVIEW FINAL; the user tries leafrang, prism, beehive, magnet, scythe.
 
