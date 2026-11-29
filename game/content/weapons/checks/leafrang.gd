@@ -62,6 +62,7 @@ func run(c) -> Array:
 		if e != "":
 			errs.append(e)
 	errs.append_array(await _dance(c, lvl))
+	errs.append_array(await _layers(c, lvl))
 	await c.free_level(lvl)
 	return errs
 
@@ -220,3 +221,126 @@ func _mirror(c, lvl: Level, deg: float) -> String:
 	if absf(came_from - deg) > 9.0:
 		return "leafrang thrown %.0f deg right came home from %.1f deg right (expected %.0f)" % [deg, -came_from, -deg]
 	return ""
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+func _target(c, lvl: Level, hp: float) -> Robot:
+	var st: Station = lvl.current_station()
+	var a: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -1.0)))
+	a.active = false
+	a.max_hp = hp
+	a.hp = hp
+	await c.frames(3)
+	return a
+
+
+## Does the 12th-attack spinning line and returns how many turns one of its blades makes round the player.
+func _turns(c, lvl: Level) -> float:
+	await _clear_air(c, lvl)
+	var w: WeaponDef = Registry.weapons["leafrang"]
+	Skills.put("leafrang", "throws", 11)
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(lvl.player_eye() + lvl.thrower.facing() * 10.0)
+	var blade: Projectile = null
+	for p in lvl.get_tree().get_nodes_in_group("projectiles"):
+		if p.def == w and p.data.get("spin", false):
+			blade = p
+			break
+	if blade == null:
+		return 0.0
+	var centre: Vector3 = lvl.player_eye()
+	var prev := atan2(blade.global_position.z - centre.z, blade.global_position.x - centre.x)
+	var total := 0.0
+	for i in 100:
+		await c.frames(1)
+		if not is_instance_valid(blade) or blade.is_queued_for_deletion():
+			break
+		var a := atan2(blade.global_position.z - centre.z, blade.global_position.x - centre.x)
+		total += absf(wrapf(a - prev, -PI, PI))
+		prev = a
+	return total / TAU
+
+
+## Surge "Tailwind" (30th hit: x1.2 move speed and projectile speed, the next leafrang leaves faster)
+## and Mastery "Evergreen" (+10% move speed for good; the 12th-attack line spins 5 times).
+func _layers(c, lvl: Level) -> Array:
+	var errs: Array = []
+	_clear(lvl)
+	_park(lvl)
+	await _clear_air(c, lvl)
+	var w: WeaponDef = Registry.weapons["leafrang"]
+	var a: Robot = await _target(c, lvl, 999.0)
+	var aim: Vector3 = Projectile.chest(a)
+	# baseline launch speed and a miss (attack, no hit)
+	var t0 := Skills.count("leafrang", "throws")
+	lvl.thrower._next_ok = 0.0
+	var base: float = lvl.thrower.throw_toward(lvl.player_eye() + Vector3(0, 30, -5))[0].vel.length()
+	if Skills.count("leafrang", "throws") != t0 + 1:
+		errs.append("a throw did not add 1 attack")
+	await _clear_air(c, lvl)
+	if Skills.count("leafrang", "hits") != 0:
+		errs.append("a miss counted as a hit (hits %d)" % Skills.count("leafrang", "hits"))
+	# Surge: 29 hits + one hit
+	Skills.put("leafrang", "hits", 29)
+	Skills.put("leafrang", "throws", 0)
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(aim)
+	for i in 40:
+		await c.frames(1)
+		if Skills.has_buff("Tailwind"):
+			break
+	var tail := Skills.has_buff("Tailwind")
+	var mv := Skills.mult("move_speed")
+	var ps := Skills.mult("projectile_speed")
+	var left := Skills.buff_left("Tailwind")
+	if not tail:
+		errs.append("the 30th hit did not start Tailwind (hits %d)" % Skills.count("leafrang", "hits"))
+	elif absf(mv - 1.2) > 0.01 or absf(ps - 1.2) > 0.01 or left > 20.0 or left < 15.0:
+		errs.append("Tailwind mults wrong: move %.2f projectile %.2f for %.1f s (expected 1.2 / 1.2 / 20)" % [mv, ps, left])
+	await _clear_air(c, lvl)
+	Skills.put("leafrang", "throws", 0)
+	lvl.thrower._next_ok = 0.0
+	var fast: float = lvl.thrower.throw_toward(lvl.player_eye() + Vector3(0, 30, -5))[0].vel.length()
+	await _clear_air(c, lvl)
+	if fast < base * 1.18:
+		errs.append("with Tailwind a leafrang leaves the hand at %.1f m/s, normal %.1f (expected 1.18x+)" % [fast, base])
+	Skills.remove_buff("Tailwind")
+	# the 12th line without mastery turns 3 times
+	var turns3: float = await _turns(c, lvl)
+	if turns3 < 2.6 or turns3 > 3.4:
+		errs.append("the 12th-attack line turned %.2f times (expected 3)" % turns3)
+	# Mastery: 199 + one kill
+	await _clear_air(c, lvl)
+	Save.data.skills = {}
+	Save.data["kills_total"] = {"leafrang": w.mastery_kills - 1}
+	var v: Robot = await _target(c, lvl, 1.0)
+	for i in 3:
+		lvl.thrower._next_ok = 0.0
+		Skills.put("leafrang", "throws", 0)
+		lvl.thrower.throw_toward(Projectile.chest(v))
+		await c.frames(50)
+		if not is_instance_valid(v) or v.dead:
+			break
+	var mastered := Skills.has_mastery("leafrang")
+	var perm := Skills.buff_left("Evergreen")
+	Skills.remove_buff("Tailwind")
+	var mv2 := Skills.mult("move_speed")
+	if not mastered or perm != INF:
+		errs.append("Mastery did not give a permanent Evergreen (mastered %s, left %s)" % [mastered, perm])
+	if absf(mv2 - 1.1) > 0.01:
+		errs.append("Evergreen move speed x%.2f (expected 1.1)" % mv2)
+	var turns5: float = await _turns(c, lvl)
+	print("DATA leafrang layers: Tailwind %s (move %.2f proj %.2f, %.1f s), launch speed %.1f -> %.1f (x%.2f), 12th line turns %.2f -> %.2f after mastery, Evergreen move x%.2f" % [tail, mv, ps, left, base, fast, fast / base, turns3, turns5, mv2])
+	if turns5 < 4.5 or turns5 > 5.4:
+		errs.append("the mastered 12th-attack line turned %.2f times (expected 5)" % turns5)
+	await _clear_air(c, lvl)
+	_clear(lvl)
+	return errs

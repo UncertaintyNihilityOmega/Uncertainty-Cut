@@ -12,6 +12,11 @@ const QUAKE_RADIUS := 3.0
 const QUAKE_DAMAGE := 1.0
 const QUAKE_KNOCKBACK := 6.0
 const SKILL_GLOW := Color("a46bff")
+## Surge "Mainspring": every 25 hits, 20 s in which every mallet is wound up. Mastery "Tick-Tock": Overwind every 3rd attack.
+const SPRING_EVERY := 25
+const SPRING_SECS := 20.0
+const MASTERY_EVERY := 3
+const SPRING_COLOR := Color("f2b33d")
 
 
 func _init() -> void:
@@ -37,8 +42,11 @@ func _init() -> void:
 	trail_color = Color(1.0, 0.85, 0.45, 0.55)
 	sound_throw = "throw_heavy"
 	sound_hit = "thud_heavy"
-	skill_name = "Overwind"
-	skill_text = "Every 4th mallet is wound up: 50% bigger, twice the shove, and it shakes the floor around where it first lands."
+	skill_name = "Overwind + Mainspring"
+	skill_text = "Every 4th attack: a wound-up mallet, 50% bigger, double shove, shakes the floor. Every 25 hits: 20 s of Mainspring, every mallet is wound up."
+	mastery_kills = 200
+	mastery_name = "Tick-Tock"
+	mastery_text = "+10% damage for good; Overwind every 3rd attack."
 
 
 func build_mesh() -> Node3D:
@@ -63,12 +71,17 @@ func on_hit(p: Projectile, h: Dictionary) -> void:
 	Fx.shake(0.25)
 	Fx.sparks(h.pos, color, 8, 4.0)
 	var hit_robot: Robot = h.robot
+	if hit_robot == null or hit_robot.is_projectile:
+		return   # hits on enemy bolts never count and are never shoved
+	if Skills.every(Skills.count(id, "hits"), SPRING_EVERY):
+		Skills.add_buff("Mainspring", SPRING_SECS, {}, SPRING_COLOR)
+		Audio.play("charge", h.pos, -4.0)
 	var lvl: Level = Game.level
 	if lvl == null:
 		return
 	# a small shockwave shoves robots standing right next to the one that was hit
 	for other in lvl.robots_near(h.pos, SHOVE_RADIUS):
-		if other == hit_robot:
+		if other == hit_robot or other.is_projectile:
 			continue
 		var away: Vector3 = other.global_position - h.pos
 		away.y = 0.0
@@ -95,12 +108,24 @@ func on_world_hit(p: Projectile, res: Dictionary) -> bool:
 
 # ---------------------------------------------------------------- skill
 
+## Purple ring: the Rhythm (1.0 = the next mallet is wound up); full while Mainspring runs.
 func skill_progress() -> float:
-	return (Skills.count(id, "throws") % OVERWIND_EVERY) / float(OVERWIND_EVERY - 1)
+	if Skills.has_buff("Mainspring"):
+		return 1.0
+	var every := _every()
+	return (Skills.count(id, "throws") % every) / float(every - 1)
+
+
+func _every() -> int:
+	return MASTERY_EVERY if Skills.has_mastery(id) else OVERWIND_EVERY
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, {"damage": 1.1}, SPRING_COLOR)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if not Skills.every(Skills.count(id, "throws"), OVERWIND_EVERY):
+	if not Skills.every(Skills.count(id, "throws"), _every()) and not Skills.has_buff("Mainspring"):
 		return
 	for p in shots:
 		p.data["big"] = true

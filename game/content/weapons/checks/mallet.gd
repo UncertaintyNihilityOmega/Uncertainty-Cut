@@ -36,6 +36,7 @@ func run(c) -> Array:
 	elif moved < 2.0 and not fell:
 		errs.append("the mallet moved the scout only %.1f m (expected 2+ or a ring-out)" % moved)
 	errs.append_array(await _overwind(c, lvl, moved if not fell else 99.0))
+	errs.append_array(await _layers(c, lvl))
 	await c.free_level(lvl)
 	return errs
 
@@ -78,4 +79,98 @@ func _overwind(c, lvl: Level, normal_moved: float) -> Array:
 	if prog < 0.99:
 		errs.append("the ring is %.2f before the 4th throw (expected 1.0)" % prog)
 	Save.data.skills = {}
+	return errs
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+func _target(c, lvl: Level, hp: float) -> Robot:
+	var st: Station = lvl.current_station()
+	var a: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -1.0)))
+	a.active = false
+	a.max_hp = hp
+	a.hp = hp
+	await c.frames(3)
+	return a
+
+
+## Throws one mallet into the sky and says whether it is wound up.
+func _wound(lvl: Level) -> bool:
+	lvl.thrower._next_ok = 0.0
+	var shots: Array = lvl.thrower.throw_toward(lvl.player_eye() + Vector3(0, 30, -5))
+	return shots.size() > 0 and shots[0].data.get("big", false)
+
+
+## Surge "Mainspring" (25th hit: the next 3 mallets are all wound up) and Mastery "Tick-Tock" (+10% damage, Overwind every 3rd).
+func _layers(c, lvl: Level) -> Array:
+	var errs: Array = []
+	_clear(lvl)
+	_park(lvl)
+	var w: WeaponDef = Registry.weapons["mallet"]
+	var a: Robot = await _target(c, lvl, 999.0)
+	Skills.put("mallet", "hits", 24)
+	Skills.put("mallet", "throws", 0)
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(Projectile.chest(a))
+	await c.frames(60)
+	var spring := Skills.has_buff("Mainspring")
+	var left := Skills.buff_left("Mainspring")
+	if not spring:
+		errs.append("the 25th hit did not start Mainspring (hits %d)" % Skills.count("mallet", "hits"))
+	elif left > 20.0 or left < 15.0:
+		errs.append("Mainspring lasts %.1f s (expected 20)" % left)
+	var wound := 0
+	var ring: float = w.skill_progress()
+	Skills.put("mallet", "throws", 0)
+	for i in 3:
+		if _wound(lvl):
+			wound += 1
+		await c.frames(5)
+	if wound != 3:
+		errs.append("with Mainspring only %d of 3 mallets were wound up" % wound)
+	if ring < 0.99:
+		errs.append("the ring is %.2f during Mainspring (expected 1.0)" % ring)
+	# without Mainspring the 1st throw is plain again
+	Skills.remove_buff("Mainspring")
+	Skills.put("mallet", "throws", 0)
+	var plain := not _wound(lvl)
+	if not plain:
+		errs.append("a mallet is wound up with no Mainspring on the 1st attack")
+	# Mastery: 199 lifetime kills + one kill
+	_park(lvl)
+	Save.data.skills = {}
+	Save.data["kills_total"] = {"mallet": w.mastery_kills - 1}
+	var v: Robot = await _target(c, lvl, 1.0)
+	for i in 3:
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(v))
+		await c.frames(60)
+		if not is_instance_valid(v) or v.dead:
+			break
+	var mastered := Skills.has_mastery("mallet")
+	var perm := Skills.buff_left("Tick-Tock")
+	Skills.remove_buff("Mainspring")
+	var dmg := Skills.mult("damage")
+	if not mastered or perm != INF:
+		errs.append("Mastery did not give a permanent Tick-Tock (mastered %s, left %s)" % [mastered, perm])
+	if absf(dmg - 1.1) > 0.01:
+		errs.append("Tick-Tock damage x%.2f (expected 1.1)" % dmg)
+	Skills.put("mallet", "throws", 2)
+	var third := _wound(lvl)
+	Skills.put("mallet", "throws", 3)
+	var fourth := _wound(lvl)
+	print("DATA mallet layers: Mainspring %s (%.1f s), %d of 3 mallets wound up, ring %.2f, lifetime %d mastered %s damage x%.2f, 3rd attack wound %s, 4th wound %s" % [spring, left, wound, ring, Skills.lifetime_kills("mallet"), mastered, dmg, third, fourth])
+	if not third:
+		errs.append("with Tick-Tock the 3rd mallet is not wound up")
+	if fourth:
+		errs.append("with Tick-Tock the 4th mallet is wound up (expected every 3rd)")
+	await c.frames(10)
+	_clear(lvl)
 	return errs

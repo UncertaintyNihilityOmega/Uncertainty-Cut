@@ -49,3 +49,8 @@ Fixed directly (area check 17 pass, 0 FAIL, 0 ENGINE):
 - anchor (no action): Undertow lead 0.45 s instead of the package's 0.15 s (6 m/s with knockback friction needs ~0.4 s to close 1.5 m); accepted.
 - bamboo_darts (no action): Volley accepted at 7 darts every 4th throw (1.33x only on a crowd right in front; one robot at 12-15 m gets the middle dart only).
 - magnet_bola (LEAD, no Writer action): Overcharge fills from kills with ANY item (user design), so a bola kept in slot 2 behind a strong weapon is charged almost every time it is thrown (~3x damage per bola). If that plays too strong, the lever is CHARGE_NEEDED, not the design.
+
+## Organizer notes for the next review (2026-11-30)
+- [ ] magnet_bola check: checks/magnet_bola.gd:90 `_kill` calls Projectile.chest on a robot that was already freed (SCRIPT ERROR at checker shutdown, after all tests passed). Guard with is_instance_valid.
+- [ ] chakram: Lotus mastery "no explosion off the flower" was checked, but confirm a robot killed INSIDE the flower explodes (6 m, 120% chakram damage) in the check.
+- [ ] leafrang: one 12th-attack spin line can trigger Tailwind alone (every blade touch is a hit). Decide if that is fine.

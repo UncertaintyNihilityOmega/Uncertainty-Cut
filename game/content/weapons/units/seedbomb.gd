@@ -20,6 +20,13 @@ const BROOD_AT := 0.35
 const BROOD_ANGLE := 25.0
 const BROOD_SIZE := 0.6
 const SKILL_GLOW := Color("a46bff")
+## Surge "Bloom Season": every 15 kills, 20 s in which new splashes last 6 s and slow robots inside.
+const BLOOM_EVERY := 15
+const BLOOM_SECS := 20.0
+const BLOOM_TIME := 6.0
+const BLOOM_COLOR := Color("e9f27a")
+## Mastery "Gardener": Brood sheds 4 small bombs (2 each side).
+const BROOD_ANGLES := [20.0, 35.0]
 
 
 func _init() -> void:
@@ -43,8 +50,11 @@ func _init() -> void:
 	color = Color("9fd36a")
 	trail_color = Color(0.7, 1.0, 0.45, 0.55)
 	sound_throw = "throw_heavy"
-	skill_name = "Brood"
-	skill_text = "Every 5th seed bomb sheds two small bombs to its sides in mid-air, each with 60% damage and its own pollen splash."
+	skill_name = "Brood + Bloom Season"
+	skill_text = "Every 5th attack: 2 small bombs. Every 15 kills: 20 s of Bloom Season, pollen splashes last 6 s and slow robots."
+	mastery_kills = 200
+	mastery_name = "Gardener"
+	mastery_text = "A pollen aura hurts robots near you; Brood sheds 4 bombs."
 
 
 func build_mesh() -> Node3D:
@@ -122,7 +132,8 @@ func _splash(at: Vector3, radius: float, tick_damage: float) -> void:
 		floor_y = float(hit.position.y)
 	var sp := Splash.new()
 	sp.radius = radius
-	sp.life = SPLASH_TIME
+	sp.bloom = Skills.has_buff("Bloom Season")
+	sp.life = BLOOM_TIME if sp.bloom else SPLASH_TIME
 	sp.every = SPLASH_EVERY
 	sp.tick_damage = tick_damage
 	sp.weapon_id = id
@@ -134,6 +145,7 @@ func _splash(at: Vector3, radius: float, tick_damage: float) -> void:
 class Splash extends Node3D:
 	var radius := 3.0
 	var life := 3.0
+	var bloom := false
 	var every := 0.5
 	var tick_damage := 0.6
 	var weapon_id := ""
@@ -183,6 +195,8 @@ class Splash extends Node3D:
 				continue
 			# splashes do not stack: a robot takes pollen at most once per tick time, however many
 			# discs overlap (4 bombs a cooldown apart would otherwise add 4.8 dps on a rooted robot)
+			if bloom and not r.is_projectile:
+				r.add_status("slow", 1.0, {"factor": 0.7})   # Bloom Season: refreshed every tick
 			if r.age < float(r.get_meta("seed_splash_ready", -1.0)):
 				continue
 			r.set_meta("seed_splash_ready", r.age + every * 0.9)
@@ -197,6 +211,17 @@ class Splash extends Node3D:
 ## Purple ring: full when the next bomb is the 5th.
 func skill_progress() -> float:
 	return (Skills.count(id, "throws") % BROOD_EVERY) / float(BROOD_EVERY - 1)
+
+
+## Surge: every 15 kills by this item (its splashes count).
+func on_any_kill(_r: Robot, by: String) -> void:
+	if by == id and Skills.every(Skills.count(id, "kills"), BLOOM_EVERY):
+		Skills.add_buff("Bloom Season", BLOOM_SECS, {}, BLOOM_COLOR)
+		Audio.play("charge", Game.level.player.global_position, -4.0)
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, {"aura_damage": 0.3, "aura_radius": 2.5, "aura_every": 2.0}, BLOOM_COLOR)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
@@ -224,14 +249,16 @@ func _brood(p: Projectile, from: Vector3, vel: Vector3, flat_speed: float) -> vo
 	if lvl == null or not is_instance_valid(lvl) or lvl.thrower == null:
 		return
 	var fwd: Vector3 = lvl.thrower.facing()
-	for side in [-1.0, 1.0]:
-		var dir := fwd.rotated(Vector3.UP, deg_to_rad(BROOD_ANGLE * side))
-		var b := lvl.thrower.launch(self, from, dir * flat_speed + Vector3.UP * vel.y)
-		b.damage_mult = p.damage_mult * BROOD_SIZE
-		b.data["small"] = true
-		b.data["child"] = true
-		b.data["skill"] = true
-		_shrink(b.visual, BROOD_SIZE)
+	var angles: Array = BROOD_ANGLES if Skills.has_mastery(id) else [BROOD_ANGLE]
+	for ang in angles:
+		for side in [-1.0, 1.0]:
+			var dir := fwd.rotated(Vector3.UP, deg_to_rad(float(ang) * side))
+			var b := lvl.thrower.launch(self, from, dir * flat_speed + Vector3.UP * vel.y)
+			b.damage_mult = p.damage_mult * BROOD_SIZE
+			b.data["small"] = true
+			b.data["child"] = true
+			b.data["skill"] = true
+			_shrink(b.visual, BROOD_SIZE)
 	Fx.sparks(from, SKILL_GLOW, 8, 3.0)
 	Audio.play("click", from, -4.0)
 

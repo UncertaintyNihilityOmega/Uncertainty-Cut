@@ -17,6 +17,11 @@ const SPIN_TURNS := 3.0
 const SPIN_SPACING := 0.8     # metres between the six blades on the line (-2.0 .. +2.0)
 const SPIN_RESET := SPIN_TIME / SPIN_TURNS / 3.0   # seconds per 120 degrees of the spin: the blades may hit a robot again
 const SKILL_GLOW := Color("a46bff")
+## Surge "Tailwind": every 30 hits, 20 s of +20% move speed and projectile speed (the return pass counts hits again).
+const TAIL_EVERY := 30
+const TAIL_SECS := 20.0
+const TAIL_COLOR := Color("7ee06a")
+const MASTERY_TURNS := 5.0    # Evergreen: the 12th-attack line spins 5 times instead of 3
 
 
 func _init() -> void:
@@ -42,8 +47,11 @@ func _init() -> void:
 	color = Color("7fbf5a")
 	trail_color = Color(0.7, 1.0, 0.55, 0.55)
 	sound_throw = "whirr"
-	skill_name = "Leaf Dance"
-	skill_text = "Every 3rd leafrang flies as 3, every 6th as 6 all round you, and every 12th as a line of 6 blades that spins round you 3 times."
+	skill_name = "Leaf Dance + Tailwind"
+	skill_text = "Every 3rd/6th/12th attack: 3 blades, 6 blades, a spinning line. Every 30 hits: 20 s of Tailwind, +20% move speed and projectile speed."
+	mastery_kills = 200
+	mastery_name = "Evergreen"
+	mastery_text = "+10% move speed for good; the 12th-attack line spins 5 times."
 
 
 func build_mesh() -> Node3D:
@@ -149,9 +157,22 @@ func _turn_back(p: Projectile) -> void:
 
 # ---------------------------------------------------------------- skill
 
-## Purple ring: 0 -> 0.5 -> 1.0 over the throws before the next multiple of 3 (1.0 = the next one is special).
+## Purple ring: the Rhythm (0 -> 0.5 -> 1.0 over the attacks before the next multiple of 3; 1.0 = the next one is special).
 func skill_progress() -> float:
 	return (Skills.count(id, "throws") % 3) / 2.0
+
+
+func on_hit(_p: Projectile, h: Dictionary) -> void:
+	var r: Robot = h.get("robot")
+	if r == null or r.is_projectile:
+		return   # hits on enemy bolts never count
+	if Skills.every(Skills.count(id, "hits"), TAIL_EVERY):
+		Skills.add_buff("Tailwind", TAIL_SECS, {"move_speed": 1.2, "projectile_speed": 1.2}, TAIL_COLOR)
+		Audio.play("charge", h.pos, -4.0)
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, {"move_speed": 1.1}, TAIL_COLOR)
 
 
 func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
@@ -201,7 +222,8 @@ func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
 			var p: Projectile = blades[k]
 			p.data["spin"] = true
 			p.data["st"] = 0.0
-			p.data["next_reset"] = SPIN_RESET
+			p.data["turns"] = MASTERY_TURNS if Skills.has_mastery(id) else SPIN_TURNS
+			p.data["next_reset"] = SPIN_TIME / float(p.data["turns"]) / 3.0
 			p.data["off"] = (k - (blades.size() - 1) * 0.5) * SPIN_SPACING
 			p.data["right"] = right
 			p.data["y"] = y
@@ -214,7 +236,7 @@ func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
 func _spin_spot(p: Projectile, st: float) -> Vector3:
 	var centre: Vector3 = p.player_eye()
 	centre.y = float(p.data["y"])
-	var turn := TAU * SPIN_TURNS * st / SPIN_TIME
+	var turn := TAU * float(p.data.get("turns", SPIN_TURNS)) * st / SPIN_TIME
 	return centre + (Vector3(p.data["right"]) * float(p.data["off"])).rotated(Vector3.UP, turn)
 
 
@@ -226,7 +248,7 @@ func _spin_tick(p: Projectile, dt: float) -> void:
 		p.finish()
 		return
 	if st >= float(p.data["next_reset"]):
-		p.data["next_reset"] = float(p.data["next_reset"]) + SPIN_RESET
+		p.data["next_reset"] = float(p.data["next_reset"]) + SPIN_TIME / float(p.data["turns"]) / 3.0
 		p.reset_hits()
 	# the engine sweeps p from where it is along vel: steer it onto the turning line
 	p.vel = (_spin_spot(p, st) - p.global_position) / maxf(dt, 0.0001)

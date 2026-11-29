@@ -12,7 +12,7 @@
 | P8 | beehive, anchor, prism, magnet_bola | written | 2026-11-29 01:13 |
 | P9 | chakram, coconut, wrench, caltrops | written | 2026-11-29 01:37 |
 | P10 | kunai, chakram, magnet_bola | written | 2026-11-29 21:38 |
-| P11 | sunstar, leafrang, mallet, seedbomb | open |  |
+| P11 | sunstar, leafrang, mallet, seedbomb | written | 2026-11-29 21:44 |
 | P12 | thornspear, gearsaw, bamboo_darts, riverstone | open |  |
 | P13 | beehive, anchor, prism, coconut | open |  |
 | P14 | wrench, caltrops | open |  |
@@ -52,3 +52,5 @@
 - 2026-11-29 21:24 done LEAD v0.6 skills: 3-layer skill table in plan.json (units[].skill; scythe moved to v0.8 exclusives, solar_spear added at 50); BRIEF rules (layers, texts, hits/attacks/kills, Mastery API, crossing, 120 deg swipes, enemy projectiles, perf budget); packages P10-P17 rewritten (old P10-P12 replaced); gold kunai rebuilt to Projectile Control + Ninja + Mastery Ninja, check 0 FAIL 0 ENGINE; engine needs in REQUESTS.md (mastery_tick/on_mastery_kill, on_held, is_dashing).
 - 2026-11-29 21:27 claim P10
 - 2026-11-29 21:38 done WRITE P10: kunai (gold, LEAD), chakram (Lotus Guard/Ring/Lotus: orbiters launched once, flower node reused), magnet_bola (rewritten: Polarity pair blast, Hollow blue/red, Magnetic hollow + purple). Reviewer: LEAD readings are listed in Writer's notes (pair numbers, bosses half speed in hollows, ring = 2 spokes x 3).
+- 2026-11-29 21:38 claim P11
+- 2026-11-29 21:44 done WRITE P11: sunstar, leafrang, mallet, seedbomb: Surge + Mastery added, checks pass. Review: leafrang Tailwind can be reached by one 12th-attack spin line (each blade touch is a hit); Gardener Brood angles 20/35 deg (50 left the platform); Mainspring has no mults (name only); Halo aura check waits wall-clock.

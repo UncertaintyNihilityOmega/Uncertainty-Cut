@@ -9,6 +9,10 @@ const STORM_EVERY := 30
 const STORM_MS := 2000
 const STORM_PIERCE := 3
 const SKILL_GLOW := Color("a46bff")
+const HALO_EVERY := 60           # hits
+const HALO_SECS := 20.0
+const HALO_COLOR := Color("ffb13b")
+const MASTERY_STORM_MS := 3000   # Sunlit: the storm lasts 3 s
 
 
 func _init() -> void:
@@ -31,8 +35,11 @@ func _init() -> void:
 	color = Color("f2b33d")
 	trail_color = Color(1.0, 0.82, 0.4, 0.6)
 	sound_throw = "whirr"
-	skill_name = "Star Storm"
-	skill_text = "Every 30th star starts a 2 second storm: you throw twice as fast and each purple star slices through 3 robots."
+	skill_name = "Star Storm + Halo"
+	skill_text = "Every 30 attacks: 2 s storm, double throw speed, stars cut 3 robots. Every 60 hits: 20 s of Halo, a sun aura hurts robots near you."
+	mastery_kills = 200
+	mastery_name = "Sunlit"
+	mastery_text = "+10% attack speed for good; Star Storm lasts 3 s."
 
 
 func build_mesh() -> Node3D:
@@ -53,7 +60,22 @@ func build_mesh() -> Node3D:
 
 
 func on_hit(_p: Projectile, h: Dictionary) -> void:
+	var r: Robot = h.get("robot")
+	if r == null or r.is_projectile:
+		return   # hits on enemy bolts never count
 	Fx.sparks(h.pos, color, 5, 3.5)
+	# Surge "Halo": every 60 hits (a piercing star counts one hit per robot)
+	if Skills.every(Skills.count(id, "hits"), HALO_EVERY):
+		Skills.add_buff("Halo", HALO_SECS, {"aura_damage": 0.5, "aura_radius": 3.0, "aura_every": 1.0}, HALO_COLOR)
+		Audio.play("charge", h.pos, -4.0)
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, {"attack_speed": 1.1}, HALO_COLOR)
+
+
+func _storm_ms() -> int:
+	return MASTERY_STORM_MS if Skills.has_mastery(id) else STORM_MS
 
 
 # ---------------------------------------------------------------- skill
@@ -61,7 +83,7 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 func _storm_on() -> bool:
 	var until: int = Skills.count(id, "storm_until")
 	var now := Time.get_ticks_msec()
-	return until > now and until <= now + STORM_MS   # a stale value from an older session does not count
+	return until > now and until <= now + MASTERY_STORM_MS  # a stale value from an older session does not count
 
 
 ## Purple ring: throws since the last storm out of 29 (full = the next star opens it); full while the storm runs.
@@ -78,7 +100,7 @@ func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
 	if not _storm_on():
 		if not Skills.every(Skills.count(id, "throws"), STORM_EVERY):
 			return
-		Skills.put(id, "storm_until", Time.get_ticks_msec() + STORM_MS)
+		Skills.put(id, "storm_until", Time.get_ticks_msec() + _storm_ms())
 		Audio.play("charge", t.hand.global_position, -4.0)
 	Skills.put(id, "throws", 0)
 	var now_s: float = TimeCtl.real_now()

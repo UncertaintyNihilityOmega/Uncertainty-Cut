@@ -71,6 +71,7 @@ func run(c) -> Array:
 	if hurt < 2:
 		errs.append("only %d scouts were hurt by the blast (expected 2+)" % hurt)
 	errs.append_array(await _skills(c, lvl, st))
+	errs.append_array(await _layers(c, lvl, st))
 	await c.free_level(lvl)
 	return errs
 
@@ -125,4 +126,112 @@ func _skills(c, lvl: Level, st: Station) -> Array:
 	for s in _splashes(lvl):
 		s.queue_free()
 	Save.data.skills = {}
+	return errs
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+func _wipe_splashes(c, lvl: Level) -> void:
+	for s in _splashes(lvl):
+		s.queue_free()
+	await c.frames(3)
+
+
+## Surge "Bloom Season" (15th kill: new pollen lasts 6 s and slows) and Mastery "Gardener" (aura, Brood sheds 4 bombs).
+func _layers(c, lvl: Level, st: Station) -> Array:
+	var errs: Array = []
+	_clear(lvl)
+	_park(lvl)
+	await _wipe_splashes(c, lvl)
+	var w = Registry.weapons["seedbomb"]
+	# Surge: 14 kills + one kill
+	Skills.put("seedbomb", "kills", 14)
+	var v: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -2.0)))
+	v.active = false
+	v.max_hp = 1.0
+	v.hp = 1.0
+	await c.frames(5)
+	lvl.thrower._next_ok = 0.0
+	await _burst_spot(c, lvl, st.to_world(Vector3(0, 0, -2.0)))
+	await c.frames(10)
+	var bloom := Skills.has_buff("Bloom Season")
+	var left := Skills.buff_left("Bloom Season")
+	if not bloom:
+		errs.append("the 15th kill did not start Bloom Season (kills %d)" % Skills.count("seedbomb", "kills"))
+	elif left > 20.0 or left < 15.0:
+		errs.append("Bloom Season lasts %.1f s (expected 20)" % left)
+	# a new splash lives 6 s and slows a scout standing in it
+	_park(lvl)
+	await _wipe_splashes(c, lvl)
+	var r: Robot = st.spawn_robot("scout", st.to_world(Vector3(0.5, 0, -2.0)))
+	r.active = false
+	r.max_hp = 99.0
+	r.hp = 99.0
+	await c.frames(5)
+	lvl.thrower._next_ok = 0.0
+	await _burst_spot(c, lvl, st.to_world(Vector3(0, 0, -2.0)))
+	await c.frames(5)
+	var life := 0.0
+	for s in _splashes(lvl):
+		life = maxf(life, float(s.life))
+	var slowed := false
+	for i in 20:
+		await c.frames(5)
+		if is_instance_valid(r) and r.has_status("slow"):
+			slowed = true
+	await c.frames(160)   # about 4 s in all, past the old 3 s life
+	var alive := _splashes(lvl).size()
+	if absf(life - 6.0) > 0.3:
+		errs.append("a Bloom Season splash lives %.1f s (expected 6)" % life)
+	if not slowed:
+		errs.append("a scout standing in a Bloom Season splash was not slowed")
+	if alive < 1:
+		errs.append("the Bloom Season splash was gone after 4 s")
+	await _wipe_splashes(c, lvl)
+	# Mastery: 199 lifetime kills + one kill
+	Skills.remove_buff("Bloom Season")
+	_park(lvl)
+	Save.data.skills = {}
+	Save.data["kills_total"] = {"seedbomb": w.mastery_kills - 1}
+	var k: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -2.0)))
+	k.active = false
+	k.max_hp = 1.0
+	k.hp = 1.0
+	await c.frames(5)
+	lvl.thrower._next_ok = 0.0
+	await _burst_spot(c, lvl, st.to_world(Vector3(0, 0, -2.0)))
+	await c.frames(10)
+	var mastered := Skills.has_mastery("seedbomb")
+	var aura := 0.0
+	var rad := 0.0
+	var every := 0.0
+	for b in Skills.all_buffs():
+		if b.name == "Gardener":
+			aura = float(b.mults.get("aura_damage", 0.0))
+			rad = float(b.mults.get("aura_radius", 0.0))
+			every = float(b.mults.get("aura_every", 0.0))
+			if b.left != INF:
+				errs.append("Gardener is not permanent (left %s)" % b.left)
+	if not mastered or absf(aura - 0.3) > 0.01 or absf(rad - 2.5) > 0.01 or absf(every - 2.0) > 0.01:
+		errs.append("Mastery Gardener wrong (mastered %s, aura %.2f radius %.1f every %.1f; expected 0.3 / 2.5 / 2.0)" % [mastered, aura, rad, every])
+	# the 5th bomb sheds 4 small ones: 5 bursts
+	_park(lvl)
+	await _wipe_splashes(c, lvl)
+	Skills.put("seedbomb", "throws", 4)
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(st.to_world(Vector3(0, 0, -3.0)))
+	await c.frames(150)
+	var bursts := _splashes(lvl).size()
+	print("DATA seedbomb layers: Bloom %s (%.1f s), splash life %.1f s, slowed %s, alive after 4 s %d, mastered %s aura %.2f / %.1f m / %.1f s, 5th throw made %d bursts" % [bloom, left, life, slowed, alive, mastered, aura, rad, every, bursts])
+	if bursts != 5:
+		errs.append("with Gardener the 5th seed bomb made %d bursts (expected 5: the bomb and 4 small ones)" % bursts)
+	await _wipe_splashes(c, lvl)
+	_clear(lvl)
 	return errs
