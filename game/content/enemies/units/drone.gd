@@ -6,11 +6,14 @@ extends Robot
 
 const CLIMB := 1.2         # m/s up or down to its hover height (was 3; user: drones rose too fast, 2026-11-29)
 const DIVE_UP := 1.0       # m a dive may rise above where it started
+const CHASE_CLIMB := 3.0   # m/s when climbing toward a player in the air (PLAN 2.7)
+const TERRAIN_CLIMB := 4.0 # m/s when the ground rises under it (PLAN 2.6)
 const STANDOFF := 3.0     # horizontal distance at which it starts to dive
 const DIVE_TIME := 0.4    # seconds from windup end to impact
 const BODY_Y := 1.0       # body centre above the origin (metres, unscaled)
 
 var _floor_y := INF       # y of the floor where it spawned (set on first think)
+var _ground_t := 0.0       # seconds to the next ground sample
 var _t := 0.0             # timer inside windup / dive
 var _cd := 1.2            # seconds until it may wind up again
 var _from := Vector3.ZERO
@@ -68,8 +71,17 @@ func build() -> void:
 
 func think(dt: float) -> Vector3:
 	var feet := level.player_feet()
-	if _floor_y == INF:
-		_floor_y = global_position.y
+	# the floor under the drone now, not where it spawned (v0.5: drones sank into Open World hills)
+	_ground_t -= dt
+	if _floor_y == INF or _ground_t <= 0.0:
+		_ground_t = 0.2
+		var g := _ground_y()
+		if g != INF:
+			_floor_y = g
+		elif _floor_y == INF:
+			_floor_y = global_position.y
+		if global_position.y < _floor_y + 0.3:
+			global_position.y = _floor_y + 0.3   # never inside a slope
 	if global_position.y < _floor_y:  # a fallen (frozen) drone rests on the floor
 		global_position.y = _floor_y
 		vel.y = maxf(vel.y, 0.0)
@@ -131,7 +143,30 @@ func think(dt: float) -> Vector3:
 
 func _rise(dt: float, sm: float) -> void:
 	var want := _floor_y + hover_height + sin(age * 2.0) * 0.4
-	global_position.y = move_toward(global_position.y, want, CLIMB * dt * sm)
+	var rate := CLIMB
+	# a player up in the air: climb toward them, to about 1 m below their feet (v0.5: drones flew for real)
+	var feet := level.player_feet()
+	var chase := feet.y - 1.0 - BODY_Y * scale_factor
+	if chase > want:
+		want = chase
+		rate = CHASE_CLIMB
+	# rising ground: climb quickly so the drone never cuts through a hill
+	if global_position.y < _floor_y + hover_height * 0.6:
+		rate = maxf(rate, TERRAIN_CLIMB)
+	global_position.y = move_toward(global_position.y, want, rate * dt * sm)
+
+
+## Height of the ground under the drone: the terrain in the Open World, a ray in Islands. INF over the void.
+func _ground_y() -> float:
+	if level is OpenWorld:
+		var wg: WorldGen = (level as OpenWorld).wg
+		return maxf(wg.height_at(global_position.x, global_position.z), WorldGen.SEA)
+	if not is_inside_tree():
+		return INF
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.0, global_position + Vector3.DOWN * 30.0, 1)
+	var hit := space.intersect_ray(q)
+	return INF if hit.is_empty() else float(hit.position.y)
 
 
 func _spin(dt: float, sm: float) -> void:

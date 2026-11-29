@@ -908,6 +908,49 @@ func check_open_world() -> void:
 		for dist in ow.spawn_dists:
 			if dist < OpenWorld.SPAWN_MIN - 0.5 or dist > OpenWorld.SPAWN_MAX + 0.5:
 				fail(id, "a robot spawned %.1f m from the player (expected %d-%d)" % [dist, OpenWorld.SPAWN_MIN, OpenWorld.SPAWN_MAX])
+	# drones over hills (v0.5): never inside the ground, and they climb toward a player in the air
+	var drone_low := 0
+	var drone_high := 0.0
+	if Registry.enemies.has("drone"):
+		for r in ow.robots():
+			r.counts_as_kill = false
+			r.queue_free()
+		await frames(2)
+		var pp := ow.player.global_position
+		var drones: Array = []
+		for i in 12:
+			var ang := TAU * i / 12.0
+			var at := pp + Vector3(cos(ang), 0.0, sin(ang)) * (12.0 + 2.0 * (i % 4))
+			at.y = ow.wg.height_at(at.x, at.z)
+			var dr := Registry.make_enemy("drone")
+			dr.position = at
+			ow.add_robot(dr)
+			dr.activate()
+			drones.append(dr)
+		var lift := pp.y + 9.0
+		for f in 60 * 6:
+			if f > 60 * 2:
+				# the player hangs 9 m up for the last 4 s
+				ow.player.global_position = Vector3(pp.x, lift, pp.z)
+				ow.player.velocity = Vector3.ZERO
+			await get_tree().physics_frame
+			for dr in drones:
+				if not is_instance_valid(dr) or dr.dead:
+					continue
+				var g := maxf(ow.wg.height_at(dr.global_position.x, dr.global_position.z), WorldGen.SEA)
+				if dr.global_position.y < g - 0.05:
+					drone_low += 1
+		for dr in drones:
+			if is_instance_valid(dr) and not dr.dead:
+				drone_high = maxf(drone_high, dr.global_position.y - pp.y)
+				dr.counts_as_kill = false
+				dr.queue_free()
+		if drone_low > 0:
+			fail(id, "drones were inside the ground %d times (drone-frames) over Open World hills" % drone_low)
+		if drone_high < 4.0:
+			fail(id, "no drone climbed toward a player 9 m up (highest %.1f m above the ground start)" % drone_high)
+		ow.player.global_position = pp + Vector3.UP * 0.5
+		await frames(10)
 	# walk into the nearest landmark's pod: a heart back
 	var near: Array = ow.wg.landmarks_near(ow.player.global_position, 700.0)
 	var pod_ok := false
@@ -930,7 +973,7 @@ func check_open_world() -> void:
 	if ow.chunks.size() > 7 * 7:
 		fail(id, "render distance 2 kept %d chunks (expected at most 49)" % ow.chunks.size())
 	report[id] = {"chunk_ms": snappedf(chunk_ms, 0.1), "biomes_in_4.8km": seen.size(), "land_share": snappedf(land / 900.0, 0.01),
-		"load_81_chunks_frames": int(load_s * 60.0), "robots_after_spawn": spawned, "chunks_at_rd2": ow.chunks.size(), "landmarks_1.2km": lms.size(), "landmark_kinds": kinds.size(), "pod": pod_ok}
+		"load_81_chunks_frames": int(load_s * 60.0), "robots_after_spawn": spawned, "drone_max_climb_m": snappedf(drone_high, 0.1), "chunks_at_rd2": ow.chunks.size(), "landmarks_1.2km": lms.size(), "landmark_kinds": kinds.size(), "pod": pod_ok}
 	Settings.values["render_distance"] = Settings.DEFAULTS["render_distance"]
 	ow.queue_free()
 	Game.level = null

@@ -6,3 +6,4 @@
   Done 2026-11-29 (Organizer): `Robot.break_off(mi, impulse) -> Scrap` is in core/robot.gd (impulse in m/s; it adds 3 m/s up). Switching shieldbot, stilt and boss_harvester to it is a FIX item for the area.
 
 - 2026-11-29 FIX P1-P4: break_off() adopted in shieldbot, stilt, boss_harvester; no open engine/worlds requests.
+- 2026-11-30 Organizer (user request, PLAN 2.6-2.7): drone.gd samples the ground under it every 0.2 s (Open World terrain height, a ray in Islands) instead of keeping the floor height of its spawn point, climbs at 4 m/s when the ground rises, and climbs at 3 m/s toward a player in the air (to ~1 m below their feet). tools/check.gd open_world now spawns 12 drones over hills: none inside the ground, they climb 7 m toward a lifted player.
