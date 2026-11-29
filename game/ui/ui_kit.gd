@@ -144,6 +144,7 @@ static func knob(fill: Color, ring: Color, px := 24) -> ImageTexture:
 
 
 ## Stats in blue, one line each (item cards in the satchel and the library).
+const MASTERY := Color("c9962a")   # earned Mastery text (gold)
 const SKILL := Color("8a4fd8")   # weapon skills are written in purple (user, 2026-11-29)
 
 
@@ -156,6 +157,14 @@ static func skill_block(d: Variant, size := 15) -> VBoxContainer:
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		l.custom_minimum_size.x = 340
 		v.add_child(l)
+		if w.mastery_kills > 0 and w.mastery_text != "":
+			var have := Skills.lifetime_kills(w.id)
+			var done := Skills.has_mastery(w.id)
+			var tail := "  (mastered)" if done else "  (%d / %d kills)" % [mini(have, w.mastery_kills), w.mastery_kills]
+			var m := label("★ Mastery · %s: %s%s" % [w.mastery_name, w.mastery_text, tail], size, MASTERY if done else SKILL.darkened(0.15))
+			m.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			m.custom_minimum_size.x = 340
+			v.add_child(m)
 	return v
 
 

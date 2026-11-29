@@ -32,9 +32,15 @@ var sound_throw := "throw_light"
 var sound_hit := ""            # optional extra sound on robot hit
 var sharp := -1                # 1 sharp, 0 blunt, -1 = from category (blade, disc = sharp)
 var effects: Array[String] = []  # special effects shown on the item card, one line each
-# v0.6 skills (core/skills.gd). Counters: Skills.count(id, "throws" | "kills" | own keys).
+# v0.6 skills (core/skills.gd). Counters: Skills.count(id, "throws" | "hits" | "kills" | own keys).
+# "throws" = attacks (every throw or swing, hit or not); "hits" = robots touched (enemy projectiles
+# excluded); "kills" = robots scrapped. All three reset per Open World run (Rhythm / Surge layers).
 var skill_name := ""           # shown in purple under the blue stats, e.g. "Leaf Dance"
 var skill_text := ""           # what the skill does, one or two sentences
+# Mastery (3rd skill layer, PLAN 3.2): lifetime kills, kept for good (Skills.lifetime_kills).
+var mastery_kills := 0         # 0 = no mastery; usually 200
+var mastery_name := ""         # e.g. "Ninja"
+var mastery_text := ""         # shown in gold-purple under the skill text
 var melee := false             # left mouse swings it (reach, arc_deg) instead of throwing
 var reach := 2.2               # melee: metres in front of the player
 var arc_deg := 100.0           # melee: width of the swing
@@ -108,6 +114,13 @@ func on_skill_throw(_t: Thrower, _shots: Array, _target: Vector3) -> void:
 ## Every scrapped robot while this item is in a slot (held or not). by = id of the
 ## item that scrapped it ("" if unknown). Skills "kills" for that item is already counted.
 func on_any_kill(_r: Robot, _by: String) -> void:
+	pass
+
+
+## Runs once, when this weapon's lifetime kills reach mastery_kills. Usually
+## Skills.add_mastery_buff(mastery_name, {...}, color); the weapon can also check
+## Skills.has_mastery(id) anywhere to change its own behaviour for good.
+func on_mastery() -> void:
 	pass
 
 

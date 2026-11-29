@@ -158,6 +158,7 @@ class SeedBolt extends Robot:
 		mass = 1.0
 		flying = true
 		counts_as_kill = false
+		is_projectile = true   # no debuff slows or freezes it (v0.6 rule)
 		accent = Color("7ee06a")
 
 	func build() -> void:

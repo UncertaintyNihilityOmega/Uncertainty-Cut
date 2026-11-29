@@ -197,7 +197,7 @@ func swing() -> Array:
 			continue
 		var dir := flat.normalized() if flat.length() > 0.01 else fwd
 		var h := {"pos": c, "dir": dir, "normal": -dir,
-			"damage": w.damage * float(shape.get("damage_mult", 1.0)) * Skills.mult("damage") * (e.damage_mult if e else 1.0),
+			"damage": w.damage * float(shape.get("damage_mult", 1.0)) * Skills.mult("damage") * (e.damage_mult if e else 1.0) * Skills.crit_roll(),
 			"knockback": w.knockback, "weakspot": false, "armor": 1.0, "part": null, "robot": r,
 			"projectile": null, "killed": false, "sharp": w.is_sharp(), "weapon": w.id}
 		if e:
@@ -205,6 +205,8 @@ func swing() -> Array:
 			if proxy == null:
 				proxy = _melee_proxy(w, e, c)
 			h["projectile"] = proxy
+		if not r.is_projectile:
+			Skills.add(w.id, "hits")
 		r.take_hit(h)
 		if e:
 			e.on_hit(proxy, h)

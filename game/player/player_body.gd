@@ -127,7 +127,7 @@ func _physics_process(dt: float) -> void:
 			velocity.y = maxf(velocity.y, -1.0)
 		elif is_on_floor():
 			if Input.is_action_just_pressed("jump") and not level.finished:
-				velocity.y = JUMP
+				velocity.y = JUMP * sqrt(Skills.mult("jump"))   # buff "jump" = height x (v0.6)
 				Audio.play("boing", global_position, -18.0)
 		else:
 			velocity.y -= float(ProjectSettings.get_setting("physics/3d/default_gravity", 18.0)) * dt

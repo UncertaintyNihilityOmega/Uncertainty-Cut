@@ -114,8 +114,15 @@ func has_status(s: String) -> bool:
 
 
 ## Adds or refreshes a status. Known: burn{dps}, poison{dps}, freeze, shock, root, slow{factor}.
+## Enemy projectiles (seed bolts, ...) set this: no debuff ever changes them (user, v0.6 rules); they can
+## still be cut down by attacks and blocked by shields. Hits on them do not count as weapon hits.
+var is_projectile := false
+
+
 func add_status(s: String, seconds: float, extra := {}) -> void:
 	if dead:
+		return
+	if is_projectile and s in ["freeze", "slow", "shock", "root", "burn", "poison", "wet"]:
 		return
 	var cur: Dictionary = statuses.get(s, {"t": 0.0})
 	cur["t"] = maxf(float(cur["t"]), seconds)

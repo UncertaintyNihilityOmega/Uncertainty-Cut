@@ -44,6 +44,9 @@ func setup(d: WeaponDef, e: ElementDef, from: Vector3, velocity: Vector3) -> voi
 	damage_mult *= Skills.mult("damage")
 	if e:
 		damage_mult *= e.damage_mult
+	# buff keys (v0.6): projectile_speed scales the throw; homing > 1 makes it chase robots
+	vel *= Skills.mult("projectile_speed")
+	_homing = Skills.mult("homing") > 1.0 and not d.melee
 
 
 func _ready() -> void:
@@ -107,6 +110,12 @@ func _physics_process(dt: float) -> void:
 		element.on_tick(self, dt)
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
+	if _homing and not spent and age > 0.08:
+		# Projectile Control (kunai skill): follow the nearest robot until it hits
+		var tgt := nearest_robot(40.0)
+		if tgt:
+			steer_to(Projectile.chest(tgt), 9.0, dt)
+			vel.y += gravity * dt   # no drop while homing
 	vel.y -= gravity * dt
 	var from := global_position
 	var to := from + vel * dt
@@ -224,12 +233,15 @@ func _sweep(from: Vector3, to: Vector3) -> void:
 	global_position = to
 
 
+var _homing := false
+
+
 func hit_info(robot: Robot, area: Area3D, part: Node3D, pos: Vector3, normal: Vector3) -> Dictionary:
 	return {
 		"pos": pos,
 		"dir": vel.normalized(),
 		"normal": normal,
-		"damage": def.damage * damage_mult,
+		"damage": def.damage * damage_mult * Skills.crit_roll(),
 		"knockback": def.knockback,
 		"weakspot": area.get_meta("weakspot", false) if area else false,
 		"armor": area.get_meta("armor", 1.0) if area else 1.0,
@@ -243,6 +255,8 @@ func hit_info(robot: Robot, area: Area3D, part: Node3D, pos: Vector3, normal: Ve
 
 func _hit_robot(robot: Robot, area: Area3D, part: Node3D, pos: Vector3, normal: Vector3) -> void:
 	var h := hit_info(robot, area, part, pos, normal)
+	if not robot.is_projectile and owner_id != "":
+		Skills.add(owner_id, "hits")   # before on_hit, so skills can read the new count
 	robot.take_hit(h)
 	Game.note("hits")
 	if def.sound_hit != "":

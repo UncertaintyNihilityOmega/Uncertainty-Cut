@@ -1,5 +1,5 @@
 class_name Skills
-## Weapon skills and player buffs (v0.6, PLAN-v05-v07.md). All static: content calls
+## Weapon skills and player buffs (v0.6, PLAN.md section 3). All static: content calls
 ## Skills.count / add / put for its counters and Skills.add_buff for buffs.
 ##
 ## Counting rule (user decision): counters belong to the RUN in Open World (a new run
@@ -10,7 +10,8 @@ class_name Skills
 ##
 ## Buffs are not tied to a weapon: they stay when you switch. A buff has a name, seconds
 ## left (INF = permanent), multipliers and a colour. Multiplier keys the engine reads:
-##   attack_speed (throw/swing rate), damage, move_speed, damage_taken
+##   attack_speed (throw/swing rate), damage, move_speed, damage_taken,
+##   projectile_speed, jump (height x), homing (> 1: projectiles chase robots), crit_chance (adds up)
 ##   aura_damage + aura_radius + aura_every: hurts every robot within aura_radius m of
 ##   the player by aura_damage every aura_every s.
 ## Permanent buffs last the run in Open World and for good in Islands (saved).
@@ -80,9 +81,54 @@ static func held() -> WeaponDef:
 static func on_kill(r: Robot, weapon_id: String) -> void:
 	if weapon_id != "":
 		add(weapon_id, "kills")
+		_count_mastery(weapon_id)
 	add("_any", "kills")
 	for w in slotted():
 		w.on_any_kill(r, weapon_id)
+
+
+# ---------------------------------------------------------------- mastery (v0.6, user 2026-11-29)
+## Kills toward a weapon's Mastery are kept for good (every mode, every run), unlike the Rhythm/Surge
+## counters above. When a weapon reaches its mastery_kills, its on_mastery() runs once and usually
+## adds a Mastery buff (add_mastery_buff), which stays in every run and mode. Settings > Gameplay
+## "Reset weapon kill counts" clears only these.
+
+static func _sd(key: String) -> Dictionary:
+	if typeof(Save.data.get(key, null)) != TYPE_DICTIONARY:
+		Save.data[key] = {}
+	return Save.data[key]
+
+
+static func lifetime_kills(wid: String) -> int:
+	return int(_sd("kills_total").get(wid, 0))
+
+
+static func has_mastery(wid: String) -> bool:
+	return _sd("mastered").has(wid)
+
+
+static func _count_mastery(wid: String) -> void:
+	var total := lifetime_kills(wid) + 1
+	_sd("kills_total")[wid] = total
+	var w: WeaponDef = Registry.weapons.get(wid)
+	if w == null or w.mastery_kills <= 0 or has_mastery(wid) or total < w.mastery_kills:
+		return
+	_sd("mastered")[wid] = true
+	w.on_mastery()
+	Game.banner("MASTERY: %s" % (w.mastery_name if w.mastery_name != "" else w.display_name).to_upper())
+	Audio.play("unlock")
+	Save.save()
+
+
+static func add_mastery_buff(buff: String, mults := {}, color := Color.WHITE) -> void:
+	_sd("mastery_buffs")[buff] = {"mults": mults, "color": color}
+
+
+static func reset_kill_counts() -> void:
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	Save.save()
 
 
 # ---------------------------------------------------------------- bonus hearts
@@ -135,11 +181,11 @@ static func add_buff(buff: String, seconds: float, mults := {}, color := Color.W
 
 
 static func has_buff(buff: String) -> bool:
-	return _timed().has(buff) or _perm().has(buff)
+	return _timed().has(buff) or _perm().has(buff) or _sd("mastery_buffs").has(buff)
 
 
 static func buff_left(buff: String) -> float:
-	if _perm().has(buff):
+	if _perm().has(buff) or _sd("mastery_buffs").has(buff):
 		return INF
 	return float(_timed().get(buff, {}).get("left", 0.0))
 
@@ -152,12 +198,26 @@ static func remove_buff(buff: String) -> void:
 ## Every active buff: {name, left (INF = permanent), color, mults}.
 static func all_buffs() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	var ms := _sd("mastery_buffs")
+	for b in ms:
+		out.append({"name": b, "left": INF, "color": ms[b].color, "mults": ms[b].mults, "mastery": true})
 	for b in _perm():
+		if ms.has(b):
+			continue
 		out.append({"name": b, "left": INF, "color": _perm()[b].color, "mults": _perm()[b].mults})
 	for b in _timed():
-		if not _perm().has(b):
+		if not _perm().has(b) and not ms.has(b):
 			out.append({"name": b, "left": _timed()[b].left, "color": _timed()[b].color, "mults": _timed()[b].mults})
 	return out
+
+
+## Damage factor of one hit: x2 with chance = sum of the buffs' "crit_chance" (0.2 = 20%), else 1.
+## (crit_chance adds up instead of multiplying, so two +20% buffs give 40%.)
+static func crit_roll() -> float:
+	var c := 0.0
+	for b in all_buffs():
+		c += float(b.mults.get("crit_chance", 0.0))
+	return 2.0 if c > 0.0 and randf() < c else 1.0
 
 
 ## Product of one multiplier over all active buffs (1.0 when none sets it).

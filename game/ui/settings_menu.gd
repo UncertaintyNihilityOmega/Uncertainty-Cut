@@ -59,6 +59,8 @@ func _ready() -> void:
 	play.add_child(UiKit.spacer(6))
 	var wipe := UiKit.small_button("Reset progress…", _confirm_wipe, UiKit.CLAY)
 	play.add_child(wipe)
+	# user 2026-11-29: weapon Mastery kill counts are kept for good; this resets only them
+	play.add_child(UiKit.small_button("Reset weapon kill counts…", _confirm_kills, UiKit.CLAY))
 
 	var ctrl := _page(tabs, "Controls")
 	ctrl.add_child(UiKit.label("Mouse: look.  Left mouse: throw (hold to keep throwing).  Wheel: switch item.", 16, Color(UiKit.MOSS, 0.8)))
@@ -189,6 +191,18 @@ func _confirm_wipe() -> void:
 	add_child(d)
 	d.confirmed.connect(func():
 		Save.wipe()
+		Audio.ui("slowmo_off"))
+	d.popup_centered()
+
+
+func _confirm_kills() -> void:
+	var d := ConfirmationDialog.new()
+	d.dialog_text = "Reset every weapon's kill count and Mastery buff?
+Levels, items, seeds and settings are kept. This cannot be undone."
+	d.title = "Reset weapon kill counts"
+	add_child(d)
+	d.confirmed.connect(func():
+		Skills.reset_kill_counts()
 		Audio.ui("slowmo_off"))
 	d.popup_centered()
 
