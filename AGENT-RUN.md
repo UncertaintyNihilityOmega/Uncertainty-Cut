@@ -69,3 +69,6 @@ Reply in at most 8 lines.
 - 2026-11-28 | worlds WRITE P4 | sonnet | 5h 83% wk 67% | none (last launch of the window)
 - 2026-11-28 | worlds P4 done (124k tokens, 4.5 min) | sonnet | run 3 ended | none
 - 2026-11-29 03:55 | run 4: weapons WRITE P6 (sonnet) + enemies REVIEW P1-P4 (opus) | 5h 28% wk 71% | none before
+- 2026-11-29 | enemies REVIEW P1-P4 done (opus, 127k tokens, 5.6 min) | 5h ~36% | P6 running
+- 2026-11-29 | weapons P6 done (sonnet, 146k tokens, 7 min) | P7 next
+- 2026-11-29 04:10 | weapons WRITE P7 + enemies FIX P1-P4 | sonnet x2 | 5h 40% wk 73% | none before
