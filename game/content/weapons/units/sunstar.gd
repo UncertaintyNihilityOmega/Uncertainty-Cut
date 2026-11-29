@@ -1,11 +1,12 @@
 extends WeaponDef
 ## Sun Star: a four-pointed brass-and-reed throwing star. The fastest thrower
 ## in the pack; it slices through one robot and sticks in the next.
-## Skill "Star Storm": every 30th throw opens 3 s of double-speed throwing, and the
+## Skill "Star Storm": every 30th throw opens 2 s of double-speed throwing, and the
 ## purple stars of the storm slice through three robots.
+## (REVIEW P5-P8: 3 s gave 1.36x the normal rate over a cycle; 2 s gives 1.28x, under 1.3x.)
 
 const STORM_EVERY := 30
-const STORM_MS := 3000
+const STORM_MS := 2000
 const STORM_PIERCE := 3
 const SKILL_GLOW := Color("a46bff")
 
@@ -31,7 +32,7 @@ func _init() -> void:
 	trail_color = Color(1.0, 0.82, 0.4, 0.6)
 	sound_throw = "whirr"
 	skill_name = "Star Storm"
-	skill_text = "Every 30th star starts a 3 second storm: you throw twice as fast and each purple star slices through 3 robots."
+	skill_text = "Every 30th star starts a 2 second storm: you throw twice as fast and each purple star slices through 3 robots."
 
 
 func build_mesh() -> Node3D:
@@ -63,11 +64,11 @@ func _storm_on() -> bool:
 	return until > now and until <= now + STORM_MS   # a stale value from an older session does not count
 
 
-## Purple ring: throws since the last storm out of 30; full while the storm runs.
+## Purple ring: throws since the last storm out of 29 (full = the next star opens it); full while the storm runs.
 func skill_progress() -> float:
 	if _storm_on():
 		return 1.0
-	return minf(1.0, Skills.count(id, "throws") / float(STORM_EVERY))
+	return minf(1.0, Skills.count(id, "throws") / float(STORM_EVERY - 1))   # full on the 29th: the next star opens the storm
 
 
 ## The 30th star opens the storm. While it runs every star pierces 3 robots and the
@@ -80,7 +81,8 @@ func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
 		Skills.put(id, "storm_until", Time.get_ticks_msec() + STORM_MS)
 		Audio.play("charge", t.hand.global_position, -4.0)
 	Skills.put(id, "throws", 0)
-	t._next_ok = TimeCtl.real_now() + cooldown * 0.5
+	var now_s: float = TimeCtl.real_now()
+	t._next_ok = now_s + maxf(t._next_ok - now_s, 0.0) * 0.5   # half of the real cooldown (infusion and buffs kept)
 	for p in shots:
 		p.pierce_left = STORM_PIERCE
 		p.data["storm"] = true

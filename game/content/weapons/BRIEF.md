@@ -97,3 +97,12 @@ every throwable (test with the kunai and with one odd weapon, e.g. a bomb or boo
 - (REVIEW P1-P4) Infusion extras that deal damage per hit (chains, bursts, shatters) scale with
   `h.damage` or skip children (`p.data["child"]`), so bees, darts and splits do not multiply them.
   Every child projectile sets `p.data["child"] = true` in its on_throw.
+- (REVIEW P5-P8) Skill-cycle balance (≤ 1.3x) is measured like single-target dps: one robot at 12–15 m,
+  only the hits that really land there, over one full cycle. Rate skills (faster throws, storms) count
+  fully; extra blades/darts/pods that go sideways count only on a crowd and may reach 1.35x there.
+  Sunstar (rate) was 1.36x, bamboo darts (crowd) 1.33x.
+- (REVIEW P5-P8) Unit checks never hang on one throw landing: give target robots low hp or retry up
+  to 3 throws, and lay a flat slab for long-range tests (magnet bola and riverstone checks were flaky).
+- (REVIEW P5-P8) Lingering ground areas (splash, honey, caltrops, spores) do not stack damage: a robot
+  takes an item's area damage at most once per tick time however many areas overlap (robot meta with
+  `r.age`, see seedbomb `seed_splash_ready`). Statuses (slow) may refresh.

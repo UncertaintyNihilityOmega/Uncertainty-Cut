@@ -181,6 +181,11 @@ class Splash extends Node3D:
 			var off: Vector3 = r.global_position - global_position
 			if Vector2(off.x, off.z).length() > radius or absf(off.y) > 2.0:
 				continue
+			# splashes do not stack: a robot takes pollen at most once per tick time, however many
+			# discs overlap (4 bombs a cooldown apart would otherwise add 4.8 dps on a rooted robot)
+			if r.age < float(r.get_meta("seed_splash_ready", -1.0)):
+				continue
+			r.set_meta("seed_splash_ready", r.age + every * 0.9)
 			Fx.sparks(r.global_position + Vector3.UP * 0.3, tint, 3, 1.5)
 			r.take_hit({"pos": r.global_position + Vector3.UP, "dir": Vector3.UP, "normal": Vector3.UP,
 				"damage": tick_damage, "knockback": 0.0, "weakspot": false, "armor": 1.0, "part": null,

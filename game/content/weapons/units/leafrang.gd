@@ -15,7 +15,7 @@ const FAN_ANGLE := 60.0       # degrees between the blades of the 3rd and 6th th
 const SPIN_TIME := 1.2        # seconds the line of blades turns
 const SPIN_TURNS := 3.0
 const SPIN_SPACING := 0.8     # metres between the six blades on the line (-2.0 .. +2.0)
-const SPIN_RESET := 0.4       # seconds = 120 degrees: the blades may hit a robot again
+const SPIN_RESET := SPIN_TIME / SPIN_TURNS / 3.0   # seconds per 120 degrees of the spin: the blades may hit a robot again
 const SKILL_GLOW := Color("a46bff")
 
 
@@ -169,10 +169,11 @@ func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
 		return
 	var main: Projectile = shots[0]
 	var fwd := t.facing()                    # where the player faces NOW
-	var spd := main.vel.length()
+	var spd := Vector2(main.vel.x, main.vel.z).length()   # flat speed; the aimed climb or drop is kept
+	var rise := Vector3.UP * main.vel.y
 	var from := main.global_position
 	# the thrown leafrang itself becomes the blade that goes where the player faces
-	main.vel = fwd * spd
+	main.vel = fwd * spd + rise
 	main.data["fwd"] = fwd
 	main.data["angle"] = 0.0
 	var blades: Array[Projectile] = [main]
@@ -185,7 +186,7 @@ func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
 		3:
 			degs = [0.0, 0.0, 0.0, 0.0, 0.0]
 	for d in degs:
-		var p := t.launch(self, from, fwd.rotated(Vector3.UP, deg_to_rad(d)) * spd)
+		var p := t.launch(self, from, fwd.rotated(Vector3.UP, deg_to_rad(d)) * spd + rise)
 		p.data["child"] = true
 		p.data["skill"] = true
 		blades.append(p)

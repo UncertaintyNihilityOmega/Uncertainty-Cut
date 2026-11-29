@@ -30,3 +30,22 @@ Checked and fine: per-projectile state in p.data everywhere (beehive's bee_def i
 - [x] sunstar: overlaps the kunai and thornspear on pierce; its own trick is the 0.17 s rhythm. Fine for level 2, but make the description lead with speed ("the fastest throw in the pack") so later piercers read differently.
   Fixed: description now leads with "The fastest throw in the pack" and names the 0.17 s rhythm.
 - vine (no action): poison uses the "burn" status, so it glows orange like solar and hides the root green; engine request in REQUESTS.md.
+
+## REVIEW P5-P8 (2026-11-29)
+Read: all 12 units of P5-P8 and their checks, packages P5-P8 with Writer's notes, BRIEF "Skills", kunai gold, core/skills.gd, thrower swing/launch, projectile owner_id, robot kill attribution.
+Verified: user designs match the package text (leafrang Leaf Dance 3/6/12 from t.facing(), beehive Queen's Brood 6 bees + queen 2x size / 3x dmg / 3x life + 3 m 6 s honey, prism sword reach 2.2 arc 100 dmg 3.0 cd 0.42 + shield heart 1/60 s + Rainbow Edge 6 kills -> x1.73 reach/arc, 2x dmg, charge reset at swing start, magnet_bola Overcharge any-item kills, seedbomb splash 3 m 3 s 25% every 0.5 s). Counters only in Skills; no shared def var changed at runtime (mallet/gearsaw use p.hit_radius, riverstone/bola stretch p.age). Caps fine (max 7 projectiles per throw, statuses <= 2 s, quakes 2.6-3 m, areas 3 m <= 6 s). Kills of bees, brood pods, extra blades, darts, beams, thorn line, ripples, quakes count for the item (owner_id / "weapon" / Fx.source_weapon). Every skill check triggers the skill by a real throw/swing/kill. Prism melee dps 7.14 (1.24x).
+Cycle balance (vs the item's normal dps): sunstar 1.36x -> fixed 1.28x; bamboo_darts 1.33x only if all 7 darts land on a crowd, 1.0x single target -> accepted (rule added); beehive 1.09x; prism ~1.14x; magnet_bola ~1.29x with its own kills; the rest add crowd-only damage (1.0x single target).
+Fixed directly (area check 17 pass, 0 FAIL, 0 ENGINE):
+- sunstar: storm 3 s -> 2 s (1.28x), skill text says 2 s; storm halves the real cooldown (_next_ok) so infusion/buff multipliers are kept; ring full on the 29th throw (was 0.97 before the storm star).
+- seedbomb: pollen splashes stacked (4 discs a cooldown apart = +4.8 dps on a rooted robot, total ~8.8 = 2.2x the bomb); now a robot takes pollen at most once per 0.45 s (meta seed_splash_ready), max +1.2 dps. Per-splash numbers unchanged (user design).
+- leafrang: the spin reset was every 0.4 s = 360 deg, package says every 120 deg -> SPIN_TIME / SPIN_TURNS / 3; the 3rd/6th throw blades kept only flat speed (aim pitch lost, the facing blade could fly over a robot below the eye) -> they keep the throw's vertical speed.
+- magnet_bola check: flaky (one kunai per scout, hp 1.0; a glancing hit left 2 of 3 kills) -> hp 0.3 and up to 3 kunai per scout.
+
+### Open items (Writers)
+- [ ] mallet: the Overwind quake uses QUAKE_DAMAGE without the shot's infusion multiplier; use QUAKE_DAMAGE * p.damage_mult in _quake (as anchor does).
+- [ ] anchor: skill_progress jumps 0 / 0.25 / 0.5 / 1.0; use (throws % CYCLE) / float(CYCLE - 1) like mallet and seedbomb so the ring fills evenly.
+- [ ] leafrang: the 12th-throw check reports the side scout took 4.80 (3 blade hits) although both ends of the line pass it each of the 3 turns; find out why (knockback pushing it out of the circle?) and print hits per turn in the DATA line.
+- [ ] storm, frost, vine: add anchor (lobbed, quake) and prism (one swing, through the melee proxy) to the pairing test; P5 had no infusion pairing test.
+- anchor (no action): Undertow lead 0.45 s instead of the package's 0.15 s (6 m/s with knockback friction needs ~0.4 s to close 1.5 m); accepted.
+- bamboo_darts (no action): Volley accepted at 7 darts every 4th throw (1.33x only on a crowd right in front; one robot at 12-15 m gets the middle dart only).
+- magnet_bola (LEAD, no Writer action): Overcharge fills from kills with ANY item (user design), so a bola kept in slot 2 behind a strong weapon is charged almost every time it is thrown (~3x damage per bola). If that plays too strong, the lever is CHARGE_NEEDED, not the design.

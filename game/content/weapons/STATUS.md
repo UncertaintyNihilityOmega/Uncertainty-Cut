@@ -17,6 +17,7 @@
 
 ## Reviews
 - 2026-11-28 09:52: REVIEW P1-P4 — Area 14/14 pass, 0 engine errors. Fixed: seedbomb early burst (0.2 sphere on flat arc + gravity-before-move integrator + burst at tick start; now ray, burst at impact, on_throw lift: 0.00 m off) and dps 1.33->4.0 (blast hits direct target, dmg 0.6); leafrang 1.6/0.45 (3.56 dps); frost shatter 1.2 + 1 s thaw window (was 1.8x kunai and endless freeze); vine root regrow 1 s; storm chain = min(0.8, 0.6 x hit); bees tagged child. Infusion checks now pair with seedbomb/leafrang/beehive. 4 new BRIEF rules, 5 open items, 3 REQUESTS.
+- 2026-11-29 01:25: REVIEW P5-P8 — 12 units read; user designs match P6/P8; fixed sunstar storm 3->2 s (1.36x->1.28x, cooldown keeps mults, ring), seedbomb splash no longer stacks, leafrang spin reset per 120 deg + fan keeps aim pitch, flaky magnet_bola check; bamboo 1.33x crowd-only accepted; 4 open items; 3 BRIEF rules
 
 ## Log
 - gold units kunai, solar built by the Organizer (P0)
@@ -38,3 +39,4 @@
 - 2026-11-29 01:02 done WRITE P7: thornspear (Bramble Line, thorn line 17 thorns/12.8 m, root 1.2 s + 0.5 dmg), gearsaw (Overclock, pierce 6, x1.5, 6/6 scouts cut), bamboo_darts (Volley, 3/7/3 darts, 40 deg; cycle 1.33x if all land), riverstone (Ripple, ring 1.2 m / 0.4, 5th stone 8 skips, ages at 0.55x to fit lifetime). All checks pass; see Writer's notes.
 - 2026-11-29 01:03 claim P8
 - 2026-11-29 01:13 done WRITE P8: beehive Queen's Brood, anchor Undertow (pull delay 0.45 s, not 0.15: see notes), prism reworked into a melee sword (shield heart, Rainbow Edge), magnet_bola Overcharge. Organizer made the generic weapon check melee-aware so prism's check runs.
+- 2026-11-29 01:25 done REVIEW P5-P8: 12 units read; user designs match P6/P8; fixed sunstar storm 3->2 s (1.36x->1.28x, cooldown keeps mults, ring), seedbomb splash no longer stacks, leafrang spin reset per 120 deg + fan keeps aim pitch, flaky magnet_bola check; bamboo 1.33x crowd-only accepted; 4 open items; 3 BRIEF rules

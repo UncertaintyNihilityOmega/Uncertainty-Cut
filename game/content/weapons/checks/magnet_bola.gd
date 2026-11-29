@@ -65,14 +65,18 @@ func run(c) -> Array:
 	for x in [-2.0, 0.0, 2.0]:
 		var k: Robot = st.spawn_robot("scout", st.to_world(Vector3(x, 0, -3.0)))
 		k.active = false
-		k.hp = 1.0
+		k.hp = 0.3
 		await c.frames(3)
-		lvl.thrower._next_ok = 0.0
-		lvl.thrower.throw_toward(Projectile.chest(k))
-		for i in 60:
-			await c.frames(1)
+		# up to 3 kunai per scout: one can glance off armour or the scrap of the last scout
+		for tries in 3:
 			if not is_instance_valid(k) or k.dead:
 				break
+			lvl.thrower._next_ok = 0.0
+			lvl.thrower.throw_toward(Projectile.chest(k))
+			for i in 40:
+				await c.frames(1)
+				if not is_instance_valid(k) or k.dead:
+					break
 	await c.frames(5)
 	var prog3: float = w.skill_progress()
 	var hit: Robot = st.spawn_robot("scout", st.to_world(Vector3(-3.0, 0, -3.0)))
