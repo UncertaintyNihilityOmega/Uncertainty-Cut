@@ -10,6 +10,13 @@ const OVERSHOOT := 3.0        # metres it keeps going while it swings round
 const MIRROR_AT := 0.75       # the return path passes the mirror point at this share of the outward distance
 const RETURN_SPEED := 24.0    # m/s along the return path
 const CATCH_DIST := 1.2
+## Skill "Leaf Dance" (counter: throws). Every 3rd throw 3 leafrangs, every 6th 6 all round, every 12th a spinning line.
+const FAN_ANGLE := 60.0       # degrees between the blades of the 3rd and 6th throw
+const SPIN_TIME := 1.2        # seconds the line of blades turns
+const SPIN_TURNS := 3.0
+const SPIN_SPACING := 0.8     # metres between the six blades on the line (-2.0 .. +2.0)
+const SPIN_RESET := 0.4       # seconds = 120 degrees: the blades may hit a robot again
+const SKILL_GLOW := Color("a46bff")
 
 
 func _init() -> void:
@@ -35,6 +42,8 @@ func _init() -> void:
 	color = Color("7fbf5a")
 	trail_color = Color(0.7, 1.0, 0.55, 0.55)
 	sound_throw = "whirr"
+	skill_name = "Leaf Dance"
+	skill_text = "Every 3rd leafrang flies as 3, every 6th as 6 all round you, and every 12th as a line of 6 blades that spins round you 3 times."
 
 
 func build_mesh() -> Node3D:
@@ -71,6 +80,9 @@ func on_throw(p: Projectile) -> void:
 
 
 func on_tick(p: Projectile, dt: float) -> void:
+	if p.data.get("spin", false):
+		_spin_tick(p, dt)
+		return
 	if not p.data.get("back", false):
 		if p.age > OUT_TIME or p.global_position.distance_to(p.origin) > OUT_DIST:
 			_turn_back(p)
@@ -106,6 +118,9 @@ static func mirror_point(eye: Vector3, fwd: Vector3, angle: float, turn_at: Vect
 
 
 func on_world_hit(p: Projectile, res: Dictionary) -> bool:
+	if p.data.get("spin", false):
+		p._exclude.append(res.rid)       # the spinning line slips through leaves and railings
+		return true
 	if not p.data.get("back", false):
 		_turn_back(p)
 	# on the way home it slips through leaves and railings instead of getting stuck
@@ -130,3 +145,111 @@ func _turn_back(p: Projectile) -> void:
 	var length := b0.distance_to(b1) + b1.distance_to(b2) + b2.distance_to(eye)
 	p.data["dur"] = maxf(0.3, length / RETURN_SPEED)
 	Audio.play("whoosh_big", p.global_position, -10.0)
+
+
+# ---------------------------------------------------------------- skill
+
+## Purple ring: 0 -> 0.5 -> 1.0 over the throws before the next multiple of 3 (1.0 = the next one is special).
+func skill_progress() -> float:
+	return (Skills.count(id, "throws") % 3) / 2.0
+
+
+func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
+	if shots.is_empty():
+		return
+	var n := Skills.count(id, "throws")
+	var kind := 0
+	if Skills.every(n, 12):
+		kind = 3
+	elif Skills.every(n, 6):
+		kind = 2
+	elif Skills.every(n, 3):
+		kind = 1
+	if kind == 0:
+		return
+	var main: Projectile = shots[0]
+	var fwd := t.facing()                    # where the player faces NOW
+	var spd := main.vel.length()
+	var from := main.global_position
+	# the thrown leafrang itself becomes the blade that goes where the player faces
+	main.vel = fwd * spd
+	main.data["fwd"] = fwd
+	main.data["angle"] = 0.0
+	var blades: Array[Projectile] = [main]
+	var degs: Array[float] = []
+	match kind:
+		1:
+			degs = [FAN_ANGLE, -FAN_ANGLE]
+		2:
+			degs = [FAN_ANGLE, FAN_ANGLE * 2.0, FAN_ANGLE * 3.0, FAN_ANGLE * 4.0, FAN_ANGLE * 5.0]
+		3:
+			degs = [0.0, 0.0, 0.0, 0.0, 0.0]
+	for d in degs:
+		var p := t.launch(self, from, fwd.rotated(Vector3.UP, deg_to_rad(d)) * spd)
+		p.data["child"] = true
+		p.data["skill"] = true
+		blades.append(p)
+	main.data["skill"] = true
+	for p in blades:
+		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
+	if kind == 3:
+		var right := fwd.cross(Vector3.UP).normalized()
+		var y := t.level.player.global_position.y + 1.0
+		for k in blades.size():
+			var p: Projectile = blades[k]
+			p.data["spin"] = true
+			p.data["st"] = 0.0
+			p.data["next_reset"] = SPIN_RESET
+			p.data["off"] = (k - (blades.size() - 1) * 0.5) * SPIN_SPACING
+			p.data["right"] = right
+			p.data["y"] = y
+			p.vel = Vector3.ZERO
+			p.global_position = _spin_spot(p, 0.0)
+	Audio.play("charge", from, -4.0)
+
+
+## Where blade p stands after st seconds of the spin: on the line through the player, turned round.
+func _spin_spot(p: Projectile, st: float) -> Vector3:
+	var centre: Vector3 = p.player_eye()
+	centre.y = float(p.data["y"])
+	var turn := TAU * SPIN_TURNS * st / SPIN_TIME
+	return centre + (Vector3(p.data["right"]) * float(p.data["off"])).rotated(Vector3.UP, turn)
+
+
+func _spin_tick(p: Projectile, dt: float) -> void:
+	var st := float(p.data["st"]) + dt
+	p.data["st"] = st
+	if st >= SPIN_TIME:
+		Fx.sparks(p.global_position, SKILL_GLOW, 5, 2.5)
+		p.finish()
+		return
+	if st >= float(p.data["next_reset"]):
+		p.data["next_reset"] = float(p.data["next_reset"]) + SPIN_RESET
+		p.reset_hits()
+	# the engine sweeps p from where it is along vel: steer it onto the turning line
+	p.vel = (_spin_spot(p, st) - p.global_position) / maxf(dt, 0.0001)
+
+
+## The direction line draws the real out-and-back loop: straight out, the swing round, home on the mirrored side.
+func aim_path(start: Vector3, target: Vector3, _spd: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl) or lvl.thrower == null:
+		return super.aim_path(start, target, _spd)
+	var dir := target - start
+	if dir.length() < 0.01:
+		return out
+	dir = dir.normalized()
+	var fwd: Vector3 = lvl.thrower.facing()
+	var flat := Vector3(dir.x, 0.0, dir.z)
+	var angle := fwd.signed_angle_to(flat.normalized(), Vector3.UP) if flat.length() > 0.01 else 0.0
+	var eye: Vector3 = lvl.player_eye()
+	var b0 := start + dir * OUT_DIST
+	var b1 := b0 + dir * OVERSHOOT
+	var b2 := mirror_point(eye, fwd, angle, b0)
+	for i in 9:
+		out.append(start + dir * OUT_DIST * i / 8.0)
+	for i in range(1, 25):
+		out.append(bezier(b0, b1, b2, eye, ease_t(i / 24.0)))
+	return out

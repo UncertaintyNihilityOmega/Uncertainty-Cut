@@ -22,6 +22,7 @@ var spent := false        # no longer deals damage (bounced off, dropping)
 var data := {}
 var visual: Node3D
 var hit_robots: Array = []
+var hit_radius := 0.0        # sweep sphere radius (from the def; a skill may grow it per projectile)
 var owner_id := ""         # the thrown item this came from (child pieces keep it): skills count its kills
 
 var _exclude: Array[RID] = []
@@ -39,6 +40,7 @@ func setup(d: WeaponDef, e: ElementDef, from: Vector3, velocity: Vector3) -> voi
 	pierce_left = d.pierce
 	bounces_left = d.bounces
 	owner_id = d.id
+	hit_radius = d.hit_radius
 	damage_mult *= Skills.mult("damage")
 	if e:
 		damage_mult *= e.damage_mult
@@ -127,9 +129,9 @@ func _orient(dt: float) -> void:
 
 
 func _query(space: PhysicsDirectSpaceState3D, from: Vector3, to: Vector3) -> Dictionary:
-	if def.hit_radius > 0.0:
+	if hit_radius > 0.0:
 		var sp := SphereShape3D.new()
-		sp.radius = def.hit_radius
+		sp.radius = hit_radius
 		var sq := PhysicsShapeQueryParameters3D.new()
 		sq.shape = sp
 		sq.transform = Transform3D(Basis(), from)

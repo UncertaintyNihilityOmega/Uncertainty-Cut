@@ -7,6 +7,19 @@ const BLAST_RADIUS := 2.6     # metres, under the 3.5 m cap
 const BLAST_DAMAGE := 2.4     # to every robot in range, the one hit directly included
 const BLAST_KNOCKBACK := 8.0
 const BLAST_COLOR := Color("9fd36a")
+## Pollen splash (always): every burst leaves a yellow-green floor disc that hurts robots standing in it.
+const SPLASH_RADIUS := 3.0
+const SPLASH_SMALL := 2.0     # the small bombs of the Brood
+const SPLASH_TIME := 3.0
+const SPLASH_EVERY := 0.5
+const SPLASH_FRAC := 0.25     # of BLAST_DAMAGE per tick (0.6 for 6 ticks; the direct hit alone is only 0.6)
+const SPLASH_COLOR := Color(0.78, 0.9, 0.22, 0.35)
+## Skill "Brood": every 5th bomb sheds two small bombs 0.35 s after it leaves the hand.
+const BROOD_EVERY := 5
+const BROOD_AT := 0.35
+const BROOD_ANGLE := 25.0
+const BROOD_SIZE := 0.6
+const SKILL_GLOW := Color("a46bff")
 
 
 func _init() -> void:
@@ -30,6 +43,8 @@ func _init() -> void:
 	color = Color("9fd36a")
 	trail_color = Color(0.7, 1.0, 0.45, 0.55)
 	sound_throw = "throw_heavy"
+	skill_name = "Brood"
+	skill_text = "Every 5th seed bomb sheds two small bombs to its sides in mid-air, each with 60% damage and its own pollen splash."
 
 
 func build_mesh() -> Node3D:
@@ -79,7 +94,146 @@ func _burst(p: Projectile, at: Vector3) -> void:
 	if p.data.get("burst", false):
 		return
 	p.data["burst"] = true
-	Fx.explode(at, BLAST_RADIUS, BLAST_DAMAGE * p.damage_mult, BLAST_KNOCKBACK, BLAST_COLOR)
+	var small: bool = p.data.get("small", false)
+	var size := BROOD_SIZE if small else 1.0
+	Fx.source_weapon = id
+	Fx.explode(at, BLAST_RADIUS * size, BLAST_DAMAGE * p.damage_mult, BLAST_KNOCKBACK * size, BLAST_COLOR)
+	Fx.source_weapon = ""
 	Fx.sparks(at, BLAST_COLOR, 5, 4.0)
 	Audio.play("wood_break", at, -3.0)
+	_splash(at, SPLASH_SMALL if small else SPLASH_RADIUS, BLAST_DAMAGE * p.damage_mult * SPLASH_FRAC)
+	if p.data.get("brood", false) and not p.data.get("brooded", false):
+		_brood(p, at, Vector3.UP * 3.0, 6.0)   # burst before 0.35 s: the pods come out of the blast
 	p.finish()
+
+
+# ---------------------------------------------------------------- splash
+
+## The pollen disc on the floor under a burst: robots standing in it take a little damage every 0.5 s.
+func _splash(at: Vector3, radius: float, tick_damage: float) -> void:
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl) or lvl.shots_root == null:
+		return
+	var floor_y := at.y
+	var space := lvl.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 4.0, 1)
+	var hit := space.intersect_ray(q)
+	if not hit.is_empty():
+		floor_y = float(hit.position.y)
+	var sp := Splash.new()
+	sp.radius = radius
+	sp.life = SPLASH_TIME
+	sp.every = SPLASH_EVERY
+	sp.tick_damage = tick_damage
+	sp.weapon_id = id
+	sp.tint = SPLASH_COLOR
+	lvl.shots_root.add_child(sp)
+	sp.global_position = Vector3(at.x, floor_y + 0.04, at.z)
+
+
+class Splash extends Node3D:
+	var radius := 3.0
+	var life := 3.0
+	var every := 0.5
+	var tick_damage := 0.6
+	var weapon_id := ""
+	var tint := Color(0.78, 0.9, 0.22, 0.35)
+	var _t := 0.0
+	var _next := 0.5
+	var _mat: StandardMaterial3D
+
+	func _ready() -> void:
+		add_to_group("seed_splash")
+		_next = every
+		var disc := CylinderMesh.new()
+		disc.top_radius = radius
+		disc.bottom_radius = radius
+		disc.height = 0.02
+		disc.radial_segments = 36
+		disc.rings = 1
+		var mi := MeshInstance3D.new()
+		mi.mesh = disc
+		_mat = StandardMaterial3D.new()
+		_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_mat.albedo_color = tint
+		mi.material_override = _mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+
+	func _process(dt: float) -> void:
+		_t += dt
+		# full for two seconds, then it fades out
+		_mat.albedo_color = Color(tint, tint.a * clampf((life - _t) / 1.0, 0.0, 1.0))
+		while _t >= _next and _next <= life:
+			_next += every
+			_tick()
+		if _t >= life:
+			queue_free()
+
+	func _tick() -> void:
+		var lvl: Level = Game.level
+		if lvl == null or not is_instance_valid(lvl):
+			return
+		for r in lvl.robots():
+			if not is_instance_valid(r) or r.dead:
+				continue
+			var off: Vector3 = r.global_position - global_position
+			if Vector2(off.x, off.z).length() > radius or absf(off.y) > 2.0:
+				continue
+			Fx.sparks(r.global_position + Vector3.UP * 0.3, tint, 3, 1.5)
+			r.take_hit({"pos": r.global_position + Vector3.UP, "dir": Vector3.UP, "normal": Vector3.UP,
+				"damage": tick_damage, "knockback": 0.0, "weakspot": false, "armor": 1.0, "part": null,
+				"robot": r, "projectile": null, "killed": false, "sharp": false, "weapon": weapon_id})
+
+
+# ---------------------------------------------------------------- skill
+
+## Purple ring: full when the next bomb is the 5th.
+func skill_progress() -> float:
+	return (Skills.count(id, "throws") % BROOD_EVERY) / float(BROOD_EVERY - 1)
+
+
+func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
+	if not Skills.every(Skills.count(id, "throws"), BROOD_EVERY):
+		return
+	for p in shots:
+		p.data["brood"] = true
+		p.data["skill"] = true
+		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
+	if shots.size() > 0:
+		Audio.play("charge", shots[0].global_position, -4.0)
+
+
+func on_tick(p: Projectile, _dt: float) -> void:
+	if p.data.get("brood", false) and not p.data.get("brooded", false) and p.age >= BROOD_AT:
+		_brood(p, p.global_position, p.vel, Vector2(p.vel.x, p.vel.z).length())
+
+
+## Two small bombs leave the main one at +-25 degrees from where the player faces now,
+## keeping its speed and its fall.
+func _brood(p: Projectile, from: Vector3, vel: Vector3, flat_speed: float) -> void:
+	p.data["brooded"] = true
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl) or lvl.thrower == null:
+		return
+	var fwd: Vector3 = lvl.thrower.facing()
+	for side in [-1.0, 1.0]:
+		var dir := fwd.rotated(Vector3.UP, deg_to_rad(BROOD_ANGLE * side))
+		var b := lvl.thrower.launch(self, from, dir * flat_speed + Vector3.UP * vel.y)
+		b.damage_mult = p.damage_mult * BROOD_SIZE
+		b.data["small"] = true
+		b.data["child"] = true
+		b.data["skill"] = true
+		_shrink(b.visual, BROOD_SIZE)
+	Fx.sparks(from, SKILL_GLOW, 8, 3.0)
+	Audio.play("click", from, -4.0)
+
+
+## Scales the parts of an item's mesh (the visual root itself is reset every tick by align_to_velocity).
+static func _shrink(visual: Node3D, f: float) -> void:
+	for ch in visual.get_children():
+		if ch is Node3D:
+			(ch as Node3D).position *= f
+			(ch as Node3D).scale *= f

@@ -7,9 +7,13 @@
 | P3 | gearsaw, bamboo_darts, frost | written | 2026-11-28 09:36 |
 | P4 | riverstone, beehive, vine | written | 2026-11-28 09:42 |
 | P5 | anchor, prism, magnet_bola | written | 2026-11-28 16:20 |
-| P6 | echo, chakram, coconut | open |  |
-| P7 | wrench, gale, swallow | open |  |
-| P8 | comet | open |  |
+| P6 | sunstar, leafrang, mallet, seedbomb | written | 2026-11-29 00:48 |
+| P7 | thornspear, gearsaw, bamboo_darts, riverstone | open |  |
+| P8 | beehive, anchor, prism, magnet_bola | open |  |
+| P9 | chakram, coconut, wrench, caltrops | open |  |
+| P10 | swallow, comet, echo, tide | open |  |
+| P11 | scythe, gale, spore | open |  |
+| P12 | bloom, rust | open |  |
 
 ## Reviews
 - 2026-11-28 09:52: REVIEW P1-P4 — Area 14/14 pass, 0 engine errors. Fixed: seedbomb early burst (0.2 sphere on flat arc + gravity-before-move integrator + burst at tick start; now ray, burst at impact, on_throw lift: 0.00 m off) and dps 1.33->4.0 (blast hits direct target, dmg 0.6); leafrang 1.6/0.45 (3.56 dps); frost shatter 1.2 + 1 s thaw window (was 1.8x kunai and endless freeze); vine root regrow 1 s; storm chain = min(0.8, 0.6 x hit); bees tagged child. Infusion checks now pair with seedbomb/leafrang/beehive. 4 new BRIEF rules, 5 open items, 3 REQUESTS.
@@ -28,3 +32,5 @@
 - 2026-11-28 16:17 done FIX P1-P4: beehive: hit_radius 0.0 (bursts on the aimed floor point); thornspear: bosses pinned 0.6 s (normal 1.2 s), check extended; bamboo_darts: spread 7 -> 4 deg, two-scout check added; sunstar: description leads with fastest throw
 - 2026-11-28 16:18 claim P5
 - 2026-11-28 16:20 done WRITE P5: anchor, prism, magnet_bola written, each check passes. Stats deviate from brief for prism (dmg 1.8, cd 0.5, beam 0.7) and bola (dmg 2.2, cd 0.6) to meet the dps floor 3.5 and ceiling 8.1; anchor hit_radius 0.05. See Writer's notes.
+- 2026-11-29 00:41 claim P6
+- 2026-11-29 00:48 done WRITE P6: sunstar, leafrang, mallet, seedbomb: skills added (Star Storm, Leaf Dance, Overwind, Brood + splash). Review: sunstar cycle dps ~1.36x (storm cooldown x0.5); seedbomb splash tick = 25% of BLAST_DAMAGE (0.6) may be high vs stationary robots; mallet hit_radius x1.5 set on the shared def in on_tick; leafrang progress shown as (throws%3)/2.

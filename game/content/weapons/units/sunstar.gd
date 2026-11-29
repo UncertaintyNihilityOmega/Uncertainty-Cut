@@ -1,6 +1,13 @@
 extends WeaponDef
 ## Sun Star: a four-pointed brass-and-reed throwing star. The fastest thrower
 ## in the pack; it slices through one robot and sticks in the next.
+## Skill "Star Storm": every 30th throw opens 3 s of double-speed throwing, and the
+## purple stars of the storm slice through three robots.
+
+const STORM_EVERY := 30
+const STORM_MS := 3000
+const STORM_PIERCE := 3
+const SKILL_GLOW := Color("a46bff")
 
 
 func _init() -> void:
@@ -23,6 +30,8 @@ func _init() -> void:
 	color = Color("f2b33d")
 	trail_color = Color(1.0, 0.82, 0.4, 0.6)
 	sound_throw = "whirr"
+	skill_name = "Star Storm"
+	skill_text = "Every 30th star starts a 3 second storm: you throw twice as fast and each purple star slices through 3 robots."
 
 
 func build_mesh() -> Node3D:
@@ -44,3 +53,36 @@ func build_mesh() -> Node3D:
 
 func on_hit(_p: Projectile, h: Dictionary) -> void:
 	Fx.sparks(h.pos, color, 5, 3.5)
+
+
+# ---------------------------------------------------------------- skill
+
+func _storm_on() -> bool:
+	var until: int = Skills.count(id, "storm_until")
+	var now := Time.get_ticks_msec()
+	return until > now and until <= now + STORM_MS   # a stale value from an older session does not count
+
+
+## Purple ring: throws since the last storm out of 30; full while the storm runs.
+func skill_progress() -> float:
+	if _storm_on():
+		return 1.0
+	return minf(1.0, Skills.count(id, "throws") / float(STORM_EVERY))
+
+
+## The 30th star opens the storm. While it runs every star pierces 3 robots and the
+## next cooldown is halved; the storm's own throws do not count toward the next storm
+## (else firing non-stop would keep it on for ever).
+func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
+	if not _storm_on():
+		if not Skills.every(Skills.count(id, "throws"), STORM_EVERY):
+			return
+		Skills.put(id, "storm_until", Time.get_ticks_msec() + STORM_MS)
+		Audio.play("charge", t.hand.global_position, -4.0)
+	Skills.put(id, "throws", 0)
+	t._next_ok = TimeCtl.real_now() + cooldown * 0.5
+	for p in shots:
+		p.pierce_left = STORM_PIERCE
+		p.data["storm"] = true
+		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)

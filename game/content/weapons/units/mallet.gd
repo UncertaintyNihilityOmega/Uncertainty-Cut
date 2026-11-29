@@ -4,6 +4,14 @@ extends WeaponDef
 
 const SHOVE_RADIUS := 1.2     # robots this close to the impact get a smaller shove
 const SHOVE_FORCE := 4.0
+## Skill "Overwind": every 4th mallet is big, shoves twice as hard and shakes the floor on its first contact.
+const OVERWIND_EVERY := 4
+const BIG_SCALE := 1.5
+const BASE_RADIUS := 0.18     # hit_radius of a normal mallet (the big one sweeps 1.5x)
+const QUAKE_RADIUS := 3.0
+const QUAKE_DAMAGE := 1.0
+const QUAKE_KNOCKBACK := 6.0
+const SKILL_GLOW := Color("a46bff")
 
 
 func _init() -> void:
@@ -24,11 +32,13 @@ func _init() -> void:
 	spin = 14.0
 	spin_axis = Vector3.RIGHT
 	align_to_velocity = true
-	hit_radius = 0.18
+	hit_radius = BASE_RADIUS
 	color = Color("f2b33d")
 	trail_color = Color(1.0, 0.85, 0.45, 0.55)
 	sound_throw = "throw_heavy"
 	sound_hit = "thud_heavy"
+	skill_name = "Overwind"
+	skill_text = "Every 4th mallet is wound up: 50% bigger, twice the shove, and it shakes the floor around where it first lands."
 
 
 func build_mesh() -> Node3D:
@@ -49,7 +59,7 @@ func build_mesh() -> Node3D:
 	return root
 
 
-func on_hit(_p: Projectile, h: Dictionary) -> void:
+func on_hit(p: Projectile, h: Dictionary) -> void:
 	Fx.shake(0.25)
 	Fx.sparks(h.pos, color, 8, 4.0)
 	var hit_robot: Robot = h.robot
@@ -65,10 +75,63 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 		if away.length() < 0.05:
 			away = Vector3(h.dir.x, 0.0, h.dir.z)
 		other.vel += away.normalized() * SHOVE_FORCE / other.mass + Vector3.UP * 0.8
+	if p.data.get("big", false):
+		# the wound-up mallet shoves twice as hard: the engine applied one shove, add the second
+		if is_instance_valid(hit_robot) and not hit_robot.dead:
+			var kb := float(h.knockback) / hit_robot.mass
+			var dir := Vector3(h.dir.x, 0.0, h.dir.z).normalized()
+			hit_robot.vel += dir * kb + Vector3.UP * kb * 0.25
+		_quake(p, h.pos, hit_robot)
 
 
 func on_world_hit(p: Projectile, res: Dictionary) -> bool:
+	if p.data.get("big", false):
+		_quake(p, res.position, null)
 	if p.vel.length() > 8.0 and not p.spent:
 		Fx.sparks(res.position, color, 4, 2.5)
 		Fx.shake(0.08)
 	return false
+
+
+# ---------------------------------------------------------------- skill
+
+func skill_progress() -> float:
+	return (Skills.count(id, "throws") % OVERWIND_EVERY) / float(OVERWIND_EVERY - 1)
+
+
+func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
+	if not Skills.every(Skills.count(id, "throws"), OVERWIND_EVERY):
+		return
+	for p in shots:
+		p.data["big"] = true
+		p.data["skill"] = true
+		_scale_parts(p.visual, BIG_SCALE)
+		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
+	if shots.size() > 0:
+		Audio.play("charge", shots[0].global_position, -4.0)
+
+
+## The big mallet's 1.5x hit sphere lives on its own projectile (the def is shared).
+func on_tick(p: Projectile, _dt: float) -> void:
+	if p.data.get("big", false):
+		p.hit_radius = BASE_RADIUS * BIG_SCALE
+
+
+## Scales the parts of an item's mesh (the visual root itself is reset every tick by align_to_velocity).
+static func _scale_parts(visual: Node3D, f: float) -> void:
+	for ch in visual.get_children():
+		if ch is Node3D:
+			(ch as Node3D).position *= f
+			(ch as Node3D).scale *= f
+
+
+## The first floor or robot contact of a wound-up mallet shakes a 3 m ring (the robot it hit is shoved already).
+func _quake(p: Projectile, at: Vector3, hit_robot: Robot) -> void:
+	if p.data.get("quaked", false):
+		return
+	p.data["quaked"] = true
+	Fx.source_weapon = id
+	Fx.explode(at, QUAKE_RADIUS, QUAKE_DAMAGE, QUAKE_KNOCKBACK, color, [hit_robot] if hit_robot != null else [])
+	Fx.source_weapon = ""
+	Fx.shake(0.5)

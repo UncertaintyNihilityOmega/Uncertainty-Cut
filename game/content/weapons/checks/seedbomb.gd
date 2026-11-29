@@ -26,6 +26,7 @@ func run(c) -> Array:
 	var errs: Array = []
 	Save.data.loadout = ["seedbomb", "", ""]
 	Save.data.infusion = ""
+	Save.data.skills = {}
 	var lvl: Level = c.make_level(5, {"biome": "verdant", "encounter": "wave", "enemy": "scout"})
 	await c.arrive(lvl)
 	_park(lvl)
@@ -69,5 +70,59 @@ func run(c) -> Array:
 		errs.append("the seed bomb took only %.2f hp off three huddled scouts (expected 3+)" % (before - after))
 	if hurt < 2:
 		errs.append("only %d scouts were hurt by the blast (expected 2+)" % hurt)
+	errs.append_array(await _skills(c, lvl, st))
 	await c.free_level(lvl)
+	return errs
+
+
+func _splashes(lvl: Level) -> Array:
+	return lvl.get_tree().get_nodes_in_group("seed_splash")
+
+
+## Splash: a scout standing in the pollen takes at least 2 more ticks over 3 s.
+## Brood: the 5th bomb makes 3 bursts (3 splashes).
+func _skills(c, lvl: Level, st: Station) -> Array:
+	var errs: Array = []
+	Save.data.skills = {}
+	_park(lvl)
+	for s in _splashes(lvl):
+		s.queue_free()
+	await c.frames(3)
+	var w = Registry.weapons["seedbomb"]
+	var tick: float = w.get_script().get_script_constant_map()["BLAST_DAMAGE"] * w.get_script().get_script_constant_map()["SPLASH_FRAC"]
+	var r: Robot = st.spawn_robot("scout", st.to_world(Vector3(0.5, 0, -2.0)))
+	r.active = false
+	r.max_hp = 99.0
+	r.hp = 99.0
+	await c.frames(5)
+	lvl.thrower._next_ok = 0.0
+	await _burst_spot(c, lvl, st.to_world(Vector3(0, 0, -2.0)))
+	await c.frames(8)
+	var hp_a: float = r.hp
+	var seen: int = _splashes(lvl).size()
+	await c.frames(200)
+	var drop: float = hp_a - r.hp
+	var ticks: float = drop / tick
+	# the 5th throw
+	for s in _splashes(lvl):
+		s.queue_free()
+	await c.frames(3)
+	Skills.put("seedbomb", "throws", 4)
+	var prog: float = w.skill_progress()
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(st.to_world(Vector3(0, 0, -6.0)))
+	await c.frames(150)
+	var bursts: int = _splashes(lvl).size()
+	print("DATA seedbomb skill: splash disc(s) %d, scout lost %.2f more hp over 3 s (%.1f ticks of %.2f), ring %.2f, 5th throw made %d bursts" % [seen, drop, ticks, tick, prog, bursts])
+	if seen < 1:
+		errs.append("a burst left no pollen splash")
+	if ticks < 1.9:
+		errs.append("the scout in the splash took only %.1f ticks of splash damage over 3 s (expected 2+)" % ticks)
+	if bursts != 3:
+		errs.append("the 5th seed bomb made %d bursts (expected 3)" % bursts)
+	if prog < 0.99:
+		errs.append("the ring is %.2f before the 5th throw (expected 1.0)" % prog)
+	for s in _splashes(lvl):
+		s.queue_free()
+	Save.data.skills = {}
 	return errs

@@ -13,6 +13,7 @@ func run(c) -> Array:
 	var errs: Array = []
 	Save.data.loadout = ["leafrang", "", ""]
 	Save.data.infusion = ""
+	Save.data.skills = {}
 	var lvl: Level = c.make_level(5, {"biome": "verdant", "encounter": "wave", "enemy": "scout"})
 	await c.arrive(lvl)
 	_park(lvl)
@@ -56,10 +57,130 @@ func run(c) -> Array:
 	if is_instance_valid(p) and not p.is_queued_for_deletion():
 		errs.append("the leafrang projectile still exists after the check")
 	for deg in [-20.0, 0.0, 25.0]:
+		lvl.thrower._next_ok = 0.0
 		var e := await _mirror(c, lvl, deg)
 		if e != "":
 			errs.append(e)
+	errs.append_array(await _dance(c, lvl))
 	await c.free_level(lvl)
+	return errs
+
+
+## Removes every leafrang still in the air.
+func _clear_air(c, lvl: Level) -> void:
+	for p in lvl.get_tree().get_nodes_in_group("projectiles"):
+		if is_instance_valid(p):
+			p.queue_free()
+	await c.frames(3)
+
+
+## Angles (degrees, left of facing positive) of the flat directions of the shots.
+func _angles(lvl: Level, shots: Array) -> Array:
+	var fwd: Vector3 = lvl.thrower.facing()
+	var out: Array = []
+	for p in shots:
+		var v := Vector3(p.vel.x, 0.0, p.vel.z).normalized()
+		out.append(rad_to_deg(fwd.signed_angle_to(v, Vector3.UP)))
+	out.sort()
+	return out
+
+
+## Skill: 3rd throw = 3 blades 60 deg apart, 6th = 6 all round, 12th = a spinning line that hits a side scout.
+func _dance(c, lvl: Level) -> Array:
+	var errs: Array = []
+	Save.data.skills = {}
+	_park(lvl)
+	var w: WeaponDef = Registry.weapons["leafrang"]
+	await _clear_air(c, lvl)
+	# 3rd throw
+	Skills.put("leafrang", "throws", 2)
+	var prog: float = w.skill_progress()
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(lvl.player_eye() + lvl.thrower.facing() * 10.0)
+	var shots3: Array = []
+	for p in lvl.get_tree().get_nodes_in_group("projectiles"):
+		if p.def == w:
+			shots3.append(p)
+	var ang3: Array = _angles(lvl, shots3)
+	var ok3: bool = ang3.size() == 3
+	if ok3:
+		for i in 2:
+			var d: float = ang3[i + 1] - ang3[i]
+			if d < 55.0 or d > 65.0:
+				ok3 = false
+	if not ok3:
+		errs.append("the 3rd leafrang made %d blades at angles %s (expected 3, 55-65 deg apart)" % [shots3.size(), str(ang3)])
+	await _clear_air(c, lvl)
+	# 6th throw
+	Skills.put("leafrang", "throws", 5)
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(lvl.player_eye() + lvl.thrower.facing() * 10.0)
+	var shots6: Array = []
+	for p in lvl.get_tree().get_nodes_in_group("projectiles"):
+		if p.def == w:
+			shots6.append(p)
+	var ang6: Array = _angles(lvl, shots6)
+	var ok6: bool = ang6.size() == 6
+	if ok6:
+		for i in 5:
+			var d: float = ang6[i + 1] - ang6[i]
+			if d < 55.0 or d > 65.0:
+				ok6 = false
+	if not ok6:
+		errs.append("the 6th leafrang made %d blades at angles %s (expected 6, 60 deg apart)" % [shots6.size(), str(ang6)])
+	await _clear_air(c, lvl)
+	# 12th throw: the spinning line hits a scout standing 2 m to the side of the player
+	var fwd: Vector3 = lvl.thrower.facing()
+	var right := fwd.cross(Vector3.UP).normalized()
+	var spot: Vector3 = lvl.player.global_position + right * 2.0
+	var st: Station = lvl.current_station()
+	var side: Robot = st.spawn_robot("scout", spot)
+	side.active = false
+	side.max_hp = 99.0
+	side.hp = 99.0
+	await c.frames(3)
+	var hp0: float = side.hp
+	Skills.put("leafrang", "throws", 11)
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(lvl.player_eye() + fwd * 10.0)
+	var blades: Array = []
+	for p in lvl.get_tree().get_nodes_in_group("projectiles"):
+		if p.def == w:
+			blades.append(p)
+	var spinning := 0
+	for p in blades:
+		if p.data.get("spin", false):
+			spinning += 1
+	var closest := INF
+	var farthest := 0.0
+	for i in 80:
+		await c.frames(1)
+		for p in blades:
+			if is_instance_valid(p) and not p.is_queued_for_deletion():
+				var d: float = Vector2(p.global_position.x - lvl.player.global_position.x, p.global_position.z - lvl.player.global_position.z).length()
+				closest = minf(closest, d)
+				farthest = maxf(farthest, d)
+	var dealt: float = hp0 - side.hp
+	var left := 0
+	for p in blades:
+		if is_instance_valid(p) and not p.is_queued_for_deletion():
+			left += 1
+	print("DATA leafrang skill: ring before 3rd %.2f, 3 blades at %s, 6 blades at %s, 12th: %d spinning blades, within %.1f..%.1f m of the player, side scout took %.2f, %d blades left after 1.2 s" % [prog, str(ang3), str(ang6), spinning, closest, farthest, dealt, left])
+	if spinning != 6:
+		errs.append("the 12th leafrang made %d spinning blades (expected 6)" % spinning)
+	if closest > 2.5:
+		errs.append("the spinning blades never came within 2.5 m of the player (closest %.1f m)" % closest)
+	if dealt < w.damage - 0.01:
+		errs.append("the spinning line did not hit the scout standing 2 m to the side (damage %.2f)" % dealt)
+	if left > 0:
+		errs.append("%d spinning blades are still flying after the spin" % left)
+	if prog < 0.99:
+		errs.append("the ring is %.2f before the 3rd throw (expected 1.0)" % prog)
+	var path: PackedVector3Array = w.aim_path(lvl.thrower.hand.global_position, lvl.player_eye() + fwd * 10.0, w.speed)
+	if path.size() < 20 or path[path.size() - 1].distance_to(lvl.player_eye()) > 0.5:
+		errs.append("aim_path does not draw the loop home (%d points)" % path.size())
+	await _clear_air(c, lvl)
+	Save.data.skills = {}
 	return errs
 
 
@@ -72,6 +193,7 @@ func _mirror(c, lvl: Level, deg: float) -> String:
 	fwd = fwd.normalized()
 	var dir := fwd.rotated(Vector3.UP, -deg_to_rad(deg))
 	var hand: Vector3 = lvl.thrower.hand.global_position
+	Skills.put("leafrang", "throws", 0)   # keep the skill's 3rd-throw fan out of the mirror test
 	var p: Projectile = lvl.thrower.throw_toward(hand + dir * 12.0 + Vector3.UP * 0.2)[0]
 	var came_from := NAN
 	for i in 300:
