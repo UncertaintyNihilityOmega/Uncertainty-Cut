@@ -25,6 +25,8 @@ func defaults() -> Dictionary:
 		"seen_robots": [],       # robot types already introduced by the new-robot card
 		"daily": {},             # "YYYY-MM-DD" -> best Open World run on that day's seed {time, kills, distance}
 		"open_best": {"time": 0.0, "kills": 0, "distance": 0.0},
+		"skills": {},             # Islands weapon-skill counters (never reset; Open World counts per run)
+		"perm_buffs": {},         # Islands permanent buffs (SolarAegis, SolarPlasma…)
 	}
 
 

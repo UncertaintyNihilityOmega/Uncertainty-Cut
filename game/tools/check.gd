@@ -90,6 +90,8 @@ func _run() -> void:
 			await check_walking()
 		"bridges":
 			await check_bridges()
+		"skills":
+			await check_skills()
 		"cuts":
 			await check_cuts()
 		"open_world":
@@ -104,6 +106,7 @@ func _run() -> void:
 			await smoke_level(n)
 		await check_walking()
 		await check_bridges()
+		await check_skills()
 		await check_cuts()
 		await check_open_world()
 
@@ -554,6 +557,100 @@ func check_walking() -> void:
 		if local.x > st.size.x * 0.5 + 0.2:
 			fail(id, "the scout stepped past the edge (local x %.2f, half width %.2f)" % [local.x, st.size.x * 0.5])
 	await free_level(lvl)
+	ok(id)
+
+
+## Skills engine (v0.6): counters per mode, kills counted for the item that threw,
+## attack-speed cap, shield / bonus hearts / damage reduction, melee swing, buffs.
+func check_skills() -> void:
+	var id := "skills"
+	Save.data.skills = {}
+	Save.data.perm_buffs = {}
+	Save.data.loadout = ["kunai", "", ""]
+	var lvl := make_level(4, {"walk": true, "biome": "verdant", "encounter": "wave", "enemy": "scout"})
+	await frames(10)
+	for r in lvl.robots():
+		r.queue_free()
+	await frames(2)
+	var st := lvl.gen.stations[0]
+	# a kunai kill counts for the kunai, in the save (Islands)
+	var scout := st.spawn_robot("scout", lvl.player.global_position + lvl.thrower.facing() * 6.0, false)
+	scout.hp = 0.5
+	await frames(2)
+	lvl.thrower.throw_toward(aim_point(scout))
+	await frames(40)
+	if Skills.count("kunai", "kills") != 1 or Skills.count("kunai", "throws") < 1:
+		fail(id, "kunai kill not counted (kills %d, throws %d)" % [Skills.count("kunai", "kills"), Skills.count("kunai", "throws")])
+	if int(Save.data.skills.get("kunai", {}).get("kills", 0)) != 1:
+		fail(id, "Islands counters are not kept in the save")
+	# attack speed 20x is capped at one throw per MIN_COOLDOWN
+	Skills.add_buff("Test Rush", 5.0, {"attack_speed": 20.0, "damage": 1.5}, Color.RED)
+	if absf(Skills.mult("attack_speed") - 20.0) > 0.01 or not Skills.has_buff("Test Rush"):
+		fail(id, "buff multiplier not active")
+	var t0 := TimeCtl.real_now()
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(lvl.player.global_position + lvl.thrower.facing() * 10.0)
+	var cd := lvl.thrower._next_ok - t0
+	if cd < Skills.MIN_COOLDOWN - 0.005:
+		fail(id, "cooldown %.3f s under the cap %.2f s" % [cd, Skills.MIN_COOLDOWN])
+	Skills.remove_buff("Test Rush")
+	# shield, bonus hearts, damage reduction
+	lvl.god = false
+	lvl.shield = 1
+	lvl.shield_max = 1
+	var h0 := lvl.hearts
+	lvl.hurt_player(1, null)
+	if lvl.hearts != h0 or lvl.shield != 0:
+		fail(id, "the shield heart did not take the hit (hearts %d→%d, shield %d)" % [h0, lvl.hearts, lvl.shield])
+	Skills.grant_bonus_heart()
+	lvl._hurt_cd = 0.0
+	lvl.hurt_player(1, null)
+	if lvl.hearts != h0 or lvl.bonus_hearts != 0:
+		fail(id, "the bonus heart did not go first (hearts %d, bonus %d)" % [lvl.hearts, lvl.bonus_hearts])
+	Skills.add_buff("Test Aegis", 60.0, {"damage_taken": 0.7}, Color.CYAN)
+	for i in 3:
+		lvl._hurt_cd = 0.0
+		lvl.hurt_player(1, null)
+	if h0 - lvl.hearts != 2:
+		fail(id, "with 30%% damage reduction 3 hits cost %d hearts (expected 2)" % (h0 - lvl.hearts))
+	Skills.remove_buff("Test Aegis")
+	lvl.god = true
+	# melee: a test sword in slot 1 scraps a scout in front, and counts for the sword
+	var sword := WeaponDef.new()
+	sword.id = "test_sword"
+	sword.display_name = "Test Sword"
+	sword.melee = true
+	sword.damage = 50.0
+	sword.reach = 2.4
+	Registry.weapons["test_sword"] = sword
+	Save.data.loadout = ["test_sword", "", ""]
+	lvl.thrower.slot = 0
+	var front := lvl.player.global_position + lvl.thrower.facing() * 1.6
+	var target := st.spawn_robot("scout", front, false)
+	var behind := st.spawn_robot("scout", lvl.player.global_position - lvl.thrower.facing() * 1.6, false)
+	await frames(2)
+	var hits: Array = lvl.thrower.swing()
+	await frames(4)
+	if hits.size() != 1 or (is_instance_valid(target) and not target.dead):
+		fail(id, "the sword swing hit %d robots (expected only the one in front)" % hits.size())
+	if Skills.count("test_sword", "kills") != 1:
+		fail(id, "the sword kill was not counted")
+	if is_instance_valid(behind) and behind.dead:
+		fail(id, "the swing hit a robot behind the player")
+	Registry.weapons.erase("test_sword")
+	Save.data.loadout = ["kunai", "", ""]
+	await free_level(lvl)
+	# Open World: counters belong to the run, not the save
+	var ow := OpenWorld.new("skills")
+	ow.god = true
+	Game.level = ow
+	add_child(ow)
+	await frames(5)
+	Skills.add("kunai", "kills", 5)
+	if Skills.count("kunai", "kills") != 5 or int(Save.data.skills.get("kunai", {}).get("kills", 0)) != 1:
+		fail(id, "Open World counters leaked into the save (run %d, save %d)" % [Skills.count("kunai", "kills"), int(Save.data.skills.get("kunai", {}).get("kills", 0))])
+	await free_level(ow)
+	Save.data.skills = {}
 	ok(id)
 
 

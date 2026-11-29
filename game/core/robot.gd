@@ -43,6 +43,7 @@ var body_root: Node3D
 var statuses := {}           # name -> {t: seconds left, ...}
 var last_sharp := false      # was the last throwable that hit it sharp? decides cut vs burst on death
 var last_hit_pos := Vector3.ZERO
+var last_weapon_id := ""    # item that dealt the last hit (its bees and splashes count as it); for skills
 var last_hit_dir := Vector3.FORWARD
 
 var _attack_t := 0.0
@@ -393,6 +394,13 @@ func _remember_hit(h: Dictionary) -> void:
 		last_sharp = bool(h["sharp"])
 	elif pj != null and is_instance_valid(pj) and pj is Projectile and (pj as Projectile).def != null:
 		last_sharp = (pj as Projectile).def.is_sharp()
+	var wid: String = str(h.get("weapon", ""))
+	if wid == "" and pj != null and is_instance_valid(pj) and pj is Projectile:
+		wid = (pj as Projectile).owner_id
+	if wid == "":
+		wid = Fx.source_weapon
+	if wid != "":
+		last_weapon_id = wid
 	last_hit_pos = h.get("pos", global_position + Vector3.UP)
 	var d: Vector3 = h.get("dir", Vector3.FORWARD)
 	if d.length() > 0.01:

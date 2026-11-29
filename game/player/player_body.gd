@@ -105,7 +105,7 @@ func _physics_process(dt: float) -> void:
 		if Input.is_action_just_pressed("dash") and not level.finished and _dash_cd <= 0.0 and (is_on_floor() or not _air_dash_used):
 			_start_dash(wish)
 		var sprinting := Input.is_action_pressed("dash") and is_on_floor()
-		var want := wish * WALK * (SPRINT if sprinting else 1.0)
+		var want := wish * WALK * Skills.mult("move_speed") * (SPRINT if sprinting else 1.0)
 		var acc := ACCEL if is_on_floor() else ACCEL * AIR_CONTROL
 		if _dash_t > 0.0:
 			_dash_t -= dt
@@ -143,7 +143,8 @@ func _start_dash(wish: Vector3) -> void:
 		d = -global_basis.z
 	d.y = 0.0
 	_dash_dir = d.normalized()
-	_dash_t = DASH_TIME
+	# an item can stretch the dash while held (the scythe: x2 range)
+	_dash_t = DASH_TIME * (level.thrower.weapon().dash_mult if level and level.thrower else 1.0)
 	_dash_cd = DASH_COOLDOWN
 	if not is_on_floor():
 		_air_dash_used = true

@@ -165,6 +165,7 @@ func _build_detail() -> void:
 	desc.custom_minimum_size.x = 340
 	_detail.add_child(desc)
 	_detail.add_child(UiKit.stat_list(d.stat_lines()))
+	_detail.add_child(UiKit.skill_block(d))
 	if d is WeaponDef:
 		var row := UiKit.hbox(8)
 		for i in 3:

@@ -241,6 +241,8 @@ func _build_detail() -> void:
 	desc.custom_minimum_size.x = 380
 	_detail.add_child(desc)
 	_detail.add_child(UiKit.stat_list(_stats(kind, _selected)))
+	if kind == "weapon":
+		_detail.add_child(UiKit.skill_block(Registry.weapons[_selected]))
 
 
 func _description(kind: String, id: String) -> String:

@@ -50,6 +50,14 @@ func _ready() -> void:
 		await get_tree().process_frame
 	await wait(0.4)
 	Game.banner("ISLAND CLEAR")   # shows the top-line popup in the shot
+	if "--skills-demo" in OS.get_cmdline_user_args():
+		# v0.6 HUD pieces: bonus hearts, a shield heart, two buffs
+		for i in 3:
+			Skills.grant_bonus_heart()
+		lvl.shield_max = 1
+		lvl.shield = 1
+		Skills.add_buff("SolarVampire", 42.0, {"attack_speed": 20.0}, Color("ff5a7a"))
+		Skills.add_buff("SolarAegis", 0.0, {"damage_taken": 0.7}, Color("f2b33d"), true)
 	await wait(0.3)
 	await snap("play")
 	TimeCtl.set_enabled(true)

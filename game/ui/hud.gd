@@ -19,6 +19,9 @@ void fragment() {
 var _level_lbl: Label
 var _pips: Label
 var _hearts: Label
+var _extra: RichTextLabel     # bonus hearts (gold) and shield hearts (cyan)
+var _buffs: RichTextLabel     # active buffs with time left
+var _rings: Array[SkillRing] = []
 var _slow_switch: CheckButton
 var _slow_panel: PanelContainer
 var _slots: Array[PanelContainer] = []
@@ -74,6 +77,10 @@ func _ready() -> void:
 	_hearts.add_theme_color_override("font_outline_color", UiKit.MOSS)
 	_hearts.add_theme_constant_override("outline_size", 8)
 	tl.add_child(_hearts)
+	_extra = _rich(24)
+	tl.add_child(_extra)
+	_buffs = _rich(19)
+	tl.add_child(_buffs)
 
 	# top-right: slow-mo switch + pause
 	_slow_panel = UiKit.panel()
@@ -115,6 +122,9 @@ func _ready() -> void:
 		p.add_child(v)
 		var pv := ItemPreview.new("", 62)
 		v.add_child(pv)
+		var ring := SkillRing.new()
+		p.add_child(ring)
+		_rings.append(ring)
 		var nm := UiKit.label("%d" % (i + 1), 13, UiKit.MOSS, HORIZONTAL_ALIGNMENT_CENTER)
 		v.add_child(nm)
 		bar.add_child(p)
@@ -176,6 +186,7 @@ func refresh() -> void:
 	for i in 3:
 		var id := Save.loadout_id(i)
 		_slot_prev[i].set_item(id)
+		_rings[i].weapon_id = id
 		_slot_names[i].text = "%d  %s" % [i + 1, Registry.item_name(id) if id != "" else "-"]
 		var on := i == cur
 		_slots[i].add_theme_stylebox_override("panel", UiKit.box(UiKit.PAPER if on else Color(UiKit.PAPER, 0.55), 14, UiKit.SUN if on else Color(0, 0, 0, 0), 3 if on else 0, 8))
@@ -204,7 +215,20 @@ func _process(_dt: float) -> void:
 		return
 	var lvl: Level = Game.level
 	if lvl and is_instance_valid(lvl) and not lvl.preview:
-		_hearts.text = "♥".repeat(lvl.hearts) + "♡".repeat(maxi(0, lvl.max_hearts - lvl.hearts))
+		_hearts.text = hearts_text(lvl.hearts, lvl.max_hearts)
+		var ex := ""
+		if lvl.bonus_hearts > 0:
+			ex += "[color=#f2b33d]%s[/color]  " % (("♥ x %d" % lvl.bonus_hearts) if lvl.bonus_hearts > 10 else "♥".repeat(lvl.bonus_hearts))
+		if lvl.shield_max > 0:
+			ex += "[color=#7fe3ff]%s[/color][color=#7fe3ff80]%s[/color]" % ["♦".repeat(lvl.shield), "♢".repeat(maxi(0, lvl.shield_max - lvl.shield))]
+			if lvl.shield < lvl.shield_max:
+				ex += " [color=#7fe3ff]%ds[/color]" % int(ceil(lvl.shield_t))
+		_extra.text = ex
+		var bt := ""
+		for b in Skills.all_buffs():
+			var left: float = b.left
+			bt += "[color=#%s]%s %s[/color]   " % [Color(b.color).to_html(false), b.name, "∞" if left == INF else "%d:%02d" % [int(left) / 60, int(left) % 60]]
+		_buffs.text = bt
 		if lvl is OpenWorld:
 			var ow := lvl as OpenWorld
 			_pips.text = "%s  ·  seed %s  ·  %d scrapped  ·  %d:%02d" % [ow.biome_name(), ow.seed_text, int(lvl.stats.kills), int(lvl.stats.time) / 60, int(lvl.stats.time) % 60]
@@ -221,6 +245,27 @@ func _process(_dt: float) -> void:
 
 ## A small one-line popup under the compass for 2.5 s; at most TOAST_MAX at once
 ## (the oldest goes first). Replaces the old centre banner (user, 2026-11-29).
+## Hearts as symbols, or "♥ x N" once there are more than 10 (user, 2026-11-29).
+static func hearts_text(have: int, most: int) -> String:
+	if most > 10:
+		return "♥ x %d" % have
+	return "♥".repeat(have) + "♡".repeat(maxi(0, most - have))
+
+
+func _rich(size: int) -> RichTextLabel:
+	var r := RichTextLabel.new()
+	r.bbcode_enabled = true
+	r.fit_content = true
+	r.scroll_active = false
+	r.autowrap_mode = TextServer.AUTOWRAP_OFF
+	r.custom_minimum_size = Vector2(420, 0)
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	r.add_theme_font_size_override("normal_font_size", size)
+	r.add_theme_color_override("font_outline_color", UiKit.MOSS)
+	r.add_theme_constant_override("outline_size", 6)
+	return r
+
+
 func show_banner(text: String) -> void:
 	while _toasts.get_child_count() >= TOAST_MAX:
 		var old := _toasts.get_child(0)

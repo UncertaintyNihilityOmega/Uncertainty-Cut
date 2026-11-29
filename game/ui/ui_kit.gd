@@ -144,6 +144,21 @@ static func knob(fill: Color, ring: Color, px := 24) -> ImageTexture:
 
 
 ## Stats in blue, one line each (item cards in the satchel and the library).
+const SKILL := Color("8a4fd8")   # weapon skills are written in purple (user, 2026-11-29)
+
+
+## The purple skill lines of an item ("" skill = an empty box), shown under the blue stats.
+static func skill_block(d: Variant, size := 15) -> VBoxContainer:
+	var v := vbox(1)
+	if d is WeaponDef and (d as WeaponDef).skill_text != "":
+		var w := d as WeaponDef
+		var l := label("✦ %s: %s" % [w.skill_name if w.skill_name != "" else "Skill", w.skill_text], size, SKILL)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 340
+		v.add_child(l)
+	return v
+
+
 static func stat_list(lines: Array, size := 15) -> VBoxContainer:
 	var v := vbox(1)
 	for line in lines:

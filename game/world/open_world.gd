@@ -86,6 +86,7 @@ func _ready() -> void:
 	thrower = Thrower.new()
 	thrower.level = self
 	cam.add_child(thrower)
+	start_skill_hearts()
 	_last_pos = player.global_position
 	current = -1
 	traveling = false

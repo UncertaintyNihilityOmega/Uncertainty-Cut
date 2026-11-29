@@ -22,6 +22,7 @@ var spent := false        # no longer deals damage (bounced off, dropping)
 var data := {}
 var visual: Node3D
 var hit_robots: Array = []
+var owner_id := ""         # the thrown item this came from (child pieces keep it): skills count its kills
 
 var _exclude: Array[RID] = []
 var _stuck_t := 0.0
@@ -37,6 +38,8 @@ func setup(d: WeaponDef, e: ElementDef, from: Vector3, velocity: Vector3) -> voi
 	gravity = d.gravity
 	pierce_left = d.pierce
 	bounces_left = d.bounces
+	owner_id = d.id
+	damage_mult *= Skills.mult("damage")
 	if e:
 		damage_mult *= e.damage_mult
 
@@ -231,6 +234,7 @@ func hit_info(robot: Robot, area: Area3D, part: Node3D, pos: Vector3, normal: Ve
 		"part": part,
 		"robot": robot,
 		"projectile": self,
+		"weapon": owner_id,
 		"killed": false,
 	}
 
@@ -273,7 +277,9 @@ func finish() -> void:
 
 ## Area damage helper for weapons and infusions.
 func explode(radius: float, dmg: float, kb: float, color: Color) -> void:
+	Fx.source_weapon = owner_id
 	Fx.explode(global_position, radius, dmg * damage_mult, kb, color, hit_robots)
+	Fx.source_weapon = ""
 
 
 # ---------------------------------------------------------------- helpers for weapon and infusion units
@@ -284,6 +290,7 @@ func spawn_child(d: WeaponDef, from: Vector3, velocity: Vector3, inherit_element
 	var p := Projectile.new()
 	p.setup(d, element if inherit_element else null, from, velocity)
 	p.damage_mult = damage_mult
+	p.owner_id = owner_id
 	if Game.level:
 		Game.level.add_projectile(p)
 	else:

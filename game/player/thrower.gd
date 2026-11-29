@@ -89,11 +89,13 @@ func _cycle(d: int) -> void:
 func can_throw() -> bool:
 	var gliding := level != null and level.autopilot and level.traveling
 	return level != null and not gliding and not level.finished and not get_tree().paused \
-		and TimeCtl.real_now() >= _next_ok
+		and TimeCtl.real_now() >= _next_ok and level.shots_root.get_child_count() < Skills.MAX_SHOTS
 
 
 func _process(dt: float) -> void:
 	var real_dt := TimeCtl.real_dt
+	if level and not level.preview and not level.finished:
+		Skills.tick(level, real_dt)
 	_bob += real_dt
 	_pop = minf(1.0, _pop + real_dt * 7.0)
 	hand.position = Vector3(0.3, -0.27 + sin(_bob * 2.0) * 0.01, -0.75)
@@ -124,6 +126,9 @@ func throw_at(screen_pos: Vector2) -> Array[Projectile]:
 func throw_toward(target: Vector3) -> Array[Projectile]:
 	var w := weapon()
 	var e := infusion()
+	if w.melee:
+		swing()
+		return [] as Array[Projectile]
 	var start := hand.global_position
 	var spd := w.speed * (e.speed_mult if e else 1.0)
 	var to := target - start
@@ -139,13 +144,86 @@ func throw_toward(target: Vector3) -> Array[Projectile]:
 		p.setup(w, e, start, v.rotated(Vector3.UP, off))
 		level.add_projectile(p)
 		out.append(p)
-	_next_ok = TimeCtl.real_now() + w.cooldown * (e.cooldown_mult if e else 1.0)
+	_set_cooldown(w, e)
 	_pop = 0.0
 	level.stats.throws += 1
 	Game.note("throws")
 	TimeCtl.notify_throw()
 	Audio.play(w.sound_throw, start, -2.0)
+	Skills.add(w.id, "throws")
+	w.on_skill_throw(self, out, target)
 	return out
+
+
+## Cooldown after a throw or swing: faster with attack-speed buffs, never below the cap.
+func _set_cooldown(w: WeaponDef, e: ElementDef) -> void:
+	var cd := w.cooldown * (e.cooldown_mult if e else 1.0) / maxf(Skills.mult("attack_speed"), 0.01)
+	_next_ok = TimeCtl.real_now() + maxf(cd, Skills.MIN_COOLDOWN)
+
+
+## Launches one more projectile of an item from a skill (with the current infusion).
+func launch(w: WeaponDef, from: Vector3, velocity: Vector3) -> Projectile:
+	var p := Projectile.new()
+	p.setup(w, infusion(), from, velocity)
+	level.add_projectile(p)
+	return p
+
+
+## Where the player faces right now, flat (angles of skill blades are measured from it).
+func facing() -> Vector3:
+	var cam := level.cam if level and level.cam else get_viewport().get_camera_3d()
+	var f := -cam.global_basis.z if cam else Vector3.FORWARD
+	f.y = 0.0
+	return f.normalized() if f.length() > 0.01 else Vector3.FORWARD
+
+
+## Melee (prism sword, scythe): hits every robot within reach inside the arc in front.
+func swing() -> Array:
+	var w := weapon()
+	var e := infusion()
+	var shape := w.swing_shape()
+	var reach_m := float(shape.get("reach", w.reach))
+	var half := deg_to_rad(float(shape.get("arc_deg", w.arc_deg))) * 0.5
+	var eye := level.player_eye()
+	var fwd := facing()
+	var hits: Array = []
+	for r in level.robots_near(eye, reach_m + 2.0):
+		var c := Projectile.chest(r)
+		var flat := Vector3(c.x - eye.x, 0.0, c.z - eye.z)
+		if flat.length() > reach_m + 0.4 * r.scale_factor or absf(c.y - eye.y) > 2.5 * r.scale_factor:
+			continue
+		if flat.length() > 0.3 and fwd.angle_to(flat.normalized()) > half:
+			continue
+		var dir := flat.normalized() if flat.length() > 0.01 else fwd
+		var h := {"pos": c, "dir": dir, "normal": -dir,
+			"damage": w.damage * float(shape.get("damage_mult", 1.0)) * Skills.mult("damage") * (e.damage_mult if e else 1.0),
+			"knockback": w.knockback, "weakspot": false, "armor": 1.0, "part": null, "robot": r,
+			"projectile": null, "killed": false, "sharp": w.is_sharp(), "weapon": w.id}
+		r.take_hit(h)
+		hits.append(h)
+	_swing_fx(w, fwd, eye, reach_m, half)
+	_set_cooldown(w, e)
+	_pop = 0.0
+	level.stats.throws += 1
+	level.stats.hits += hits.size()
+	Game.note("throws")
+	TimeCtl.notify_throw()
+	Audio.play(w.sound_throw, eye, -2.0)
+	Skills.add(w.id, "throws")
+	w.on_swing(self, hits)
+	return hits
+
+
+func _swing_fx(w: WeaponDef, fwd: Vector3, eye: Vector3, reach_m: float, half: float) -> void:
+	for k in 7:
+		var a := lerpf(half, -half, k / 6.0)
+		Fx.sparks(eye + fwd.rotated(Vector3.UP, a) * reach_m * 0.8 + Vector3.DOWN * 0.35, w.trail_color, 3, 2.5)
+	if _hand_mesh:
+		var tw := create_tween()
+		tw.set_ignore_time_scale(true)
+		_hand_mesh.rotation_degrees = Vector3(12, 70, -25)
+		tw.tween_property(_hand_mesh, "rotation_degrees", Vector3(12, -60, -25), w.swing_time * 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_hand_mesh, "rotation_degrees", Vector3(12, 18, -25), w.swing_time * 0.4)
 
 
 ## The current weapon's path from the hand to where the player aims (direction line).

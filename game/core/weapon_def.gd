@@ -32,6 +32,16 @@ var sound_throw := "throw_light"
 var sound_hit := ""            # optional extra sound on robot hit
 var sharp := -1                # 1 sharp, 0 blunt, -1 = from category (blade, disc = sharp)
 var effects: Array[String] = []  # special effects shown on the item card, one line each
+# v0.6 skills (core/skills.gd). Counters: Skills.count(id, "throws" | "kills" | own keys).
+var skill_name := ""           # shown in purple under the blue stats, e.g. "Leaf Dance"
+var skill_text := ""           # what the skill does, one or two sentences
+var melee := false             # left mouse swings it (reach, arc_deg) instead of throwing
+var reach := 2.2               # melee: metres in front of the player
+var arc_deg := 100.0           # melee: width of the swing
+var swing_time := 0.22         # melee: seconds the swing animation takes
+var dash_mult := 1.0           # dash range x this while the item is held
+var slot_shield := 0           # shield hearts while the item sits in any of the 3 slots
+var shield_regen := 60.0       # seconds for a broken shield heart to come back
 
 
 ## The visual. Must return a new node each call (it is used for the hand model,
@@ -68,6 +78,8 @@ func on_world_hit(_p: Projectile, _res: Dictionary) -> bool:
 ## Override for items that fly differently (the leafrang's loop).
 func aim_path(start: Vector3, target: Vector3, spd: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	if melee:
+		return out
 	var to := target - start
 	var t := maxf(to.length() / maxf(spd, 0.1), 0.02)
 	var v := to / t
@@ -76,6 +88,37 @@ func aim_path(start: Vector3, target: Vector3, spd: float) -> PackedVector3Array
 		var s := t * i / 24.0
 		out.append(start + v * s + Vector3.DOWN * 0.5 * gravity * s * s)
 	return out
+
+
+## -------- skill hooks (v0.6). Every hook is optional.
+
+## 0..1 for the purple ring on the HUD slot (1 = charged / next one is special);
+## -1 = no ring.
+func skill_progress() -> float:
+	return -1.0
+
+
+## After every throw of this item (Skills "throws" already counted). shots = the
+## projectiles just launched; add more with t.launch(self, from, velocity) and use
+## t.facing() for angles measured from where the player faces right now.
+func on_skill_throw(_t: Thrower, _shots: Array, _target: Vector3) -> void:
+	pass
+
+
+## Every scrapped robot while this item is in a slot (held or not). by = id of the
+## item that scrapped it ("" if unknown). Skills "kills" for that item is already counted.
+func on_any_kill(_r: Robot, _by: String) -> void:
+	pass
+
+
+## Melee: the shape of the next swing (a charged swing can be bigger).
+func swing_shape() -> Dictionary:
+	return {"reach": reach, "arc_deg": arc_deg, "damage_mult": 1.0}
+
+
+## Melee: after a swing; hits = the hit dictionaries of the robots it struck.
+func on_swing(_t: Thrower, _hits: Array) -> void:
+	pass
 
 
 ## Called when the projectile's lifetime ends (not when it sticks).
@@ -109,9 +152,16 @@ func stat_lines() -> Array[String]:
 	if count > 1:
 		per_hit = "Damage: %s per piece, %d pieces per throw (%s° apart)" % [num(damage), count, num(spread_deg)]
 	out.append(per_hit)
-	out.append("Throw rate: %.1f per second (cooldown %.2f s)" % [1.0 / maxf(cooldown, 0.01), cooldown])
-	var arc := "straight" if gravity < 4.0 else ("low arc" if gravity < 9.0 else "high arc")
-	out.append("Flight: %s m/s, %s" % [num(speed), arc])
+	if melee:
+		out.append("Swing: %.1f per second, reach %s m, %s° wide" % [1.0 / maxf(cooldown, 0.01), num(reach), num(arc_deg)])
+	else:
+		out.append("Throw rate: %.1f per second (cooldown %.2f s)" % [1.0 / maxf(cooldown, 0.01), cooldown])
+		var arc := "straight" if gravity < 4.0 else ("low arc" if gravity < 9.0 else "high arc")
+		out.append("Flight: %s m/s, %s" % [num(speed), arc])
+	if dash_mult != 1.0:
+		out.append("While held: dash range x%s" % num(dash_mult))
+	if slot_shield > 0:
+		out.append("In a slot: %d shield heart%s, back %d s after it breaks" % [slot_shield, "" if slot_shield == 1 else "s", int(shield_regen)])
 	var push := knockback * knockback / 18.0
 	var word := "light" if knockback < 3.0 else ("medium" if knockback < 7.0 else ("strong" if knockback < 11.0 else "huge"))
 	out.append("Knockback: %s, %s (shoves a scout about %s m)" % [num(knockback), word, num(push)])
@@ -123,7 +173,8 @@ func stat_lines() -> Array[String]:
 		out.append("Ricochet: %d bounce%s, keeps %d%% speed each" % [bounces, "" if bounces == 1 else "s", int(bounce_keep * 100.0)])
 	if hit_radius > 0.0:
 		out.append("Hit size: %s m wide (easier to land)" % num(hit_radius * 2.0))
-	out.append("Sticks where it lands" if stick else "Drops or flies on after a hit")
+	if not melee:
+		out.append("Sticks where it lands" if stick else "Drops or flies on after a hit")
 	for e in effects:
 		out.append(e)
 	return out

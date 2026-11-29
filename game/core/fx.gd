@@ -3,6 +3,8 @@ extends Node
 ## camera shake, explosions (with damage), robot shattering into scrap.
 
 signal hurt
+
+var source_weapon := ""   # set around explode() by projectiles, so kills count for that item
 signal popup_text(text: String)
 
 const MAX_SCRAP := 160
@@ -126,7 +128,7 @@ func explode(pos: Vector3, radius: float, dmg: float, kb: float, color: Color, e
 		var falloff := clampf(1.0 - dir.length() / (radius + 0.5), 0.3, 1.0)
 		r.take_hit({"pos": r.global_position + Vector3.UP, "dir": dir.normalized(), "normal": -dir.normalized(),
 			"damage": dmg * falloff, "knockback": kb * falloff, "weakspot": false, "armor": 1.0,
-			"part": null, "robot": r, "projectile": null, "killed": false, "sharp": false})
+			"part": null, "robot": r, "projectile": null, "killed": false, "sharp": false, "weapon": source_weapon})
 	for b in get_tree().get_nodes_in_group("breakables"):
 		if b is Node3D and (b as Node3D).global_position.distance_to(pos) < radius + 0.5 and b.has_method("shatter"):
 			b.shatter(pos, (b.global_position - pos).normalized() * 8.0)

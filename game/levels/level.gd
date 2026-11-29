@@ -30,6 +30,16 @@ var robots_root: Node3D
 var scrap_root: Node3D
 var shots_root: Node3D
 var stats := {"kills": 0, "throws": 0, "hits": 0, "falls": 0, "time": 0.0, "hurt": 0}
+# v0.6 skills (core/skills.gd): run_skills = Open World counters for this run; run_buffs = timed
+# buffs (and run-permanent ones in Open World); bonus/shield hearts are taken before hearts.
+var run_skills := {}
+var run_buffs := {}
+var aura_t := {}
+var bonus_hearts := 0
+var shield := 0
+var shield_max := 0
+var shield_t := 60.0
+var _dmg_carry := 0.0
 
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
@@ -82,6 +92,7 @@ func _ready() -> void:
 	thrower = Thrower.new()
 	thrower.level = self
 	cam.add_child(thrower)
+	start_skill_hearts()
 	_make_beacon()
 	Audio.music(gen.biome.music)
 	if autopilot:
@@ -285,10 +296,36 @@ func _final_stats(did_win: bool) -> Dictionary:
 	return s
 
 
+## Bonus hearts earned so far, and a full shield from the items in the slots.
+func start_skill_hearts() -> void:
+	bonus_hearts = Skills.count("_player", "bonus_max")
+	for w in Skills.slotted():
+		shield_max += w.slot_shield
+		if w.slot_shield > 0:
+			shield_t = w.shield_regen
+	shield = shield_max
+
+
 func hurt_player(dmg: int, _source: Node) -> void:
 	if finished or _hurt_cd > 0.0 or god:
 		return
 	_hurt_cd = 0.4
+	# a shield heart takes the whole hit, then comes back after shield_regen s
+	if shield > 0:
+		shield -= 1
+		Fx.popup(player_eye() + Vector3.FORWARD * 0.5, "SHIELD", Color("7fe3ff"), 44)
+		Audio.play("hit_metal")
+		return
+	# damage reduction buffs: the fraction carries over to the next hit
+	var d := float(dmg) * Skills.mult("damage_taken") + _dmg_carry
+	dmg = int(floor(d + 0.0001))
+	_dmg_carry = d - float(dmg)
+	if dmg <= 0:
+		Audio.play("hit_metal")
+		return
+	var from_bonus := mini(bonus_hearts, dmg)
+	bonus_hearts -= from_bonus
+	dmg -= from_bonus
 	hearts -= dmg
 	stats.hurt += dmg
 	Fx.shake(0.6)
@@ -353,6 +390,7 @@ func _on_robot_died(_r: Robot, how: String) -> void:
 	if not _r.counts_as_kill:
 		return
 	stats.kills += 1
+	Skills.on_kill(_r, _r.last_weapon_id)
 	Game.note("kills")
 	if how == "fall":
 		stats.falls += 1
