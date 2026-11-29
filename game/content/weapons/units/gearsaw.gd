@@ -4,6 +4,10 @@ extends WeaponDef
 ## it into the middle of a crowd and let it do the walking.
 
 const RICOCHET_RANGE := 8.0   # metres from the saw to the next robot it may chase
+const OVERCLOCK_AT := 10      # ricochets between robots that charge the next saw
+const BIG_SCALE := 1.5        # size of the overclocked saw
+const BIG_PIERCE := 6         # robots it passes after the first (6 ricochets instead of 3)
+const SKILL_GLOW := Color("a46bff")
 
 
 func _init() -> void:
@@ -30,6 +34,8 @@ func _init() -> void:
 	trail_color = Color(1.0, 0.85, 0.4, 0.6)
 	sound_throw = "whirr"
 	sound_hit = "saw_spin"
+	skill_name = "Overclock"
+	skill_text = "After 10 ricochets between robots, the next saw is 1.5x bigger, glows purple and swings on to 6 robots instead of 3."
 
 
 func build_mesh() -> Node3D:
@@ -60,6 +66,8 @@ func on_hit(p: Projectile, h: Dictionary) -> void:
 	var speed_now: float = maxf(p.vel.length(), 1.0)
 	p.vel = (Projectile.chest(next) - p.global_position).normalized() * speed_now
 	p.data["ricochets"] = int(p.data.get("ricochets", 0)) + 1
+	if not p.data.get("overclock", false):
+		Skills.add(id, "bounces")   # the overclocked saw itself does not count
 	Fx.sparks(h.pos, color, 8, 4.0)
 	Audio.play("hit_metal", h.pos, -6.0)
 
@@ -80,3 +88,31 @@ func _next_target(p: Projectile, h: Dictionary) -> Robot:
 			best_d = d
 			best = r
 	return best
+
+
+# ---------------------------------------------------------------- skill
+
+## Purple ring: full when the next saw is the overclocked one.
+func skill_progress() -> float:
+	return minf(1.0, Skills.count(id, "bounces") / float(OVERCLOCK_AT))
+
+
+func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
+	if Skills.count(id, "bounces") < OVERCLOCK_AT:
+		return
+	Skills.put(id, "bounces", 0)
+	for p in shots:
+		p.data["overclock"] = true
+		p.data["skill"] = true
+		p.pierce_left = BIG_PIERCE
+		p.hit_radius = hit_radius * BIG_SCALE
+		# the engine re-aims the visual root every tick, so the parts are scaled one by one
+		var kids: Array[Node] = p.visual.get_children()
+		for i in kids.size():
+			var part := kids[i] as Node3D
+			part.scale *= BIG_SCALE
+			part.position *= BIG_SCALE
+			if part is MeshInstance3D and i >= 1 and i <= 8:   # the eight teeth
+				(part as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.5)
+		Fx.sparks(p.global_position, SKILL_GLOW, 10, 3.0)
+	Audio.play("charge", shots[0].global_position if shots.size() > 0 else Vector3.ZERO, -4.0)

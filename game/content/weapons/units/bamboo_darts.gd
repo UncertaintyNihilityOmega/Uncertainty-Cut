@@ -3,6 +3,11 @@ extends WeaponDef
 ## on its own, but at close range the whole fan lands on one robot, and at
 ## range it covers a small crowd.
 
+const VOLLEY_EVERY := 4       # every Nth throw is a volley
+const VOLLEY_DARTS := 7
+const VOLLEY_FAN_DEG := 40.0  # edge to edge
+const SKILL_GLOW := Color("a46bff")
+
 
 func _init() -> void:
 	id = "bamboo_darts"
@@ -22,6 +27,8 @@ func _init() -> void:
 	trail_color = Color(0.8, 1.0, 0.55, 0.5)
 	sound_throw = "throw_light"
 	sound_hit = "stick"
+	skill_name = "Volley"
+	skill_text = "Every 4th throw fires 7 darts in a wide 40 degree fan instead of 3, so one flick sweeps a whole row of robots."
 
 
 func build_mesh() -> Node3D:
@@ -40,3 +47,35 @@ func build_mesh() -> Node3D:
 	root.add_child(Mk.prism(Vector3(0.07, 0.15, 0.01), feather, Vector3(0, 0.03, 0.2), Vector3(-90, 0, 0), 0.0, 0.6))
 	root.add_child(Mk.prism(Vector3(0.07, 0.15, 0.01), feather, Vector3(0.03, 0, 0.2), Vector3(-90, 0, 90), 0.0, 0.6))
 	return root
+
+
+# ---------------------------------------------------------------- skill
+
+## Purple ring: full when the next throw is the 4th (the volley).
+func skill_progress() -> float:
+	return (Skills.count(id, "throws") % VOLLEY_EVERY) / float(VOLLEY_EVERY - 1)
+
+
+## The 4th throw spreads its 3 darts over a 40 degree fan and adds 4 more between them.
+func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
+	if shots.is_empty() or not Skills.every(Skills.count(id, "throws"), VOLLEY_EVERY):
+		return
+	var aim: Vector3 = (shots[shots.size() / 2] as Projectile).vel   # the middle dart flies along the aim
+	var from: Vector3 = (shots[0] as Projectile).global_position
+	var step: float = deg_to_rad(VOLLEY_FAN_DEG) / float(VOLLEY_DARTS - 1)
+	var fan: Array = []
+	for i in VOLLEY_DARTS:
+		var v: Vector3 = aim.rotated(Vector3.UP, (i - (VOLLEY_DARTS - 1) * 0.5) * step)
+		if i < shots.size():
+			(shots[i] as Projectile).vel = v
+			fan.append(shots[i])
+		else:
+			var extra: Projectile = t.launch(self, from, v)
+			extra.data["child"] = true
+			fan.append(extra)
+	for p in fan:
+		p.data["skill"] = true
+		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
+	Fx.sparks(from, SKILL_GLOW, 10, 3.0)
+	Audio.play("charge", from, -4.0)

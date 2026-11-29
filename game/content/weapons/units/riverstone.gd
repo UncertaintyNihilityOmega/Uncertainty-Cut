@@ -5,6 +5,12 @@ extends WeaponDef
 
 const SKIP_SOUND_MIN_SPEED := 6.0   # no splash once the stone has nearly stopped
 const SKIP_HOP := 3.0               # m/s of downward speed at least, so every skip hops knee high
+const RIPPLE_EVERY := 5             # every Nth stone is the long skipper
+const RIPPLE_SKIPS := 8             # floor skips of that stone (the others use the def's bounces)
+const RIPPLE_RADIUS := 1.2          # splash ring at every skip
+const RIPPLE_DAMAGE := 0.4
+const RIPPLE_AGE_RATE := 0.55       # the long skipper ages slower, so 8 skips fit in the lifetime
+const SKILL_GLOW := Color("a46bff")
 
 
 func _init() -> void:
@@ -32,6 +38,8 @@ func _init() -> void:
 	trail_color = Color(0.75, 0.9, 0.95, 0.5)
 	sound_throw = "throw_light"
 	sound_hit = "thud_heavy"
+	skill_name = "Ripple"
+	skill_text = "Every skip splashes a small ring that hurts robots beside it, and every 5th stone skips up to 8 times and glows purple."
 
 
 func build_mesh() -> Node3D:
@@ -58,8 +66,54 @@ func on_world_hit(p: Projectile, res: Dictionary) -> bool:
 	if p.bounces_left > 0 and not p.spent and p.vel.length() > SKIP_SOUND_MIN_SPEED:
 		Audio.play("splash", res.position, -10.0)
 		Fx.sparks(res.position, Color("bfe8f0"), 4, 2.0)
+		if res.normal.y > 0.7:
+			_ripple(p, res.position)
 	return false
 
 
 func on_hit(_p: Projectile, h: Dictionary) -> void:
 	Fx.sparks(h.pos, color, 5, 3.0)
+
+
+# ---------------------------------------------------------------- skill
+
+## Purple ring: full when the next stone is the 5th.
+func skill_progress() -> float:
+	return (Skills.count(id, "throws") % RIPPLE_EVERY) / float(RIPPLE_EVERY - 1)
+
+
+## The 5th stone skips up to 8 times (its own count, the def stays at 4) and glows purple.
+func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
+	if not Skills.every(Skills.count(id, "throws"), RIPPLE_EVERY):
+		return
+	for p in shots:
+		p.data["long_skip"] = true
+		p.data["skill"] = true
+		p.bounces_left = RIPPLE_SKIPS
+		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
+		Fx.sparks(p.global_position, SKILL_GLOW, 10, 3.0)
+	Audio.play("charge", shots[0].global_position if shots.size() > 0 else Vector3.ZERO, -4.0)
+
+
+## The long skipper ages slower (per projectile), so its 8 skips fit in the lifetime.
+func on_tick(p: Projectile, dt: float) -> void:
+	if p.data.get("long_skip", false) and not p.spent:
+		p.age -= dt * (1.0 - RIPPLE_AGE_RATE)
+
+
+## A splash ring where the stone touched the floor: robots within 1.2 m take a little damage.
+func _ripple(p: Projectile, at: Vector3) -> void:
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl):
+		return
+	Fx.burst(at + Vector3.UP * 0.05, Color("bfe8f0"), RIPPLE_RADIUS, 0.3)
+	for r in lvl.robots_near(at, RIPPLE_RADIUS + 1.0):
+		if not is_instance_valid(r) or r.dead or p.hit_robots.has(r):
+			continue
+		var off: Vector3 = r.global_position - at
+		if Vector2(off.x, off.z).length() > RIPPLE_RADIUS or absf(off.y) > 1.5:
+			continue
+		r.take_hit({"pos": r.global_position + Vector3.UP * 0.6, "dir": Vector3(off.x, 0, off.z), "normal": Vector3.UP,
+			"damage": RIPPLE_DAMAGE * p.damage_mult, "knockback": 0.0, "weakspot": false, "armor": 1.0, "part": null,
+			"robot": r, "projectile": p, "killed": false, "sharp": false, "weapon": id})
