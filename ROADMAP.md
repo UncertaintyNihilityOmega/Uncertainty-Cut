@@ -1,18 +1,24 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 4 (2026-11-29, night run, the user is away; started 5h 2%, week 68%). Decisions of the night are in
-  ORGANIZER.md "User decisions (2026-11-29)"; the plan is PLAN-v05-v07.md.
-- Done: v0.5 items 1–9 (icon Leaf cells, popups, half-disc compass, Library glow, highlight 35 m, drones,
-  bridge routing + 50-scout check, direction line), checker on default settings, v0.6 engine (core/skills.gd:
-  counters, kill attribution, buffs, auras, attack-speed cap, shield/bonus hearts, melee swing, purple skill
-  text + slot rings), weapons LEAD for v0.6 (plan 30 units, packages P6–P12, gold skill on the kunai).
-- Running (agents): weapons FIX P5–P8 (sonnet), the last launch of this window. Done tonight: weapons P6–P9 +
-  REVIEW P5–P8 (4 open items in weapons/REVIEW.md), enemies REVIEW + FIX P1–P4, worlds REVIEW P1–P4.
-- For the user: the Magnet Bola's Overcharge (your design: charges from kills with ANY weapon) is charged
-  almost every time you throw it; the reviewer flagged it. Kept as designed; say if it should charge slower.
-- Next: weapons FIX P5–P8, P10–P12 (swallow, comet, scythe, 6 infusions), REVIEW P9–P12, then v0.7. 46 checks pass (+ area checks).
-  Never run the checker with --import while the user has the Godot editor open (use --no-import).
+- Run 4 ended 2026-11-29 (night run, the user was away) at 5h 84% / week 79%: the usage gate (next package
+  P10 ≈ 10 points → 94 > 92). Nothing running, lock released. Committed, not pushed (push only with the
+  user's yes). Decisions of the night: ORGANIZER.md "User decisions (2026-11-29)"; plan: PLAN-v05-v07.md.
+- Done in run 4: v0.5 items 1–9 (icon Leaf cells, top-line popups, half-disc compass, Library glow fix,
+  highlight 35 m in Islands, slower drones, bridge routing + 50-scout check, weapon direction line);
+  v0.6 engine (core/skills.gd: counters per Open World run / saved in Islands, kills counted for the item,
+  buffs + auras, attack-speed cap, shield and bonus hearts, damage reduction, melee swing with infusions,
+  purple skill text + HUD rings); weapons LEAD (30 units, P6–P12) + gold skill on the kunai; weapons P6, P7,
+  P8 (skills for all 13 old weapons, prism is a sword), P9 (chakram, coconut, wrench, caltrops), REVIEW +
+  FIX P5–P8; enemies REVIEW + FIX P1–P4; worlds REVIEW P1–P4 (2 open items + v0.7 blockers in its
+  REVIEW.md). Checker: default settings, fresh save per test, melee-aware auto-player, --unit
+  walking|bridges|skills|cuts|open_world|progression|level<n>. 50 checks pass.
+- Waiting for the user: playtest v0.5 + the v0.6 skills (leafrang, prism sword, beehive, magnet, seed bomb).
+  Question: the Magnet Bola's Overcharge (charges from kills with any weapon, the user's design) is charged
+  almost every throw; keep it or slow it?
+- Next steps: weapons P10 (swallow, comet, echo, tide), P11 (scythe, gale, spore), P12 (bloom, rust),
+  REVIEW P9–P12, FIX; worlds FIX P1–P4; then v0.7 (bigger islands, boss every level, new robots,
+  achievements). Never run the checker with --import while the user has the Godot editor open.
 
 ## Rules
 - After each step: run `node engine/check.mjs` (0 errors), commit only that step's files, update "Now".

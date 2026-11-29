@@ -83,3 +83,5 @@ Reply in at most 8 lines.
 - 2026-11-29 05:35 | weapons WRITE P9 | sonnet | 5h 74% wk 77% | none (last launch of this window: 74+10 = 84)
 - 2026-11-29 | weapons P9 done (sonnet, 198k tokens, 10 min) |
 - 2026-11-29 05:50 | weapons FIX P5-P8 | sonnet | 5h 82% wk 78% | none (last launch: 82+8 = 90)
+- 2026-11-29 | weapons FIX P5-P8 done (sonnet, 85k tokens, 1.7 min) | 5h 84% wk 79%
+- 2026-11-29 | run 4 ended at the usage gate (P10 would project 94 > 92) | 5h 84% wk 79%
