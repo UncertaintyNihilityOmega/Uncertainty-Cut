@@ -213,6 +213,7 @@ func _ground_step(dt: float, move: Vector3) -> void:
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty() and vel.y <= 0.5:
+		move = _route_bridges(space, move)
 		move = _avoid_edge(space, move)
 		_on_ground = true
 		global_position.y = hit.position.y
@@ -242,6 +243,73 @@ func _avoid_edge(space: PhysicsDirectSpaceState3D, move: Vector3) -> Vector3:
 		if _ground_at(space, global_position + d * reach):
 			return d * spd * (1.0 if turn == 0.0 else 0.7)
 	return Vector3.ZERO
+
+
+## Bridges (v0.5, user: robots fell walking to a bridge from a platform corner). On a
+## bridge deck a robot walks along the deck. On a platform, a robot about to walk off
+## the edge toward a bridge that leads its way first walks to the bridge mouth (1.5 m in
+## front of the bridge, on the platform), then onto the deck.
+const MOUTH := 1.5
+
+func _route_bridges(space: PhysicsDirectSpaceState3D, move: Vector3) -> Vector3:
+	var spd := Vector2(move.x, move.z).length()
+	if spd < 0.01 or level == null or level.gen == null or level.gen.bridges.is_empty():
+		return move
+	var dir := Vector3(move.x, 0.0, move.z) / spd
+	var pos := global_position
+	var best: Dictionary = {}
+	var best_score := -INF
+	for br in level.gen.bridges:
+		var a: Vector3 = br.a
+		var b: Vector3 = br.b
+		var span := Vector3(b.x - a.x, 0.0, b.z - a.z)
+		var length := span.length()
+		if length < 0.1:
+			continue
+		var axis := span / length
+		var rel := Vector3(pos.x - a.x, 0.0, pos.z - a.z)
+		var along := rel.dot(axis)
+		var side := rel.dot(axis.cross(Vector3.UP))
+		var half: float = br.width * 0.5
+		# on the deck: follow it, nudged back to the middle
+		if along > -0.2 and along < length + 0.2 and absf(side) < half + 0.3 and absf(pos.y - lerpf(a.y, b.y, clampf(along / length, 0.0, 1.0))) < 1.0:
+			var s := 1.0 if dir.dot(axis) >= 0.0 else -1.0
+			var steer := axis * s - axis.cross(Vector3.UP) * clampf(side / half, -1.0, 1.0) * 0.5
+			return steer.normalized() * spd
+		# a bridge end on this robot's level that leads the way it wants to go
+		for e in 2:
+			var end: Vector3 = a if e == 0 else b
+			var out := axis if e == 0 else -axis        # from this end across the bridge
+			if absf(end.y - pos.y) > 0.5 or out.dot(dir) < 0.2:   # bridge ends are flush with platform tops
+				continue
+			var d := Vector2(end.x - pos.x, end.z - pos.z).length()
+			if d > 16.0:
+				continue
+			var score := out.dot(dir) * 2.0 - d * 0.1
+			if score > best_score:
+				best_score = score
+				best = {"end": end, "out": out}
+	if best.is_empty():
+		return move
+	# only when the straight way runs out of level ground a step ahead
+	var ahead := pos + dir * (0.45 * scale_factor + 0.6)
+	if _ground_within(space, ahead, 1.0):
+		return move
+	var end: Vector3 = best.end
+	var out: Vector3 = best.out
+	var mouth := end - out * MOUTH
+	var to_mouth := Vector3(mouth.x - pos.x, 0.0, mouth.z - pos.z)
+	var rel_end := Vector3(pos.x - end.x, 0.0, pos.z - end.z)
+	var lined_up := absf(rel_end.dot(out.cross(Vector3.UP))) < 0.8 and rel_end.dot(out) > -MOUTH - 0.6
+	if lined_up or to_mouth.length() < 0.4:
+		return out * spd
+	return to_mouth.normalized() * spd
+
+
+## Ground no more than depth below a point's height (level ground, not a ledge).
+func _ground_within(space: PhysicsDirectSpaceState3D, at: Vector3, depth: float) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.9, at + Vector3.DOWN * depth, 1)
+	return not space.intersect_ray(q).is_empty()
 
 
 func _ground_at(space: PhysicsDirectSpaceState3D, at: Vector3) -> bool:

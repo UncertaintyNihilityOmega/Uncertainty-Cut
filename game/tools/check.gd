@@ -84,21 +84,26 @@ func _run() -> void:
 	for e in Registry.encounter_list():
 		if _wants("worlds", e.id):
 			await check_encounter(e)
-	# engine checks by name: --unit walking | cuts | open_world | progression
+	# engine checks by name: --unit walking | bridges | cuts | open_world | progression | level<n>
 	match unit:
 		"walking":
 			await check_walking()
+		"bridges":
+			await check_bridges()
 		"cuts":
 			await check_cuts()
 		"open_world":
 			await check_open_world()
 		"progression":
 			await check_progression()
+	if unit.begins_with("level") and unit.substr(5).is_valid_int():
+		await smoke_level(int(unit.substr(5)))
 	if unit == "" and area == "" and not quick:
 		await check_progression()
 		for n in [1, 6, 12]:
 			await smoke_level(n)
 		await check_walking()
+		await check_bridges()
 		await check_cuts()
 		await check_open_world()
 
@@ -550,6 +555,67 @@ func check_walking() -> void:
 			fail(id, "the scout stepped past the edge (local x %.2f, half width %.2f)" % [local.x, st.size.x * 0.5])
 	await free_level(lvl)
 	ok(id)
+
+
+## Bridges (v0.5): scouts dropped at random corners of island 1 walk to the player on
+## island 2 over the bridge; none may fall (they used to cut across the corner into the void).
+func check_bridges() -> void:
+	var id := "bridges"
+	var lvl := make_level(4, {"walk": true, "biome": "verdant", "encounter": "wave", "enemy": "scout"})
+	await frames(10)
+	var st0 := lvl.gen.stations[0]
+	var st1 := lvl.gen.stations[1]
+	for r in lvl.robots():
+		r.queue_free()
+	await frames(2)
+	lvl.player.global_position = st1.to_world(Vector3(0.0, 0.3, -st1.size.z * 0.25))
+	lvl.player.velocity = Vector3.ZERO
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var reached := 0
+	var fell := 0
+	var stuck := []
+	for batch in 5:
+		var scouts: Array[Robot] = []
+		for i in 10:
+			var sx := -1.0 if rng.randf() < 0.5 else 1.0
+			var sz := -1.0 if rng.randf() < 0.5 else 1.0
+			var local := Vector3(sx * (st0.size.x * 0.5 - rng.randf_range(0.6, 1.4)), 0.0, sz * (st0.size.z * 0.5 - rng.randf_range(0.6, 1.4)))
+			var r := st0.spawn_robot("scout", st0.to_world(local), true)
+			r.damage = 0
+			scouts.append(r)
+		var t := 0.0
+		while t < 30.0:
+			await frames(30)
+			t += 0.5
+			var all_in := true
+			for r in scouts:
+				if is_instance_valid(r) and not r.dead and not _on_station(st1, r.global_position):
+					all_in = false
+			if all_in:
+				break
+		for r in scouts:
+			if not is_instance_valid(r) or r.dead or r.global_position.y < lvl.kill_y + 1.0:
+				fell += 1
+			elif _on_station(st1, r.global_position):
+				reached += 1
+			else:
+				stuck.append(str(st0.to_local(r.global_position).snapped(Vector3.ONE * 0.1)))
+			if is_instance_valid(r):
+				r.queue_free()
+		await frames(2)
+	report[id] = {"reached": reached, "fell": fell, "stuck": stuck.size()}
+	if fell > 0:
+		fail(id, "%d of 50 scouts fell walking from island corners to the next island" % fell)
+	if reached < 45:
+		fail(id, "only %d of 50 scouts reached the next island in 30 s (stuck at island-1 local %s)" % [reached, ", ".join(stuck.slice(0, 5))])
+	await free_level(lvl)
+	ok(id)
+
+
+func _on_station(st: Station, p: Vector3) -> bool:
+	var l := st.to_local(p)
+	return absf(l.x) < st.size.x * 0.5 + 0.2 and absf(l.z) < st.size.z * 0.5 + 0.2 and absf(p.y - st.center.y) < 1.5
 
 
 ## Clean cuts (v0.3): a sharp kill slices the parts (more scrap pieces than parts, cut

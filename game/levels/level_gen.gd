@@ -11,6 +11,7 @@ var rng := RandomNumberGenerator.new()
 var root: Node3D
 var biome: BiomeDef
 var stations: Array[Station] = []
+var bridges: Array[Dictionary] = []   # {a, b, width}: top-surface ends, for robot routing
 var start_perch := Vector3.ZERO
 var kill_y := -20.0
 var forced_biome := ""        # tests: build a given biome
@@ -92,6 +93,7 @@ func _layout() -> void:
 		var a := feet + fwd * edge
 		var b := center - fwd * (size.z * 0.5) + Vector3.UP * 0.0
 		biome.build_bridge(self, a, b)
+		bridges.append({"a": a, "b": b, "width": 2.4})
 		biome.build_platform(self, center, size, yaw)
 		var st := Station.new()
 		st.index = i
