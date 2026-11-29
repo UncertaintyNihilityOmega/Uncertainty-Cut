@@ -116,7 +116,7 @@ func telegraph(progress: float) -> void:
 func attack_player() -> void:
 	Fx.sparks(global_position + -global_transform.basis.z * 1.6 + Vector3.UP * 0.8, accent, 8, 4.0)
 	Audio.play("metal_heavy", global_position, -4.0)
-	if level:
+	if level and _player_in_reach(0.9):  # on foot you can step back out of reach
 		level.hurt_player(damage, self)
 
 

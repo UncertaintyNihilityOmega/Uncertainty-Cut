@@ -86,7 +86,7 @@ func think(dt: float) -> Vector3:
 	else:
 		state = "idle"
 		_cd -= dt * sm
-		if _cd <= 0.0:
+		if _cd <= 0.0 and flat.length() <= attack_range:
 			_charging = true
 			_t = 0.0
 			Audio.play("charge", global_position)
@@ -130,6 +130,7 @@ func on_hit(h: Dictionary) -> void:
 		_cd = 1.6
 		state = "idle"
 		_head.position.x = 0.0
+		set_overlay(_status_overlay())  # drop the charge glow on nozzle and tank
 		Audio.play("power_down", global_position, -4.0)
 
 

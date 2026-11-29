@@ -179,7 +179,7 @@ func attack_player() -> void:
 	Fx.sparks(global_position + fwd * 2.6 + Vector3.UP * 0.3, accent, 14, 5.0)
 	Fx.shake(0.15)
 	Audio.play("metal_heavy", global_position)
-	if level:
+	if level and _player_in_reach(0.9):  # on foot you can step back out of reach
 		level.hurt_player(damage, self)
 
 
@@ -196,14 +196,11 @@ func _enter_phase2() -> void:
 	phase = 2
 	speed = 1.2
 	_harvest_in = minf(_harvest_in, 5.0)
-	# the two guard plates fall off the cockpit: hidden and no longer hittable
+	# the two guard plates break off the cockpit and tumble away as loose scrap
 	for p in _plates:
-		if is_instance_valid(p):
-			p.visible = false
-			for a in p.get_children():
-				if a is Area3D:
-					a.set_deferred("collision_layer", 0)
+		if is_instance_valid(p) and parts.has(p):
 			Fx.sparks(p.global_position, accent, 14, 6.0)
+			_drop_as_scrap(p)
 	Audio.play("metal_heavy", global_position)
 	Fx.shake(0.3)
 	Fx.burst(global_position + Vector3.UP * 3.8, accent, 1.6, 0.4)
@@ -217,10 +214,35 @@ func telegraph(progress: float) -> void:
 		_core.material_overlay = Mk.glow(Color(1, 0.4, 0.1, 0.5 * progress), 2.0)
 
 
+## Same pattern as the Bulwark's shield: the part leaves the robot as a Scrap body.
+func _drop_as_scrap(mi: MeshInstance3D) -> void:
+	for c in mi.get_children():
+		if c is Area3D:
+			c.queue_free()
+	var xf := mi.global_transform
+	var size := (mi.mesh.get_aabb().size * xf.basis.get_scale()).max(Vector3.ONE * 0.08)
+	var rb := Scrap.new()
+	rb.collision_layer = 4
+	rb.collision_mask = 1 | 4
+	rb.mass = clampf(size.x * size.y * size.z * 30.0, 0.5, 6.0)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	rb.add_child(cs)
+	var holder: Node3D = level.scrap_root if level else get_parent()
+	holder.add_child(rb)
+	var out := mi.global_position - global_position
+	out.y = 0.0
+	out = out.normalized() if out.length() > 0.01 else global_transform.basis.x
+	rb.global_transform = Transform3D(xf.basis.orthonormalized(), xf * mi.mesh.get_aabb().get_center())
+	mi.reparent(rb, true)
+	rb.apply_central_impulse((out * 4.0 + Vector3.UP * 3.0) * rb.mass)
+	rb.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
+	parts.erase(mi)
+
+
 func on_death(_how: String) -> void:
-	for p in _plates:
-		if is_instance_valid(p):
-			p.visible = true
 	Fx.burst(global_position + Vector3.UP * 3.0, accent, 2.5, 0.5)
 	Fx.shake(0.4)
 	Audio.play("explode", global_position)

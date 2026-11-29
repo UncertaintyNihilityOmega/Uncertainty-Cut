@@ -68,10 +68,10 @@ func run(c) -> Array:
 		errs.append("after 21 damage the boss is not in phase 2 (hp %.1f, phase %s)" % [r.hp, str(r.get("phase"))])
 	var hidden := 0
 	for p in r.get("_plates"):
-		if not p.visible:
+		if not r.parts.has(p):  # broken off as scrap
 			hidden += 1
 	if hidden < 2:
-		errs.append("phase 2 must hide 2 armour plates (hidden %d)" % hidden)
+		errs.append("phase 2 must break off 2 armour plates as scrap (off %d)" % hidden)
 	if r.speed <= sp0:
 		errs.append("phase 2 must be faster (%.2f -> %.2f)" % [sp0, r.speed])
 	print("DATA boss_harvester hp=%.0f speed=%.1f/%.1f mass=%.0f weak_dmg=%.2f armor_dmg=%.2f parts=%d" % [r.max_hp, sp0, r.speed, r.mass, d_weak, d_arm, r.parts.size()])

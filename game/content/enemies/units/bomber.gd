@@ -83,7 +83,7 @@ func telegraph(progress: float) -> void:
 
 ## The fuse runs out: the beetle goes off next to the player and is gone.
 func attack_player() -> void:
-	if level:
+	if level and _player_in_reach(0.9):  # on foot you can step back out of reach
 		level.hurt_player(damage, self)
 	die(Vector3.ZERO, "blast", global_position + Vector3.UP * 0.5)
 

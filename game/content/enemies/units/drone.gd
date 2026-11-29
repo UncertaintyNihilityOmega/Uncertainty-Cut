@@ -144,8 +144,13 @@ func _spin(dt: float, sm: float) -> void:
 
 
 func _impact() -> void:
-	level.hurt_player(damage, self)
-	Fx.sparks(level.player_eye(), accent, 12, 5.0)
+	# the dive is aimed where the player was: a sidestep or a jump during it dodges the hit
+	var body := global_position + Vector3.UP * BODY_Y * scale_factor
+	if body.distance_to(level.player_eye()) < 1.3:
+		level.hurt_player(damage, self)
+		Fx.sparks(level.player_eye(), accent, 12, 5.0)
+	else:
+		Fx.sparks(body, accent, 6, 3.0)
 	Audio.play("metal_heavy", global_position, -4.0)
 	state = "recover"
 	_cd = attack_cooldown

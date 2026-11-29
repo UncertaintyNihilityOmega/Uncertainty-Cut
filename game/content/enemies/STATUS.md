@@ -12,6 +12,7 @@
 | P8 | boss_warden | open |  |
 
 ## Reviews
+- 2026-11-29 00:46: REVIEW P1-P4 — All 9 checks pass. Fixed: reach check in 6 custom attack_player() (on-foot step-back now dodges), drone dive misses if player moved, spitter range gate + overlay reset, boss plates drop as Scrap (check updated). BRIEF: boss threat 99, dodgeable-hit and break-off rules. 7 open items in REVIEW.md (bolts through cover, mite swarm size, boss scout spawn near edges, bomber description, toppled stilt telegraph, break_off helper).
 
 ## Log
 - gold units scout built by the Organizer (P0)
@@ -23,3 +24,4 @@
 - 2026-11-28 09:48 done WRITE P3: mite, stilt, bomber written + checked. Reviewer: bomber self-blast is 1 heart per package (BRIEF says 2 allowed); stilt leg hits halved via modify_damage so two kunai leg hits topple without killing; stilt legs made wide so autoplayer center throws hit them.
 - 2026-11-28 09:56 claim P4
 - 2026-11-28 09:59 done WRITE P4: boss_harvester: hp40 mass6 spd0.8/1.2, 39 parts, clears in 57s. Notes: threat=99 (checker needs >0, threat 0 spawns 9 bosses), extra low Header part (armor 2) so the dumb auto-player aimed at 1.1 m can hurt it, first harvest at 5s, plates only hidden in phase 2.
+- 2026-11-29 00:46 done REVIEW P1-P4: All 9 checks pass. Fixed: reach check in 6 custom attack_player() (on-foot step-back now dodges), drone dive misses if player moved, spitter range gate + overlay reset, boss plates drop as Scrap (check updated). BRIEF: boss threat 99, dodgeable-hit and break-off rules. 7 open items in REVIEW.md (bolts through cover, mite swarm size, boss scout spawn near edges, bomber description, toppled stilt telegraph, break_off helper).

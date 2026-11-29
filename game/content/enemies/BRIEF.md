@@ -26,7 +26,7 @@ Gold unit: `units/scout.gd`. Read it whole first, and `game/core/robot.gd` for t
 | Stat | Scout | Robots range | Bosses |
 |---|---|---|---|
 | max_hp | 3 | 1–10 | 30–80 |
-| threat | 1.0 | 0.4–3.5 (≈ hp/3, more for ranged/special) | 0 (boss encounter places them) |
+| threat | 1.0 | 0.4–3.5 (≈ hp/3, more for ranged/special) | 99 (boss encounter places them; 99 keeps pick_enemies to one boss, 0 breaks it) |
 | speed | 1.7 m/s | 0–3.5 | 0–1.5 |
 | mass | 1 | 0.5–4 | 4–10 |
 | damage | 1 heart | 1 (2 only for bomber's blast) | 1 |
@@ -48,3 +48,14 @@ Gold unit: `units/scout.gd`. Read it whole first, and `game/core/robot.gd` for t
   "heal", "boing", "explode", "gong", "rumble".
 - Unit check proves the special behaviour (shield blocks a front hit; turret's bullet can be shot down;
   bomber's death explosion damages a neighbour; boss phases change).
+
+## Rules added by REVIEW P1-P4 (2026-11-29)
+- Dodgeable hits: an overridden `attack_player()` must only call `level.hurt_player()` when
+  `_player_in_reach(0.9)` is true (the base class does this; 6 of 7 units forgot it, so a player on
+  foot could not step back out of a telegraphed hit). Dives, lunges and blasts aimed at a remembered
+  position check the player's CURRENT distance on impact (drone: body within 1.3 m of the eye).
+- Ranged robots only start a charge when the player is within `attack_range`.
+- If a telegraph puts `material_overlay` on single parts, every path that cancels the attack resets
+  it (`set_overlay(_status_overlay())`).
+- Parts that break off (shields, legs, plates) leave as `Scrap` bodies (copy `_knock_off_shield` in
+  shieldbot.gd), never just `visible = false`.

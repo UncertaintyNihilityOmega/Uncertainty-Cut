@@ -108,7 +108,7 @@ func attack_player() -> void:
 	var fwd := -global_transform.basis.z
 	Fx.sparks(global_position + fwd * 1.5 + Vector3.UP * 1.0, accent, 10, 4.0)
 	Audio.play("metal_heavy", global_position, -2.0)
-	if level:
+	if level and _player_in_reach(0.9):  # on foot you can step back out of reach
 		level.hurt_player(damage, self)
 
 
