@@ -1,27 +1,25 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- 2026-11-29 run 5 (user asleep, approved the whole plan): **PLAN.md is the one plan file** (v0.5–v0.8 +
-  appendices from the first list). Order: performance (PLAN 1.3 steps 0–10) → v0.5 fixes (PLAN 2) →
-  v0.6 weapons (PLAN 3). The Magnet Bola question below is answered: the bola is rebuilt (PLAN 3.2).
-- Run 4 ended 2026-11-29 (night run, the user was away) at 5h 84% / week 79%: the usage gate (next package
-  P10 ≈ 10 points → 94 > 92). Nothing running, lock released. Committed, not pushed (push only with the
-  user's yes). Decisions of the night: ORGANIZER.md "User decisions (2026-11-29)"; plan: PLAN.md.
-- Done in run 4: v0.5 items 1–9 (icon Leaf cells, top-line popups, half-disc compass, Library glow fix,
-  highlight 35 m in Islands, slower drones, bridge routing + 50-scout check, weapon direction line);
-  v0.6 engine (core/skills.gd: counters per Open World run / saved in Islands, kills counted for the item,
-  buffs + auras, attack-speed cap, shield and bonus hearts, damage reduction, melee swing with infusions,
-  purple skill text + HUD rings); weapons LEAD (30 units, P6–P12) + gold skill on the kunai; weapons P6, P7,
-  P8 (skills for all 13 old weapons, prism is a sword), P9 (chakram, coconut, wrench, caltrops), REVIEW +
-  FIX P5–P8; enemies REVIEW + FIX P1–P4; worlds REVIEW P1–P4 (2 open items + v0.7 blockers in its
-  REVIEW.md). Checker: default settings, fresh save per test, melee-aware auto-player, --unit
-  walking|bridges|skills|cuts|open_world|progression|level<n>. 50 checks pass.
-- Waiting for the user: playtest v0.5 + the v0.6 skills (leafrang, prism sword, beehive, magnet, seed bomb).
-  Question: the Magnet Bola's Overcharge (charges from kills with any weapon, the user's design) is charged
-  almost every throw; keep it or slow it?
-- Next steps: weapons P10 (swallow, comet, echo, tide), P11 (scythe, gale, spore), P12 (bloom, rust),
-  REVIEW P9–P12, FIX; worlds FIX P1–P4; then v0.7 (bigger islands, boss every level, new robots,
-  achievements). Never run the checker with --import while the user has the Godot editor open.
+- Run 5 (2026-11-29 night → 11-30, user asleep, approved the whole plan; **PLAN.md is the one plan file**).
+  Done and committed (not pushed): v0.5 performance update (PLAN 1.4: Open World 33 → 61 fps at Medium,
+  menus 21 → 1 ms GPU), v0.5 fixes (PLAN 2: Tab closes Satchel, scrolling details, slot-first equip,
+  "Weapons", F3 third person, drones over hills / flying up, Open Ocean), v0.6 engine rules (hits counter,
+  Mastery with saved kill counts + Settings reset button, enemy projectiles ignore debuffs, buff keys
+  projectile_speed / jump / homing / crit_chance / knockback, hooks mastery_tick / on_mastery_kill / on_held),
+  weapons LEAD v0.6 (3-layer skills for every weapon in weapons/plan.json, packages P10-P17, kunai rebuilt,
+  Solar Spear at level 50, scythe → v0.8), v0.7 buff plants (7 kinds, Library tab, regrow 10 min, seeded),
+  sorted buff bar, Open World Cherry / Crimson / Urban biomes + their landmarks, landmarks every 128 m,
+  small structures, structure pictures in the Library; worlds FIX P1-P4.
+- Running at the time of writing: weapons WRITE P10 (chakram, magnet_bola), worlds WRITE P9 (cherry, crimson).
+- Next: commit P9/P10 when they report; weapons P11-P17 (Writers, REVIEW after every 4); worlds P6 urban,
+  P5 (turret_nest, sniper, fjord); Islands pictures for new biomes (node engine/menu_pics.mjs: add them to
+  ISLANDS in tools/menu_pics.gd); PLAN 4.3 encounter pictures (not done: encounters still show a flag);
+  PLAN 4.4 Creative compass toggle (with v0.8 exclusive spots); old v0.7 (islands, bosses, robots,
+  achievements); v0.8.
+- For the user when back: playtest; README/CHANGELOG check closes v0.5; the weapon skill table
+  (weapons/plan.json units[].skill) was approved by the Organizer while you slept, say if you want changes.
+  Never run the checker with --import while the user has the Godot editor open.
 
 ## Rules
 - After each step: run `node engine/check.mjs` (0 errors), commit only that step's files, update "Now".
