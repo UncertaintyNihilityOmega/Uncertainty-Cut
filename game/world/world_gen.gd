@@ -203,6 +203,57 @@ func landmarks_near(p: Vector3, radius: float) -> Array:
 	return out
 
 
+# ---------------------------------------------------------------- buff plants (v0.7, PLAN 4.1)
+
+## Special plant of a biome: at least one grows in every 256 m square whose centre is that biome.
+const PLANT_OF := {"fjord": "blue", "crimson": "red", "urban": "shadow_rose", "cherry": "cherry"}
+const PLANT_CHANCE := 0.10      # chance of a common plant in a 32 m chunk
+
+
+## The guaranteed plant of a 256 m square, or {} ({kind, pos, id}; seeded).
+func guaranteed_plant(cx: int, cz: int) -> Dictionary:
+	var c := Vector2((cx + 0.5) * LM_CELL, (cz + 0.5) * LM_CELL)
+	if is_ocean(c.x, c.y):
+		return {}
+	var kind: String = PLANT_OF.get(String(BIOMES[biome_at(c.x, c.y)].id), "")
+	if kind == "":
+		return {}
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(cx, cz, seed_value + 4242))
+	for t in 10:
+		var x := (cx + rng.randf_range(0.15, 0.85)) * LM_CELL
+		var z := (cz + rng.randf_range(0.15, 0.85)) * LM_CELL
+		var h := height_at(x, z)
+		if h > SEA + 1.0 and absf(height_at(x + 1.5, z) - h) < 1.0:
+			return {"kind": kind, "pos": Vector3(x, h, z), "id": "g_%d_%d" % [cx, cz]}
+	return {}
+
+
+## Plants in a chunk: [{kind, pos (world), id}]. Same seed, same plants.
+func plants_in_chunk(k: Vector2i) -> Array:
+	var out: Array = []
+	var ox := k.x * CHUNK
+	var oz := k.y * CHUNK
+	var g := guaranteed_plant(floori((ox + 1.0) / LM_CELL), floori((oz + 1.0) / LM_CELL))
+	if not g.is_empty():
+		var gp: Vector3 = g.pos
+		if gp.x >= ox and gp.x < ox + CHUNK and gp.z >= oz and gp.z < oz + CHUNK:
+			out.append(g)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(k.x, k.y, seed_value + 555))
+	if rng.randf() < PLANT_CHANCE:
+		var x := ox + rng.randf_range(3.0, CHUNK - 3.0)
+		var z := oz + rng.randf_range(3.0, CHUNK - 3.0)
+		var h := height_at(x, z)
+		if h > SEA + 1.0 and absf(height_at(x + 1.5, z) - h) < 1.0:
+			var roll := rng.randf()
+			var kind := "green" if roll < 0.62 else ("purple" if roll < 0.76 else ("white" if roll < 0.9 else ""))
+			if kind == "":
+				kind = String(PLANT_OF.get(String(BIOMES[biome_at(x, z)].id), "green"))
+			out.append({"kind": kind, "pos": Vector3(x, h, z), "id": "c_%d_%d" % [k.x, k.y]})
+	return out
+
+
 # ---------------------------------------------------------------- chunk data (any thread)
 
 ## Everything a chunk needs, as plain arrays (no nodes). lod 0 = full detail (2 m cells, collision
@@ -263,7 +314,7 @@ func build_chunk(k: Vector2i, lod := 0) -> Dictionary:
 		if lp.x < ox or lp.x >= ox + CHUNK or lp.z < oz or lp.z >= oz + CHUNK:
 			lm = {}
 	return {"k": k, "lod": lod, "verts": verts, "norms": norms, "cols": vcols, "idx": idx, "heights": heights,
-		"props": _props(k, lm), "landmark": lm}
+		"props": _props(k, lm), "landmark": lm, "plants": plants_in_chunk(k) if lod == 0 else []}
 
 
 ## A 3 m wall hanging down from every edge of a far chunk, so the gaps where its coarse edge meets a
@@ -489,6 +540,10 @@ static func make_chunk_node(data: Dictionary, shared: Dictionary) -> Node3D:
 	var far := int(data.get("lod", 0)) > 0
 	if not far:
 		_add_collision(root, data)
+	for pl in data.get("plants", []):
+		var bp := BuffPlant.make_plant(String(pl.kind), String(pl.id))
+		bp.position = Vector3(pl.pos) - root.position
+		root.add_child(bp)
 	var lm: Dictionary = data.get("landmark", {})
 	if not lm.is_empty():
 		var node := Landmarks.build(lm)

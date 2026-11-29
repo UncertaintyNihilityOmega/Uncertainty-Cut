@@ -211,6 +211,14 @@ func swing() -> Array:
 		if e:
 			e.on_hit(proxy, h)
 		hits.append(h)
+	# swings also break breakables in the arc (glass, buff plants)
+	for b in get_tree().get_nodes_in_group("breakables"):
+		var bn := b as Node3D
+		if bn == null or (b is Breakable and (b as Breakable).is_broken):
+			continue
+		var bf := Vector3(bn.global_position.x - eye.x, 0.0, bn.global_position.z - eye.z)
+		if bf.length() <= reach_m + 0.5 and absf(bn.global_position.y + 0.5 - eye.y) < 2.6 and (bf.length() < 0.3 or fwd.angle_to(bf.normalized()) <= half):
+			b.shatter(bn.global_position + Vector3.UP * 0.5, fwd * 4.0)
 	_swing_fx(w, fwd, eye, reach_m, half)
 	_set_cooldown(w, e)
 	_pop = 0.0

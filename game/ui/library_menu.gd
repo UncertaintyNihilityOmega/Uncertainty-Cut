@@ -4,7 +4,7 @@ extends Control
 ## Items, Maps). A list on the left with small live previews; the selected entry
 ## on the right with a big preview, its description and every stat.
 
-const TABS := [["enemies", "Enemies"], ["items", "Items"], ["maps", "Maps"]]
+const TABS := [["enemies", "Enemies"], ["items", "Items"], ["plants", "Buff Plants"], ["maps", "Maps"]]
 
 var _tab := "enemies"
 var _selected := ""
@@ -110,6 +110,10 @@ func _entries() -> Array:
 			out.append(["#", "Infusions (%d)" % Registry.element_list().size()])
 			for d in Registry.element_list():
 				out.append(["element", d.id])
+		"plants":
+			out.append(["#", "Buff Plants (%d)" % BuffPlant.KINDS.size()])
+			for k in BuffPlant.KINDS:
+				out.append(["plant", "plant:" + k])
 		"maps":
 			out.append(["#", "Worlds (%d)" % Registry.biome_list().size()])
 			for b in Registry.biome_list():
@@ -187,11 +191,15 @@ func _kind_of(id: String) -> String:
 		return "biome"
 	if Registry.encounters.has(id):
 		return "encounter"
+	if id.begins_with("plant:"):
+		return "plant"
 	return ""
 
 
 func _name(kind: String, id: String) -> String:
 	match kind:
+		"plant":
+			return String(BuffPlant.KINDS[id.trim_prefix("plant:")].name)
 		"enemy":
 			return String(Registry.enemies[id].name)
 		"weapon", "element":
@@ -205,6 +213,8 @@ func _name(kind: String, id: String) -> String:
 
 func _subtitle(kind: String, id: String) -> String:
 	match kind:
+		"plant":
+			return "Buff plant · break it with any attack"
 		"enemy":
 			var info: Dictionary = Registry.enemies[id]
 			return "%s · from level %d" % ["Boss" if info.boss else "Robot", info.min_level]
@@ -247,6 +257,8 @@ func _build_detail() -> void:
 
 func _description(kind: String, id: String) -> String:
 	match kind:
+		"plant":
+			return String(BuffPlant.KINDS[id.trim_prefix("plant:")].text)
 		"enemy":
 			return String(Registry.enemies[id].description)
 		"weapon":
@@ -262,6 +274,8 @@ func _description(kind: String, id: String) -> String:
 
 func _stats(kind: String, id: String) -> Array:
 	match kind:
+		"plant":
+			return ["Grows: " + String(BuffPlant.KINDS[id.trim_prefix("plant:")].where), "Grows back 10 minutes after it is broken", "Same seed, same plants"]
 		"weapon", "element":
 			var d = Registry.weapons.get(id, Registry.elements.get(id))
 			var out: Array = d.stat_lines()

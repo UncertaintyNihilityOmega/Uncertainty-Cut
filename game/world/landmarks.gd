@@ -40,15 +40,11 @@ static func build(lm: Dictionary) -> Node3D:
 			_frozen(root, body, rng)
 		_:
 			_scrapheap(root, body, rng)
-	var pod := Mk.glowing(Mk.sphere(0.32, Color("b8ff6a"), Vector3.ZERO, 12), Color("b8ff6a"), 3.0)
+	# the old floating seed pod is a green Glowcap now (user, v0.7): break it for a heart (or 1 min
+	# of invincibility at full health); the +10 seeds come on the first visit instead
+	var pod := BuffPlant.make_plant("green", "lm_" + String(lm.id))
 	pod.name = "Pod"
-	pod.position = Vector3(0, POD_HEIGHT, 0)
-	pod.add_child(Mk.glowing(Mk.sphere(0.55, Color(0.7, 1.0, 0.4, 0.25), Vector3.ZERO, 12), Color(0.7, 1.0, 0.4, 0.25), 1.5))
-	var light := OmniLight3D.new()
-	light.light_color = Color("c8ff8a")
-	light.light_energy = 1.4
-	light.omni_range = 6.0
-	pod.add_child(light)
+	pod.position = Vector3(0, 0.15, 0)
 	root.add_child(pod)
 	return root
 

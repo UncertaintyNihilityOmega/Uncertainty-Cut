@@ -224,10 +224,22 @@ func _process(_dt: float) -> void:
 			if lvl.shield < lvl.shield_max:
 				ex += " [color=#7fe3ff]%ds[/color]" % int(ceil(lvl.shield_t))
 		_extra.text = ex
+		# one buff bar (user OK 2026-11-29): timed buffs sorted by time left, then permanent ones;
+		# more than 4 permanent ones fold into "★ x N" so the row stays short
 		var bt := ""
+		var timed: Array[Dictionary] = []
+		var perm: Array[Dictionary] = []
 		for b in Skills.all_buffs():
+			(perm if b.left == INF else timed).append(b)
+		timed.sort_custom(func(a, b): return float(a.left) < float(b.left))
+		for b in timed:
 			var left: float = b.left
-			bt += "[color=#%s]%s %s[/color]   " % [Color(b.color).to_html(false), b.name, "∞" if left == INF else "%d:%02d" % [int(left) / 60, int(left) % 60]]
+			bt += "[color=#%s]%s %d:%02d[/color]   " % [Color(b.color).to_html(false), b.name, int(left) / 60, int(left) % 60]
+		if perm.size() > 4:
+			bt += "[color=#f2b33d]★ x %d[/color]" % perm.size()
+		else:
+			for b in perm:
+				bt += "[color=#%s]★ %s[/color]   " % [Color(b.color).to_html(false), b.name]
 		_buffs.text = bt
 		if lvl is OpenWorld:
 			var ow := lvl as OpenWorld

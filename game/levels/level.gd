@@ -309,6 +309,10 @@ func start_skill_hearts() -> void:
 func hurt_player(dmg: int, _source: Node) -> void:
 	if finished or _hurt_cd > 0.0 or god:
 		return
+	if Skills.mult("damage_taken") <= 0.0:
+		_hurt_cd = 0.4
+		Audio.play("hit_metal")   # Invincible (green plant at full health)
+		return
 	_hurt_cd = 0.4
 	# a shield heart takes the whole hit, then comes back after shield_regen s
 	if shield > 0:

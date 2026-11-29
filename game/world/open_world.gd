@@ -31,7 +31,8 @@ var render_chunks := 6
 var sim_chunks := 4            # full detail + physics within this many chunks (Settings > Video)
 var chunk_lod := {}            # Vector2i -> 0 full / 1 far
 var spawn_dists: Array[float] = []   # distance of each spawn from the player (tests)
-var pods_taken := {}           # landmark id -> true (this run)
+var pods_taken := {}           # landmark id -> true once visited (its +10 seeds given; this run)
+var plants_broken := {}        # BuffPlant.plant_id -> run time it was broken (regrows after 10 min)
 var guarded := {}              # landmark id -> true once its guards came
 var named := {}                # landmark id -> true once its name banner showed
 var _lm_t := 0.0
@@ -239,12 +240,13 @@ func _add_chunk(k: Vector2i, data: Dictionary) -> void:
 	add_child(node)
 	chunks[k] = node
 	chunk_lod[k] = int(data.get("lod", 0))
-	# a pod already taken stays gone when its chunk is built again
-	var lm: Dictionary = data.get("landmark", {})
-	if not lm.is_empty() and pods_taken.has(lm.id):
-		var pod := node.find_child("Pod", true, false)
-		if pod:
-			pod.queue_free()
+	# a plant broken less than 10 minutes ago is still broken when its chunk is built again
+	for p in node.find_children("*", "BuffPlant", true, false):
+		var bp := p as BuffPlant
+		if plants_broken.has(bp.plant_id):
+			var left := BuffPlant.REGROW - (float(stats.time) - float(plants_broken[bp.plant_id]))
+			if left > 0.0:
+				bp.set_broken.call_deferred(left)
 
 
 func _exit_tree() -> void:
@@ -360,8 +362,7 @@ func _tick_landmarks() -> void:
 		if d < 45.0 and not guarded.has(lm.id):
 			guarded[lm.id] = true
 			_spawn_guards(lm)
-		var pod_at: Vector3 = Vector3(lm.pos) + Vector3.UP * Landmarks.POD_HEIGHT
-		if not pods_taken.has(lm.id) and player.eye().distance_to(pod_at) < 2.2:
+		if not pods_taken.has(lm.id) and d < 12.0:
 			_take_pod(lm)
 
 
@@ -383,19 +384,13 @@ func _spawn_guards(lm: Dictionary) -> void:
 		r.activate()
 
 
+## First visit of a landmark (within 12 m): +10 seeds. Its green Glowcap is broken by attacking it.
 func _take_pod(lm: Dictionary) -> void:
 	pods_taken[lm.id] = true
-	var node := chunks.get(chunk_of(lm.pos)) as Node3D
-	if node:
-		var pod := node.find_child("Pod", true, false)
-		if pod:
-			Fx.burst((pod as Node3D).global_position, Color("b8ff6a"), 2.5, 0.5)
-			pod.queue_free()
-	hearts = mini(hearts + 1, max_hearts)
 	stats["pods"] = int(stats.get("pods", 0)) + 1
 	Save.data.seeds = int(Save.data.seeds) + 10
 	Save.save()
-	Fx.popup(player.eye() + player.global_basis * Vector3(0, 0.3, -2.0), "+♥  +10 ✿", Color("b8ff6a"))
+	Fx.popup(player.eye() + player.global_basis * Vector3(0, 0.3, -2.0), "+10 ✿", Color("b8ff6a"))
 	Audio.play("heal")
 
 

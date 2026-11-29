@@ -109,6 +109,9 @@ func _run() -> void:
 		"progression":
 			_fresh_save()
 			await check_progression()
+		"plants":
+			_fresh_save()
+			await check_plants()
 	if unit.begins_with("level") and unit.substr(5).is_valid_int():
 		_fresh_save()
 		await smoke_level(int(unit.substr(5)))
@@ -128,6 +131,65 @@ func _run() -> void:
 		await check_cuts()
 		_fresh_save()
 		await check_open_world()
+		_fresh_save()
+		await check_plants()
+
+
+## Buff plants (v0.7): placed on 1-2 islands, broken by a throw, buff arrives; Echo Glowcap makes
+## combos 2 shorter; Shadow Rose slows a robot near the player.
+func check_plants() -> void:
+	var id := "plants"
+	Save.data.loadout = ["kunai", "", ""]
+	Save.data.infusion = ""
+	var lvl: Level = make_level(4, {"biome": "verdant", "encounter": "wave", "enemy": "scout", "plants": true})
+	await arrive(lvl)
+	var plants: Array = lvl.gen.plants
+	if plants.is_empty() or plants.size() > 2:
+		fail(id, "%d plants on the level (expected 1-2)" % plants.size())
+	else:
+		var p: BuffPlant = plants[0]
+		# a throw at the plant breaks it and the orb reaches the player
+		lvl.player.global_position = p.global_position + Vector3(0, 0.2, 3.0)
+		lvl.player.velocity = Vector3.ZERO
+		await frames(3)
+		lvl.thrower.throw_toward(p.global_position + Vector3.UP * 0.5)
+		var t := 0
+		while p.is_grown() and t < 60:
+			await get_tree().physics_frame
+			t += 1
+		if p.is_grown():
+			fail(id, "a kunai thrown at the %s plant did not break it" % p.kind)
+		await frames(60)
+		var want := {"green": "", "purple": "Echo Glowcap", "white": "Swift Glowcap"}
+		var bname: String = want.get(p.kind, "")
+		if bname != "" and not Skills.has_buff(bname):
+			fail(id, "breaking the %s plant gave no %s buff" % [p.kind, bname])
+	# Echo Glowcap: every 5 -> every 3
+	Skills.add_buff("Echo Glowcap", 60.0, {"combo_minus": 2.0})
+	if not Skills.every(3, 5) or Skills.every(5, 5):
+		fail(id, "with the Echo Glowcap every(n, 5) should fire at 3, not 5")
+	Skills.remove_buff("Echo Glowcap")
+	if not Skills.every(5, 5):
+		fail(id, "without the Echo Glowcap every(5, 5) is false")
+	# Shadow Rose: a robot 3 m away is slowed
+	BuffPlant.apply("shadow_rose")
+	var r: Robot = null
+	for rb in lvl.robots():
+		r = rb
+		break
+	if r:
+		# the aura ticks on real seconds (4x a second): poll, the headless sim runs faster than real time
+		var tries := 0
+		while r.speed_mult() > 0.6 and tries < 600:
+			r.global_position = lvl.player.global_position + Vector3(2.5, 0.0, 0.0)
+			await get_tree().process_frame
+			tries += 1
+		if r.speed_mult() > 0.6:
+			fail(id, "the Shadow Rose did not slow a robot 2.5 m away (speed x%.2f)" % r.speed_mult())
+	Skills.remove_buff("Shadow Rose")
+	report[id] = {"plants_on_level4": plants.size()}
+	await free_level(lvl)
+	ok(id)
 
 
 ## Each test starts from a fresh save (a test that equips a sword or picks slot 2
@@ -951,29 +1013,57 @@ func check_open_world() -> void:
 			fail(id, "no drone climbed toward a player 9 m up (highest %.1f m above the ground start)" % drone_high)
 		ow.player.global_position = pp + Vector3.UP * 0.5
 		await frames(10)
-	# walk into the nearest landmark's pod: a heart back
+	# visit the nearest landmark: +10 seeds; break its green Glowcap: a heart back (v0.7 buff plants)
 	var near: Array = ow.wg.landmarks_near(ow.player.global_position, 700.0)
 	var pod_ok := false
 	if not near.is_empty():
 		var lm: Dictionary = near[0]
 		ow.hearts = 3
-		ow.player.global_position = Vector3(lm.pos) + Vector3(0, 0.6, 0)
+		var seeds0 := int(Save.data.seeds)
+		var spot := Vector3(lm.pos) + Vector3(2.5, 0.8, 0)
+		ow.player.global_position = spot
 		ow.player.velocity = Vector3.ZERO
 		var tt := 0.0
-		while not ow.pods_taken.has(lm.id) and tt < 6.0:
-			ow.player.global_position = Vector3(lm.pos) + Vector3(0, 0.6, 0)
+		var plant: BuffPlant = null
+		while (plant == null or not ow.pods_taken.has(lm.id)) and tt < 8.0:
+			ow.player.global_position = spot
 			await frames(6)
 			tt += 0.1
-		pod_ok = ow.pods_taken.has(lm.id) and ow.hearts == 4
-		if not pod_ok:
-			fail(id, "walking into the %s pod did not give a heart back (hearts %d)" % [lm.kind, ow.hearts])
+			var node := ow.chunks.get(OpenWorld.chunk_of(lm.pos)) as Node3D
+			if node and plant == null:
+				plant = node.find_child("Pod", true, false) as BuffPlant
+		if plant == null:
+			fail(id, "the %s landmark has no green Glowcap" % lm.kind)
+		else:
+			plant.shatter(plant.global_position + Vector3.UP * 0.5, Vector3.FORWARD)
+			for i in 60:
+				ow.player.global_position = spot
+				await get_tree().physics_frame
+			pod_ok = ow.pods_taken.has(lm.id) and ow.hearts == 4 and int(Save.data.seeds) == seeds0 + 10 and not plant.is_grown()
+			if not pod_ok:
+				fail(id, "landmark visit / Glowcap: seeds +%d (want 10), hearts %d (want 4), plant broken %s" % [int(Save.data.seeds) - seeds0, ow.hearts, not plant.is_grown()])
+			# at full health the green Glowcap gives 1 min of invincibility instead
+			ow.hearts = ow.max_hearts
+			BuffPlant.apply("green")
+			if not Skills.has_buff("Invincible"):
+				fail(id, "a green Glowcap at full health gave no invincibility")
+			Skills.remove_buff("Invincible")
+	# plants are seeded: the same chunk always has the same plants
+	var pa := ow.wg.plants_in_chunk(Vector2i(5, -3))
+	var pb := WorldGen.new(WorldGen.seed_from_text("uncertainty")).plants_in_chunk(Vector2i(5, -3))
+	if str(pa) != str(pb):
+		fail(id, "plants differ for the same seed: %s vs %s" % [pa, pb])
+	var plant_n := 0
+	for kx in range(-12, 12):
+		for kz in range(-12, 12):
+			plant_n += ow.wg.plants_in_chunk(Vector2i(kx, kz)).size()
 	ow.set_render_distance(2)
 	await frames(10)
 	# chunks are dropped one ring past the render distance (no flicker at the border)
 	if ow.chunks.size() > 7 * 7:
 		fail(id, "render distance 2 kept %d chunks (expected at most 49)" % ow.chunks.size())
 	report[id] = {"chunk_ms": snappedf(chunk_ms, 0.1), "biomes_in_4.8km": seen.size(), "land_share": snappedf(land / 900.0, 0.01),
-		"load_81_chunks_frames": int(load_s * 60.0), "robots_after_spawn": spawned, "drone_max_climb_m": snappedf(drone_high, 0.1), "chunks_at_rd2": ow.chunks.size(), "landmarks_1.2km": lms.size(), "landmark_kinds": kinds.size(), "pod": pod_ok}
+		"load_81_chunks_frames": int(load_s * 60.0), "robots_after_spawn": spawned, "drone_max_climb_m": snappedf(drone_high, 0.1), "chunks_at_rd2": ow.chunks.size(), "landmarks_1.2km": lms.size(), "landmark_kinds": kinds.size(), "pod": pod_ok, "plants_in_576_chunks": plant_n}
 	Settings.values["render_distance"] = Settings.DEFAULTS["render_distance"]
 	ow.queue_free()
 	Game.level = null

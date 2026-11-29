@@ -45,6 +45,32 @@ func build() -> void:
 	for st in stations:
 		biome.decorate_station(self, st)
 	biome.build_backdrop(self)
+	_place_plants()
+
+
+## One buff plant on 1-2 islands per level (v0.7). Its own RNG, so the rest of the level is unchanged.
+var plants: Array[BuffPlant] = []
+
+
+func _place_plants() -> void:
+	# headless unit tests run without plants (a broken Echo Glowcap would change every combo count),
+	# unless the test asks for them with test_overrides {"plants": true}
+	if Game.headless and not bool(Game.test_overrides.get("plants", false)):
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector2i(n, 991))
+	var count := 1 + (1 if r.randf() < 0.45 else 0)
+	var pool := stations.duplicate()
+	for i in mini(count, pool.size()):
+		var st: Station = pool.pop_at(r.randi() % pool.size())
+		var hx := maxf(st.size.x * 0.5 - 1.3, 0.5)
+		var hz := maxf(st.size.z * 0.5 - 1.3, 0.5)
+		var roll := r.randf()
+		var kind := "green" if roll < 0.6 else ("purple" if roll < 0.8 else "white")
+		var p := BuffPlant.make_plant(kind, "isl_%d_%d" % [n, st.index])
+		root.add_child(p)
+		p.global_position = st.to_world(Vector3(r.randf_range(-hx, hx), 0.0, r.randf_range(-hz, hz)))
+		plants.append(p)
 
 
 func pick_biome() -> BiomeDef:

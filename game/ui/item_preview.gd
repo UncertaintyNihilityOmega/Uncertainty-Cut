@@ -131,6 +131,12 @@ static func fill_stage(stage: Dictionary, id: String) -> void:
 	if id == "":
 		return
 	var holder := Node3D.new()
+	if id.begins_with("plant:"):
+		holder.add_child(BuffPlant.build_visual(id.trim_prefix("plant:")))
+		holder.position.y = -0.38
+		holder.scale = Vector3.ONE * 0.95
+		pivot.add_child(holder)
+		return
 	if Registry.enemies.has(id):
 		pivot.add_child(holder)
 		var r := Registry.make_enemy(id)

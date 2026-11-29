@@ -55,8 +55,20 @@ static func put(wid: String, key: String, v: int) -> void:
 
 
 ## True every n-th time a counter reaches a multiple of n (after add()).
+## The Echo Glowcap buff ("combo_minus": 2) makes every combo need 2 fewer (never below 1).
 static func every(value: int, n: int) -> bool:
-	return n > 0 and value > 0 and value % n == 0
+	if n <= 0 or value <= 0:
+		return false
+	var k := maxi(1, n - int(sum("combo_minus")))
+	return value % k == 0
+
+
+## Sum of one buff key over all active buffs (0 when none sets it).
+static func sum(key: String) -> float:
+	var s := 0.0
+	for b in all_buffs():
+		s += float(b.mults.get(key, 0.0))
+	return s
 
 
 ## The weapons in the 3 loadout slots (no duplicates, no empty slots).
@@ -236,6 +248,16 @@ static func tick(lvl: Level, real_dt: float) -> void:
 			t[b]["left"] -= real_dt
 			if t[b]["left"] <= 0.0:
 				t.erase(b)
+	# slow auras (Shadow Rose): robots within aura_radius are slowed by aura_slow, refreshed 4x a second
+	lvl.aura_t["_slow"] = float(lvl.aura_t.get("_slow", 0.0)) + real_dt
+	if lvl.aura_t["_slow"] >= 0.25 and lvl.player != null:
+		lvl.aura_t["_slow"] = 0.0
+		for b in all_buffs():
+			var sl := float(b.mults.get("aura_slow", 0.0))
+			if sl <= 0.0:
+				continue
+			for r in lvl.robots_near(lvl.player.global_position, float(b.mults.get("aura_radius", 6.0))):
+				r.add_status("slow", 0.4, {"factor": 1.0 - sl})
 	# auras (timers kept per buff on the level)
 	for b in all_buffs():
 		var dmg := float(b.mults.get("aura_damage", 0.0))
