@@ -73,6 +73,7 @@ const REBINDABLE := {
 const ACTION_NAMES := {"forward": "move_forward", "back": "move_back", "left": "move_left", "right": "move_right", "down": "move_down"}
 
 var values := {}
+var disabled := false     # tests: never write the player's settings file
 
 
 func _ready() -> void:
@@ -112,6 +113,8 @@ func reset_defaults() -> void:
 
 
 func save() -> void:
+	if disabled:
+		return
 	var cf := ConfigFile.new()
 	for k in values:
 		cf.set_value("s", k, values[k])

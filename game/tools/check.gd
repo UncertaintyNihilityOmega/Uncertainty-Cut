@@ -31,6 +31,9 @@ func _ready() -> void:
 		elif a[i] == "--quick":
 			quick = true
 	await get_tree().process_frame
+	# tests run on default settings, whatever the player chose (e.g. Creative Mode flying)
+	Settings.disabled = true
+	Settings.values = Settings.DEFAULTS.duplicate()
 	await _run()
 	for id in report:
 		print("DATA %s %s" % [id, JSON.stringify(report[id])])
@@ -81,6 +84,16 @@ func _run() -> void:
 	for e in Registry.encounter_list():
 		if _wants("worlds", e.id):
 			await check_encounter(e)
+	# engine checks by name: --unit walking | cuts | open_world | progression
+	match unit:
+		"walking":
+			await check_walking()
+		"cuts":
+			await check_cuts()
+		"open_world":
+			await check_open_world()
+		"progression":
+			await check_progression()
 	if unit == "" and area == "" and not quick:
 		await check_progression()
 		for n in [1, 6, 12]:
@@ -500,7 +513,12 @@ func check_walking() -> void:
 	var dash_m := Vector2(lvl.player.global_position.x - before.x, lvl.player.global_position.z - before.z).length()
 	report[id]["dash_m"] = snappedf(dash_m, 0.01)
 	if dash_m < 2.5:
-		fail(id, "a dash moved the player only %.2f m (expected 2.5+)" % dash_m)
+		var ahead := lvl.player.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(before + Vector3.UP * 0.5, before + Vector3.UP * 0.5 + (-lvl.player.global_basis.z) * 4.0, 0xFFFFFFFF, [lvl.player.get_rid()]))
+		var what := "nothing"
+		if not ahead.is_empty():
+			var col: Object = ahead.collider
+			what = "%s (%s) at %.1f m" % [col, col.get_parent().name if col is Node and col.get_parent() else "-", (ahead.position - before - Vector3.UP * 0.5).length()]
+		fail(id, "a dash moved the player only %.2f m (expected 2.5+); on floor %s, vel %s, 4 m ahead: %s" % [dash_m, lvl.player.is_on_floor(), str(lvl.player.velocity.snapped(Vector3.ONE * 0.1)), what])
 	await frames(60)
 	# fall: one heart, back on safe ground
 	lvl.god = false
