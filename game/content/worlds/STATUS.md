@@ -12,6 +12,7 @@
 | P8 | foundry | open |  |
 
 ## Reviews
+- 2026-11-29 01:00: REVIEW P1-P4 — All 11 units pass (only FAIL is weapons/gearsaw parse, other area). Fixed: rush plans sub-waves first and caps threat at 1.6x (+1 cheapest) and no longer drops the next wave at once on a lone robot (check asserts cap); lift HOLD 6->4 s; lift/scrap_tower held robots wake when hit; canopy fog 0.012->0.008 darker (check uses a range); greenhouse always covers every spawn point. Barrels kept (falloff ~1.6-2 dmg). Open: boss guards past lvl 20, dunes backdrop distances from level_bounds. 2 new BRIEF rules (minimums inside budget; holds <=4 s, wake on hit). v0.7 blockers listed in REVIEW.md (boss every=1 vs rush every=5, node budget per island, lift/barrels caps).
 
 ## Log
 - gold units verdant, wave built by the Organizer (P0)
@@ -23,3 +24,4 @@
 - 2026-11-28 10:03 done WRITE P3: units barrels, boss, lift; see Writer's notes in packages/P3.md. Reviewer: barrel blast damage 3 is strong early (scouts hp 3); lift amplitude is reduced on narrow platforms; lift clear time 48 s with kunai auto-player.
 - 2026-11-28 16:23 claim P4
 - 2026-11-28 16:27 done WRITE P4: dunes (biome, min 12) + ambush (encounter, min 14). Mirrors/tower names get deduped so dunes check counts by mesh size. Ambush uses vel pop (7 up, 2 inward) from 1.2 m below the edge; budget 1.2x; allow_first true. See packages/P4.md.
+- 2026-11-29 01:00 done REVIEW P1-P4: All 11 units pass (only FAIL is weapons/gearsaw parse, other area). Fixed: rush plans sub-waves first and caps threat at 1.6x (+1 cheapest) and no longer drops the next wave at once on a lone robot (check asserts cap); lift HOLD 6->4 s; lift/scrap_tower held robots wake when hit; canopy fog 0.012->0.008 darker (check uses a range); greenhouse always covers every spawn point. Barrels kept (falloff ~1.6-2 dmg). Open: boss guards past lvl 20, dunes backdrop distances from level_bounds. 2 new BRIEF rules (minimums inside budget; holds <=4 s, wake on hit). v0.7 blockers listed in REVIEW.md (boss every=1 vs rush every=5, node budget per island, lift/barrels caps).

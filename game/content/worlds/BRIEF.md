@@ -27,6 +27,12 @@ number always builds the same level, so use `gen.rng` for every random choice (n
 - Encounters must be clearable by the auto-player with the kunai (checker) — no invincible setups.
 - Per-station state lives in `st.data`, never in the def (one def instance is shared).
 - Banners are short and upper-case ("ENEMY RUSH", "AMBUSH!"); only special encounters have one.
+- Minimum robot counts (padding a group with the cheapest robot) come out of the encounter's own
+  budget: plan the fixed-size groups first, give what is left to the rest. Total threat <= budget x
+  budget_mult, plus at most one cheapest robot when the minimums alone cost more. (REVIEW P1-P4: rush)
+- Robots held inactive at a post (tower top, lift deck, ledge): at most 4 s, and they wake at once
+  when hit (`robot.hp < robot.max_hp`) or knocked off their post. An inactive robot never attacks, so
+  a long hold is free damage and a hit robot that does not react looks broken. (scrap_tower, lift)
 - Props in station space: `st.to_world(Vector3(x, 0, z))` and parent them under `st`
   (gen.add_solid(mesh, st) uses station-local positions because st is rotated with the platform).
 

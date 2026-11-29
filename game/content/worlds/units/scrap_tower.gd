@@ -3,7 +3,7 @@ extends EncounterDef
 ## middle of the platform. Throws push the crates (projectiles push RigidBody3D props), and a
 ## robot whose crate is knocked away falls to the platform. The crates are frozen exactly
 ## stacked until 0.5 s after arrival, then go to sleep until something hits them. The robots
-## hold their post on the tower for HOLD seconds (or until their crate moves), then come down.
+## hold their post on the tower for HOLD seconds (or until hit or their crate moves), then come down.
 
 const CRATE := 1.1               # box edge (m)
 const CRATE_MASS := 1.5
@@ -107,7 +107,7 @@ func tick(st: Station, dt: float) -> void:
 		var robot = e["r"]
 		if not is_instance_valid(robot) or robot.dead:
 			continue
-		if d["t"] >= HOLD or robot.global_position.y < float(e["y"]) - 0.5:
+		if d["t"] >= HOLD or robot.hp < robot.max_hp or robot.global_position.y < float(e["y"]) - 0.5:
 			robot.active = true
 			continue
 		robot.active = false

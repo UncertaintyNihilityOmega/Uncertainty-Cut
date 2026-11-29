@@ -30,10 +30,11 @@ func setup(st: Station, gen: LevelGen) -> void:
 	var r := gen.rng
 	var hx := st.size.x * 0.5
 	var hz := st.size.z * 0.5
-	var across := 5 if hx >= 4.9 else 4
+	# wide enough that the side walls stand 0.3 m outside the widest spawn point (hx - 1.6)
+	var across := maxi(4, ceili((hx - 1.3) * 2.0 / PANE_W))
 	var gx := across * PANE_W * 0.5
 	var zf := FRONT_Z
-	var zb := -minf(hz - 0.7, 4.4)
+	var zb := -(hz - 0.7)              # spawn points reach hz - 1.5 deep
 	var depth := zf - zb
 	var zm := (zf + zb) * 0.5
 	var side_n := 3

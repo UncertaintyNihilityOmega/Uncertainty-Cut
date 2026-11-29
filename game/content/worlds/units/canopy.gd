@@ -35,8 +35,8 @@ func _init() -> void:
 	sun_pitch = -22.0
 	sun_yaw = -55.0
 	ambient_energy = 0.85
-	fog_color = Color("cfe9cf")
-	fog_density = 0.012
+	fog_color = Color("b6d6bc")
+	fog_density = 0.008
 	top_color = Color("b0824f")
 	side_color = BARK
 	rim_color = MOSS

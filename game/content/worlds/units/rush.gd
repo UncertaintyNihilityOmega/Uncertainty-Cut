@@ -1,6 +1,6 @@
 extends EncounterDef
-## Enemy Rush (special, forced on the last station of every 5th level). A third of the
-## budget waits on the platform; then three more sub-waves of 2-4 robots drop out of
+## Enemy Rush (special, forced on the last station of every 5th level). What the sub-waves
+## leave of the budget waits on the platform; then three more sub-waves of 2-4 robots drop out of
 ## the sky. The next sub-wave comes when the current one is nearly dead (<= 1 alive)
 ## or after 6 s, so standing still never helps. Total budget is 1.6x the station's.
 
@@ -24,13 +24,10 @@ func _init() -> void:
 
 func setup(st: Station, gen: LevelGen) -> void:
 	var total := st.budget * budget_mult
-	var first_budget := total / 3.0
-	var wave_budget := (total - first_budget) / float(WAVES)
-	# first group stands on the platform like a normal station
-	var picks := gen.pick_enemies(first_budget)
-	for i in picks.size():
-		st.spawn_robot(picks[i], st.spawn_point(i, picks.size(), gen.rng))
-	# the rest is planned now (ids and landing points) so the level repeats exactly
+	var wave_budget := total * 2.0 / 3.0 / float(WAVES)
+	# the sub-waves are planned first (ids and landing points) so the level repeats exactly;
+	# each has 2-4 robots, and the first group gets what is left of the 1.6x budget
+	var spent := 0.0
 	var waves: Array = []
 	for w in WAVES:
 		var ids := gen.pick_enemies(wave_budget)
@@ -41,7 +38,12 @@ func setup(st: Station, gen: LevelGen) -> void:
 		var pts: Array = []
 		for i in ids.size():
 			pts.append(st.spawn_point(i, ids.size(), gen.rng))
+			spent += _threat(ids[i])
 		waves.append({"ids": ids, "pts": pts})
+	# first group stands on the platform like a normal station (at least one robot)
+	var picks := gen.pick_enemies(total - spent)
+	for i in picks.size():
+		st.spawn_robot(picks[i], st.spawn_point(i, picks.size(), gen.rng))
 	st.data["rush"] = {
 		"waves": waves,
 		"next": 0,                          # index of the next sub-wave to drop
@@ -64,7 +66,9 @@ func tick(st: Station, dt: float) -> void:
 	for r in d["current"]:
 		if is_instance_valid(r) and not r.dead:
 			alive += 1
-	if alive <= 1 or d["timer"] >= MAX_WAIT:
+	# "nearly dead": one robot left of a bigger group, or none left of a lone robot
+	var cur: Array = d["current"]
+	if alive <= mini(1, cur.size() - 1) or d["timer"] >= MAX_WAIT:
 		_drop_wave(st, d, waves[d["next"]])
 		d["next"] += 1
 		d["timer"] = 0.0
@@ -111,3 +115,9 @@ func _watch_landings(d: Dictionary) -> void:
 			Audio.play("thud_heavy", p, -8.0)
 			Fx.shake(0.06)
 			list.remove_at(i)
+
+
+func _threat(enemy_id: String) -> float:
+	if Registry.enemies.has(enemy_id):
+		return float(Registry.enemies[enemy_id].threat)
+	return 1.0

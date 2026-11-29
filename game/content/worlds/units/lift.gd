@@ -2,7 +2,7 @@ extends EncounterDef
 ## Cargo Lift (special). The robots ride a cargo deck (AnimatableBody3D, 4 x 3 m, low rails) that
 ## slides left and right across the station (period 5 s, up to +-3 m, less on a narrow platform).
 ## The deck starts at the left end, so it is already moving when the fight starts. Robots stand
-## on it and are carried with it; they hold their place for HOLD seconds, then come down. A robot
+## on it and are carried with it; they hold their place for HOLD seconds (or until hit), then come down. A robot
 ## knocked off the deck lands on the platform and fights from there at once.
 
 const DECK_W := 4.0
@@ -11,7 +11,7 @@ const DECK_T := 0.2
 const DECK_TOP := 0.32          # deck surface above the platform
 const PERIOD := 5.0
 const MAX_AMP := 3.0
-const HOLD := 6.0               # robots stay on the lift this long
+const HOLD := 4.0               # robots stay on the lift this long (or until hit)
 const MAX_ON_LIFT := 6
 const STEEL := Color("7e8a8f")
 const STEEL_DARK := Color("4b5559")
@@ -117,7 +117,7 @@ func tick(st: Station, dt: float) -> void:
 		var robot = e["r"]
 		if not is_instance_valid(robot) or robot.dead:
 			continue
-		if d["t"] >= HOLD or not _on_deck(st, d, robot):
+		if d["t"] >= HOLD or robot.hp < robot.max_hp or not _on_deck(st, d, robot):
 			robot.active = true
 			continue
 		robot.active = false

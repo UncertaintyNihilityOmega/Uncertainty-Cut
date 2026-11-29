@@ -1,6 +1,6 @@
 extends RefCounted
 ## Canopy promise: the backdrop has at least 6 giant trunks, every station has a treehouse
-## pod (solid stilt), the fog is thick and pale, and a level of the biome stays light.
+## pod (solid stilt), the fog is misty but robots stay readable, and a level of the biome stays light.
 
 func _trunks(lvl: Level) -> int:
 	var n := 0
@@ -21,8 +21,9 @@ func run(c) -> Array:
 		if trunks < 6:
 			errs.append("level %d: only %d giant trunks in the backdrop (want >= 6)" % [n, trunks])
 		var env: Environment = lvl.gen.biome.make_environment()
-		if absf(env.fog_density - 0.012) > 0.001:
-			errs.append("fog density is %.4f, want 0.012" % env.fog_density)
+		# misty, but robots must still read at perch distance (~16 m): 0.006-0.009
+		if env.fog_density < 0.006 or env.fog_density > 0.009:
+			errs.append("fog density is %.4f, want 0.006-0.009 (misty but robots readable)" % env.fog_density)
 		if lvl.gen.biome.music != "music_canopy":
 			errs.append("wrong music %s" % lvl.gen.biome.music)
 		var nodes: int = c.count_nodes(lvl)
