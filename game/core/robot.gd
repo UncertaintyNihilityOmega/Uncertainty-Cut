@@ -407,6 +407,35 @@ func _remember_hit(h: Dictionary) -> void:
 		last_hit_dir = d.normalized()
 
 
+## Knocks one part off a living robot as loose physical Scrap (shields, armour plates):
+## its hit areas go, it leaves `parts`, and it flies off along impulse (m/s, + a little up).
+func break_off(mi: MeshInstance3D, impulse: Vector3) -> Scrap:
+	if not is_instance_valid(mi) or mi.mesh == null:
+		return null
+	for c in mi.get_children():
+		if c is Area3D:
+			c.queue_free()
+	var xf := mi.global_transform
+	var size := (mi.mesh.get_aabb().size * xf.basis.get_scale()).max(Vector3.ONE * 0.08)
+	var rb := Scrap.new()
+	rb.collision_layer = 4
+	rb.collision_mask = 1 | 4
+	rb.mass = clampf(size.x * size.y * size.z * 30.0, 0.3, 6.0)
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	rb.add_child(cs)
+	var holder: Node3D = level.scrap_root if level else get_parent()
+	holder.add_child(rb)
+	rb.global_transform = Transform3D(xf.basis.orthonormalized(), xf * mi.mesh.get_aabb().get_center())
+	mi.reparent(rb, true)
+	rb.apply_central_impulse((impulse + Vector3.UP * 3.0) * rb.mass)
+	rb.angular_velocity = Vector3(randf_range(-6, 6), randf_range(-6, 6), randf_range(-6, 6))
+	parts.erase(mi)
+	return rb
+
+
 ## Override to change damage (shields, armour states). Return the final damage.
 func modify_damage(dmg: float, _h: Dictionary) -> float:
 	return dmg
