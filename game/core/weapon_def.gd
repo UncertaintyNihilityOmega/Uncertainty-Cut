@@ -62,6 +62,22 @@ func on_world_hit(_p: Projectile, _res: Dictionary) -> bool:
 	return false
 
 
+## The path the direction line draws (Settings > Gameplay, off by default): world points
+## from start toward the aim point, spd = launch speed with the infusion. Default: the
+## same arc throw_toward() gives (straight for weightless items, lobbed with gravity).
+## Override for items that fly differently (the leafrang's loop).
+func aim_path(start: Vector3, target: Vector3, spd: float) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var to := target - start
+	var t := maxf(to.length() / maxf(spd, 0.1), 0.02)
+	var v := to / t
+	v.y += 0.5 * gravity * t
+	for i in 25:
+		var s := t * i / 24.0
+		out.append(start + v * s + Vector3.DOWN * 0.5 * gravity * s * s)
+	return out
+
+
 ## Called when the projectile's lifetime ends (not when it sticks).
 func on_expire(_p: Projectile) -> void:
 	pass

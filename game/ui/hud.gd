@@ -152,6 +152,7 @@ func _ready() -> void:
 	_fps.position = Vector2(12, -30)
 	add_child(_fps)
 
+	add_child(AimLine.new())
 	add_child(RobotMarkers.new())
 	add_child(CompassStrip.new())
 	add_child(NewRobotCard.new())

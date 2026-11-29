@@ -45,6 +45,7 @@ func _ready() -> void:
 	_slider(play, "Slow-mo linger after a throw", "slowmo_linger", 0.1, 1.5, 0.05, false, "%.2f s")
 	_toggle(play, "Slow-mo switch starts ON", "slowmo_start_on")
 	_choice(play, "Crosshair", "crosshair", ["Leaf ring", "Dot", "Cross"])
+	_toggle(play, "Weapon direction line", "aim_line")
 	_slider(play, "Mouse sensitivity", "mouse_sens", 0.2, 3.0, 0.05, false, "%.2fx")
 	_toggle(play, "Invert mouse Y", "invert_y")
 	play.add_child(UiKit.spacer(6))

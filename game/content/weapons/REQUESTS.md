@@ -13,3 +13,5 @@
 - leafrang: outward flight is straight; return follows a Bezier through the mirror point (thrown N° right of
   the camera's forward → comes home from N° left). Check extended with three mirror throws (-20°, 0°, 25°).
 - v0.3: vine poisons with the new "poison" status (was "burn"); its check reads "poison".
+
+- 2026-11-29 Organizer → weapons P6: WeaponDef has a new virtual `aim_path(start, target, spd) -> PackedVector3Array` (the Settings direction line; default = the ballistic arc). Override it in leafrang.gd (its out-and-back loop) and in any item whose flight is not a plain arc (riverstone skips, gearsaw bounce is fine as an arc).

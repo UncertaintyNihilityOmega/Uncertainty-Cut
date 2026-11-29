@@ -4,6 +4,25 @@ Snapshots (v0.1, v0.2, …) are notes of what was done, not releases. Full versi
 GitHub.
 
 ## v0.5 — Open World biomes, menu and fixes (in progress)
+- **Playtest fixes (2026-11-29):**
+  - New game icon (Solar hex, "Leaf cells", picked from 20 designs). It is saved under a new file name
+    (`icon_v2.ico`), so Windows stops showing the cached old picture on the shortcut; small sizes are stored
+    as bitmaps for Explorer.
+  - Messages like "Island Clear", "Ambush!", "Enemy Rush", landmark names and the seed are a small line under
+    the compass for 2.5 s (at most two) instead of big text in the middle of the screen. Entering a biome
+    shows no message at all; its name stays in the top-left corner.
+  - The compass is a semi-transparent half-disc: you stand at the middle of its flat edge, straight ahead is
+    up, robots are pips at their real direction and distance, robots behind you are arrows at its ends.
+  - Library > Maps: the biome previews no longer draw the sliding bars (they turned Glow back on).
+  - Z-highlight shows only robots within 35 m in Islands (no limit in Open World).
+  - Drones rise to their hover height at 1.2 m/s (was 3) and a dive climbs at most 1 m, so they no longer
+    shoot up at a flying player.
+  - Robots that want to cross to another island walk to the bridge mouth first instead of cutting across the
+    platform corner into the void. Checked: 50 scouts dropped at random corners all reach the next island
+    (before: 20 fell, none arrived).
+  - Settings > Gameplay > **Weapon direction line** (off by default): a dotted line along the path the
+    current weapon will take, with a ring where it lands.
+  - Checker: tests run on default settings (Creative flying in the player's settings broke the dash test).
 - **Crash fix:** on Intel UHD graphics the game flashed white blobs and crashed a few frames after start
   ("Vulkan device was lost" in the log; the GPU driver's Vulkan 1.3.211 fails during the menu's UI pass).
   The game now uses Direct3D 12 on Windows (same Forward+ look; Vulkan stays as the fallback). Checked: 45 s

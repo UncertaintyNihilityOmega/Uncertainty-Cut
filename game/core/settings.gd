@@ -30,6 +30,7 @@ const DEFAULTS := {
 	"show_fps": false,
 	"crosshair": 0,          # 0 leaf, 1 dot, 2 cross
 	"damage_numbers": true,
+	"aim_line": false,       # dotted line showing where the weapon will go (user: off by default)
 	"mouse_sens": 1.0,       # mouse look speed multiplier
 	"invert_y": false,
 	"fly": false,            # Creative Mode: flying

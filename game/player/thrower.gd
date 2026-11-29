@@ -148,6 +148,18 @@ func throw_toward(target: Vector3) -> Array[Projectile]:
 	return out
 
 
+## The current weapon's path from the hand to where the player aims (direction line).
+func aim_path() -> PackedVector3Array:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return PackedVector3Array()
+	var sp := aim_screen_point()
+	var target := _aim_point(cam.project_ray_origin(sp), cam.project_ray_normal(sp))
+	var w := weapon()
+	var e := infusion()
+	return w.aim_path(hand.global_position, target, w.speed * (e.speed_mult if e else 1.0))
+
+
 func _aim_point(origin: Vector3, dir: Vector3) -> Vector3:
 	var space := get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(origin, origin + dir * 200.0, Projectile.MASK)
