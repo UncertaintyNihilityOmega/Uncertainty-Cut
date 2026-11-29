@@ -72,3 +72,5 @@ Reply in at most 8 lines.
 - 2026-11-29 | enemies REVIEW P1-P4 done (opus, 127k tokens, 5.6 min) | 5h ~36% | P6 running
 - 2026-11-29 | weapons P6 done (sonnet, 146k tokens, 7 min) | P7 next
 - 2026-11-29 04:10 | weapons WRITE P7 + enemies FIX P1-P4 | sonnet x2 | 5h 40% wk 73% | none before
+- 2026-11-29 | enemies FIX P1-P4 done (sonnet, 87k tokens, 2 min) | P7 running
+- 2026-11-29 04:20 | worlds REVIEW P1-P4 | opus | 5h ~45% wk ~74% | P7 running
