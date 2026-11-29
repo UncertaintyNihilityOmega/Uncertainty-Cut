@@ -3,6 +3,24 @@
 Snapshots (v0.1, v0.2, …) are notes of what was done, not releases. Full versions (v1, v2, …) are released on
 GitHub.
 
+## v0.6 — Weapon skills (in progress)
+- **Skills:** every weapon gets a combo or charge skill, written in purple under its blue stats (Satchel,
+  Library). A purple ring on each HUD slot fills as the skill charges and pulses when the next use is special.
+  Skill counts start from zero with each Open World run and are kept for good in Islands mode.
+- **Buffs** (not tied to a weapon, they stay when you switch) show with their time left under the hearts.
+  Attack speed is capped at one throw per 0.03 s and 60 items in the air, so big buffs never freeze the game.
+- **Bonus hearts** (gold, taken before your normal hearts) and **shield hearts** (cyan, from items in your
+  slots, back after a while). Long rows become "♥ x N".
+- **Melee weapons:** left mouse swings in an arc in front of you; infusions work on swings too.
+- Skills so far: Reed Kunai **Clean Streak** (5 hits in a row → the next kunai pierces the whole line for double
+  damage), Sun Star **Star Storm**, Leafrang **Leaf Dance** (3 / 6 / spinning 6 on the 3rd / 6th / 12th throw,
+  angles from where you face at that moment), Clockwork Mallet **Overwind**, Seed Bomb **Splash** (every burst
+  leaves a pollen splash) + **Brood**, Thorn Javelin **Bramble Line**, Gear Saw **Overclock**, Bamboo Darts
+  **Volley**, River Stone **Ripple**.
+- Robots (review): every robot attack can be dodged by stepping back during its warning; drone dives can be
+  sidestepped; seed bolts stop at cover; the Harvester's plates break off as scrap.
+- Islands (review): Enemy Rush waves capped, the lift holds robots 4 s and they wake when hit, lighter Mistwood fog.
+
 ## v0.5 — Open World biomes, menu and fixes (in progress)
 - **Playtest fixes (2026-11-29):**
   - New game icon (Solar hex, "Leaf cells", picked from 20 designs). It is saved under a new file name
