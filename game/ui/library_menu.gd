@@ -120,6 +120,11 @@ func _entries() -> Array:
 				out.append(["biome", b.id])
 			var encs := Registry.encounter_list()
 			encs.sort_custom(func(a, b): return a.min_level < b.min_level or (a.min_level == b.min_level and a.id < b.id))
+			out.append(["#", "Open World structures (%d)" % (Landmarks.NAMES.size() + Landmarks.SMALL.size())])
+			for k in Landmarks.NAMES:
+				out.append(["structure", "landmark:" + k])
+			for k in Landmarks.SMALL:
+				out.append(["structure", "small:" + k])
 			out.append(["#", "Encounters (%d)" % encs.size()])
 			for e in encs:
 				out.append(["encounter", e.id])
@@ -193,6 +198,8 @@ func _kind_of(id: String) -> String:
 		return "encounter"
 	if id.begins_with("plant:"):
 		return "plant"
+	if id.begins_with("landmark:") or id.begins_with("small:"):
+		return "structure"
 	return ""
 
 
@@ -200,6 +207,10 @@ func _name(kind: String, id: String) -> String:
 	match kind:
 		"plant":
 			return String(BuffPlant.KINDS[id.trim_prefix("plant:")].name)
+		"structure":
+			if id.begins_with("landmark:"):
+				return String(Landmarks.NAMES[id.trim_prefix("landmark:")])
+			return String(SMALL_NAMES.get(id.trim_prefix("small:"), id))
 		"enemy":
 			return String(Registry.enemies[id].name)
 		"weapon", "element":
@@ -215,6 +226,8 @@ func _subtitle(kind: String, id: String) -> String:
 	match kind:
 		"plant":
 			return "Buff plant · break it with any attack"
+		"structure":
+			return "Landmark · Open World" if id.begins_with("landmark:") else "Small structure · Open World"
 		"enemy":
 			var info: Dictionary = Registry.enemies[id]
 			return "%s · from level %d" % ["Boss" if info.boss else "Robot", info.min_level]
@@ -259,6 +272,15 @@ func _description(kind: String, id: String) -> String:
 	match kind:
 		"plant":
 			return String(BuffPlant.KINDS[id.trim_prefix("plant:")].text)
+		"structure":
+			if id.begins_with("landmark:"):
+				var k := id.trim_prefix("landmark:")
+				var where := ""
+				for b in Landmarks.BY_BIOME:
+					if Landmarks.BY_BIOME[b] == k:
+						where = b
+				return "A big landmark of the %s biome. Robots guard it; your first visit gives 10 seeds, and its green Glowcap gives a heart." % where.capitalize()
+			return "A small structure that can stand anywhere on land, so the world never feels empty."
 		"enemy":
 			return String(Registry.enemies[id].description)
 		"weapon":
@@ -272,8 +294,13 @@ func _description(kind: String, id: String) -> String:
 	return ""
 
 
+const SMALL_NAMES := {"ruin_wall": "Ruined Wall", "solar_shed": "Solar Shed", "watchtower": "Watchtower", "campfire": "Campfire Ring", "old_robot": "Overgrown Robot"}
+
+
 func _stats(kind: String, id: String) -> Array:
 	match kind:
+		"structure":
+			return ["One per 128 m square (75%)" if id.begins_with("landmark:") else "In about 3 of 10 chunks of land (32 m)", "Same seed, same places"]
 		"plant":
 			return ["Grows: " + String(BuffPlant.KINDS[id.trim_prefix("plant:")].where), "Grows back 10 minutes after it is broken", "Same seed, same plants"]
 		"weapon", "element":

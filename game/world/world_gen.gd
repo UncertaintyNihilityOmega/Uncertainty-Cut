@@ -13,11 +13,12 @@ const CHUNK := 32.0
 const CELLS := 16              # quads per chunk side
 const CELL := CHUNK / CELLS    # 2 m
 const SEA := 0.0
-const LM_CELL := 256.0          # at most one landmark per 256 m square
-const LM_CHANCE := 0.7
+const LM_CELL := 128.0          # at most one landmark per 128 m square (v0.7: was 256 m / 70%)
+const LM_CHANCE := 0.75
+const PLANT_CELL := 256.0       # guaranteed special plants: one per 256 m square of its biome
 ## Metres past which each prop part is hidden.
 const FADE := {"flower": 45.0, "stem": 70.0, "cap": 70.0, "rock": 110.0, "post": 70.0, "panel": 110.0,
-	"cactus": 120.0, "trunk": 150.0, "crown": 170.0, "cone": 170.0, "pole": 400.0, "blade": 400.0}
+	"cactus": 120.0, "trunk": 150.0, "crown": 170.0, "cone": 170.0, "pole": 400.0, "blade": 400.0, "tower": 500.0}
 
 ## Biomes of the open world. t, m = temperature / moisture centre (noise units).
 const BIOMES := [
@@ -51,6 +52,24 @@ const BIOMES := [
 		"sky_top": Color("8aa6b5"), "sky_horizon": Color("e3d3b8"), "sky_ground": Color("4a3f35"), "fog": Color("d8c8ae"), "sun": Color("ffe0b0"),
 		"props": {"scrap": 1.0, "panel": 0.3, "turbine": 0.08, "tree": 0.2},
 		"bias": {"brute": 1.6, "shieldbot": 1.5, "bomber": 1.2}},
+	{"id": "cherry", "name": "Cherry Forest", "music": "music_canopy", "t": -0.28, "m": 0.25,
+		"base": 8.0, "amp": 8.0, "rough": 1.2,
+		"top": Color("8cbf6a"), "top2": Color("e8b4c8"), "cliff": Color("7a5a4a"), "sand": Color("e6d2b0"),
+		"sky_top": Color("8fb8e8"), "sky_horizon": Color("f6e0ea"), "sky_ground": Color("4a3a3a"), "fog": Color("f6d6e4"), "sun": Color("fff0f4"),
+		"props": {"blossom": 1.5, "rock": 0.25, "flower": 1.2},
+		"bias": {"drone": 1.3, "spitter": 1.2}},
+	{"id": "crimson", "name": "Crimson Forest", "music": "music_foundry", "t": 0.5, "m": 0.05,
+		"base": 7.0, "amp": 10.0, "rough": 1.8,
+		"top": Color("7a2a2a"), "top2": Color("5a2020"), "cliff": Color("3a3030"), "sand": Color("6a4a3a"),
+		"sky_top": Color("6a4a6a"), "sky_horizon": Color("e8a07a"), "sky_ground": Color("2a1a1a"), "fog": Color("b0604a"), "sun": Color("ffcfa0"),
+		"props": {"ember_tree": 1.4, "rock": 0.4},
+		"bias": {"brute": 1.5, "bomber": 1.3}},
+	{"id": "urban", "name": "Urban City", "music": "music_city", "t": -0.2, "m": -0.4,
+		"base": 5.0, "amp": 3.0, "rough": 0.5,
+		"top": Color("6a8a5a"), "top2": Color("8a8a80"), "cliff": Color("7a7a72"), "sand": Color("a8a090"),
+		"sky_top": Color("6f9fc0"), "sky_horizon": Color("f2d6a8"), "sky_ground": Color("3a3a3a"), "fog": Color("d8d0c0"), "sun": Color("ffe6c0"),
+		"props": {"tower": 0.35, "wreck": 0.6, "tree": 0.3, "rock": 0.3},
+		"bias": {"shieldbot": 1.4, "spitter": 1.2}},
 	# Ocean (v0.5): never blended into the land (t/m far away, weight ~0); biome_at() returns it where the
 	# "continent" noise has sunk the ground under the sea, so open water is named Ocean, not a land biome.
 	{"id": "ocean", "name": "Open Ocean", "music": "music_reef", "t": 99.0, "m": 99.0,
@@ -60,7 +79,7 @@ const BIOMES := [
 		"props": {},
 		"bias": {"drone": 3.0}},
 ]
-const OCEAN := 5    # index of the ocean in BIOMES (keep it last)
+const OCEAN := 8    # index of the ocean in BIOMES (keep it last)
 
 var seed_value := 0
 var _hills := FastNoiseLite.new()
@@ -212,7 +231,7 @@ const PLANT_CHANCE := 0.10      # chance of a common plant in a 32 m chunk
 
 ## The guaranteed plant of a 256 m square, or {} ({kind, pos, id}; seeded).
 func guaranteed_plant(cx: int, cz: int) -> Dictionary:
-	var c := Vector2((cx + 0.5) * LM_CELL, (cz + 0.5) * LM_CELL)
+	var c := Vector2((cx + 0.5) * PLANT_CELL, (cz + 0.5) * PLANT_CELL)
 	if is_ocean(c.x, c.y):
 		return {}
 	var kind: String = PLANT_OF.get(String(BIOMES[biome_at(c.x, c.y)].id), "")
@@ -221,8 +240,8 @@ func guaranteed_plant(cx: int, cz: int) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(Vector3i(cx, cz, seed_value + 4242))
 	for t in 10:
-		var x := (cx + rng.randf_range(0.15, 0.85)) * LM_CELL
-		var z := (cz + rng.randf_range(0.15, 0.85)) * LM_CELL
+		var x := (cx + rng.randf_range(0.15, 0.85)) * PLANT_CELL
+		var z := (cz + rng.randf_range(0.15, 0.85)) * PLANT_CELL
 		var h := height_at(x, z)
 		if h > SEA + 1.0 and absf(height_at(x + 1.5, z) - h) < 1.0:
 			return {"kind": kind, "pos": Vector3(x, h, z), "id": "g_%d_%d" % [cx, cz]}
@@ -234,7 +253,7 @@ func plants_in_chunk(k: Vector2i) -> Array:
 	var out: Array = []
 	var ox := k.x * CHUNK
 	var oz := k.y * CHUNK
-	var g := guaranteed_plant(floori((ox + 1.0) / LM_CELL), floori((oz + 1.0) / LM_CELL))
+	var g := guaranteed_plant(floori((ox + 1.0) / PLANT_CELL), floori((oz + 1.0) / PLANT_CELL))
 	if not g.is_empty():
 		var gp: Vector3 = g.pos
 		if gp.x >= ox and gp.x < ox + CHUNK and gp.z >= oz and gp.z < oz + CHUNK:
@@ -252,6 +271,26 @@ func plants_in_chunk(k: Vector2i) -> Array:
 				kind = String(PLANT_OF.get(String(BIOMES[biome_at(x, z)].id), "green"))
 			out.append({"kind": kind, "pos": Vector3(x, h, z), "id": "c_%d_%d" % [k.x, k.y]})
 	return out
+
+
+## A small structure in a chunk (30% of land chunks), or {} ({kind, pos, yaw, seed}). Seeded.
+const SMALL_CHANCE := 0.3
+
+
+func small_in_chunk(k: Vector2i, lm: Dictionary = {}) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(Vector3i(k.x, k.y, seed_value + 3131))
+	if rng.randf() > SMALL_CHANCE:
+		return {}
+	var x := (k.x + rng.randf_range(0.2, 0.8)) * CHUNK
+	var z := (k.y + rng.randf_range(0.2, 0.8)) * CHUNK
+	if not lm.is_empty() and Vector2(x - lm.pos.x, z - lm.pos.z).length() < 16.0:
+		return {}
+	var h := height_at(x, z)
+	if h < SEA + 1.0 or absf(height_at(x + 3.0, z) - h) > 1.5 or absf(height_at(x, z + 3.0) - h) > 1.5:
+		return {}
+	var kind: String = Landmarks.SMALL[rng.randi() % Landmarks.SMALL.size()]
+	return {"kind": kind, "pos": Vector3(x, h - 0.1, z), "yaw": rng.randf() * TAU, "seed": rng.randi()}
 
 
 # ---------------------------------------------------------------- chunk data (any thread)
@@ -314,7 +353,7 @@ func build_chunk(k: Vector2i, lod := 0) -> Dictionary:
 		if lp.x < ox or lp.x >= ox + CHUNK or lp.z < oz or lp.z >= oz + CHUNK:
 			lm = {}
 	return {"k": k, "lod": lod, "verts": verts, "norms": norms, "cols": vcols, "idx": idx, "heights": heights,
-		"props": _props(k, lm), "landmark": lm, "plants": plants_in_chunk(k) if lod == 0 else []}
+		"props": _props(k, lm), "landmark": lm, "plants": plants_in_chunk(k) if lod == 0 else [], "small": small_in_chunk(k, lm)}
 
 
 ## A 3 m wall hanging down from every edge of a far chunk, so the gaps where its coarse edge meets a
@@ -467,6 +506,25 @@ func _add_prop(out: Dictionary, shapes: Array, kind: String, at: Vector3, yaw: f
 				var bb := rot * Basis(Vector3.BACK, TAU * i / 3.0 + yaw)
 				_put(out, "blade", Transform3D(bb.scaled(Vector3(s, s, s)), at + Vector3.UP * 14.0 * s + rot * Vector3(0, 0, 0.5) + bb * Vector3(0, 2.6 * s, 0)), Color("f4f4ee"))
 			shapes.append(["trunk", Transform3D(rot.scaled(Vector3(s * 0.7, s * 4.6, s * 0.7)), at + Vector3.UP * 7.0 * s)])
+		"blossom":
+			_put(out, "trunk", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 1.5 * s), Color("6b4a3a"))
+			_put(out, "crown", Transform3D(rot.scaled(Vector3(s * 1.1, s * 0.8, s * 1.1)), at + Vector3.UP * 3.5 * s), Color("ff9fcf").lerp(Color("fff0f6"), rng.randf() * 0.4))
+			shapes.append(["trunk", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 1.5 * s)])
+		"ember_tree":
+			_put(out, "trunk", Transform3D(rot.scaled(Vector3(s, s * 1.2, s)), at + Vector3.UP * 1.8 * s), Color("1f1a1a"))
+			_put(out, "crown", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 4.2 * s), Color("8a1f24").lerp(Color("c0302a"), rng.randf()))
+			shapes.append(["trunk", Transform3D(rot.scaled(Vector3(s, s * 1.2, s)), at + Vector3.UP * 1.8 * s)])
+		"tower":
+			var th := rng.randf_range(14.0, 40.0)
+			var tw := rng.randf_range(4.0, 7.0)
+			var txf := Transform3D(rot.scaled(Vector3(tw, th, tw)), at + Vector3.UP * th * 0.5)
+			_put(out, "tower", txf, Color(0.55, 0.85, 0.9).lerp(Color(0.7, 0.75, 0.8), rng.randf() * 0.5))
+			shapes.append(["box", txf])
+		"wreck":
+			var ws := Vector3(rng.randf_range(1.0, 1.6), rng.randf_range(0.8, 1.2), rng.randf_range(1.6, 2.4)) * s
+			var wxf := Transform3D(Basis.from_euler(Vector3(0.0, yaw, rng.randf_range(1.0, 1.5))).scaled(ws), at + Vector3.UP * ws.y * 0.4)
+			_put(out, "rock", wxf, Color("8a7a6a").lerp(Color("d9d4c5"), rng.randf() * 0.4))
+			shapes.append(["rock", wxf])
 		"flower":
 			_put(out, "flower", Transform3D(rot.scaled(Vector3(s, s, s)), at + Vector3.UP * 0.2), [Color("ff8ab0"), Color("ffd34d"), Color("c9a0ff"), Color("ffffff")][rng.randi() % 4])
 		"mushroom":
@@ -504,6 +562,7 @@ static func shared_props() -> Dictionary:
 		"flower": Mk.sphere_mesh(0.09, 6),
 		"stem": Mk.cyl_mesh(0.12, 1.0, -1.0, 6),
 		"cap": Mk.sphere_mesh(0.55, 8),
+		"tower": Mk.box_mesh(Vector3.ONE),
 	}
 	return {"mat": m, "glossy": glossy, "ground": ground, "meshes": meshes}
 
@@ -540,6 +599,14 @@ static func make_chunk_node(data: Dictionary, shared: Dictionary) -> Node3D:
 	var far := int(data.get("lod", 0)) > 0
 	if not far:
 		_add_collision(root, data)
+	var sm: Dictionary = data.get("small", {})
+	if not sm.is_empty():
+		var srng := RandomNumberGenerator.new()
+		srng.seed = int(sm.seed)
+		var sn := Landmarks.build_small(String(sm.kind), srng)
+		sn.position = Vector3(sm.pos) - root.position
+		sn.rotation.y = float(sm.yaw)
+		root.add_child(sn)
 	for pl in data.get("plants", []):
 		var bp := BuffPlant.make_plant(String(pl.kind), String(pl.id))
 		bp.position = Vector3(pl.pos) - root.position
@@ -568,7 +635,7 @@ static func make_chunk_node(data: Dictionary, shared: Dictionary) -> Node3D:
 			mm.set_instance_color(i, cols[i])
 		var mmi := MultiMeshInstance3D.new()
 		mmi.multimesh = mm
-		mmi.material_override = shared.glossy if part == "panel" else shared.mat
+		mmi.material_override = shared.glossy if part in ["panel", "tower"] else shared.mat
 		if far or part in ["flower", "blade", "cap", "stem", "post"]:
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		# small things fade out with distance; big landmarks stay
@@ -610,7 +677,7 @@ static func _add_collision(root: Node3D, data: Dictionary) -> void:
 			pcs.position = xf.origin
 		else:
 			var bx := BoxShape3D.new()
-			bx.size = xf.basis.get_scale() * 1.4
+			bx.size = xf.basis.get_scale() * (1.0 if sh[0] == "box" else 1.4)
 			pcs.shape = bx
 			pcs.transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
 		body.add_child(pcs)

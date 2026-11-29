@@ -131,6 +131,20 @@ static func fill_stage(stage: Dictionary, id: String) -> void:
 	if id == "":
 		return
 	var holder := Node3D.new()
+	if id.begins_with("landmark:") or id.begins_with("small:"):
+		var node: Node3D
+		if id.begins_with("landmark:"):
+			node = Landmarks.build({"id": "preview", "kind": id.trim_prefix("landmark:"), "yaw": 0.0})
+			holder.scale = Vector3.ONE * 0.055
+		else:
+			var r := RandomNumberGenerator.new()
+			r.seed = 7
+			node = Landmarks.build_small(id.trim_prefix("small:"), r)
+			holder.scale = Vector3.ONE * 0.16
+		holder.add_child(node)
+		holder.position.y = -0.35
+		pivot.add_child(holder)
+		return
 	if id.begins_with("plant:"):
 		holder.add_child(BuffPlant.build_visual(id.trim_prefix("plant:")))
 		holder.position.y = -0.38
