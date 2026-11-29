@@ -7,7 +7,7 @@
   bridge routing + 50-scout check, direction line), checker on default settings, v0.6 engine (core/skills.gd:
   counters, kill attribution, buffs, auras, attack-speed cap, shield/bonus hearts, melee swing, purple skill
   text + slot rings), weapons LEAD for v0.6 (plan 30 units, packages P6–P12, gold skill on the kunai).
-- Running (agents): weapons WRITE P7 (sonnet), worlds REVIEW P1-P4 (opus). Done tonight: P6, enemies REVIEW + FIX P1-P4.
+- Running (agents): weapons REVIEW P5-P8 (opus). Done tonight: weapons P6, P7, P8; enemies REVIEW + FIX P1-P4; worlds REVIEW P1-P4.
 - Next: weapons P7, P8, then REVIEW P5–P8 (opus), FIX, P9–P12. 46 checks pass (+ area checks).
   Never run the checker with --import while the user has the Godot editor open (use --no-import).
 
@@ -55,7 +55,7 @@ menu background follows the last mode; frame rate measured: render distance 5 �
 - [x] Engine: skill counters (reset per Open World run, kept in Islands), purple skill text, slot passives,
       melee swing, player buffs (attack speed capped), bonus hearts, facing-relative angles.
 - [x] Weapons LEAD: plan.json 24 → 30 units (20 weapons + 10 infusions), packages P6–P12, BRIEF rules for skills.
-- [ ] weapons P6–P7: skills for the 13 existing weapons (prism becomes a sword, magnet charge, beehive queen,
+- [x] weapons P6–P8: skills for the 13 existing weapons (prism becomes a sword, magnet charge, beehive queen,
       leafrang 3/6/12, seed bomb splash).
 - [ ] weapons P8–P9: chakram, coconut, rust wrench, thistle caltrops, paper swallow, comet seed, Solarpunk Scythe.
 - [ ] weapons P10–P12: swallow, comet, scythe + infusions echo, tide, gale, spore, bloom, rust.
