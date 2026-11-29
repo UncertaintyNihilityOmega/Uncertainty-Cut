@@ -3,11 +3,13 @@
 Gold units: `units/kunai.gd` (throwable), `units/solar.gd` (infusion). Read both whole first.
 
 ## Scope
-20 weapons (18 throwables + 2 melee: the Prism Shard sword and the Solarpunk Scythe) and 10 infusions,
+20 weapons (18 throwables + 2 melee: the Prism Shard sword and the Solar Spear, level 50) and 10 infusions,
 unlocked over levels 1–52 (plan.json `level` = the unit's `unlock_level`; use exactly that number). The
-player equips 3 weapons + 1 infusion; an infusion changes every throw, so each infusion must work with
+Solarpunk Scythe is NOT in this area any more: all scythes are v0.8 exclusive weapons (PLAN 5.2).
+The player equips 3 weapons + 1 infusion; an infusion changes every throw, so each infusion must work with
 every throwable (test with the kunai and with one odd weapon, e.g. a bomb or boomerang).
-**v0.6: every weapon has a skill** (a combo or charge, shown in purple). Infusions have no skill.
+**v0.6: every weapon has a 3-layer skill** (Rhythm, Surge, Mastery; see "Skills v0.6" below; the table is
+plan.json `units[].skill`). Infusions keep one effect, no skill, no mastery.
 
 ## Feel and tone
 - Solarpunk: things made of reed, bamboo, seeds, river stone, brass gears, sun-amber, glass. Bright,
@@ -39,9 +41,58 @@ every throwable (test with the kunai and with one odd weapon, e.g. a bomb or boo
 - Status durations ≤ 3 s; root/freeze ≤ 2 s. Explosion radius ≤ 3.5 m (comet up to 4).
 - Child projectiles (bees, splits): ≤ 6 per throw, each with lifetime ≤ 3 s.
 
-## Skills (v0.6, gold: units/kunai.gd "Clean Streak" + checks/kunai.gd)
-- Set `skill_name` (2 words) and `skill_text` (one sentence, player-facing, may use numbers: "every 6th
-  hive…", "after 6 robots…") in `_init()`.
+## Skills v0.6: three layers (gold: units/kunai.gd + checks/kunai.gd; table: plan.json units[].skill)
+- **Rhythm**: every N hits or N attacks something small and often (a special throw, a short buff).
+- **Surge**: every M hits or M kills a 20–30 s buff (`Skills.add_buff(name, secs, mults, color)`) or one big attack.
+- **Mastery**: at `mastery_kills` (200 unless the table says otherwise) lifetime kills a permanent named buff,
+  usually + one layer of this weapon gets stronger. Set `mastery_kills`, `mastery_name`, `mastery_text`;
+  override `on_mastery()` and call `Skills.add_mastery_buff(mastery_name, mults, color)` there (once; saved
+  for good). For "a layer gets stronger" read `Skills.has_mastery(id)` where the layer runs (never store it).
+- **Words, exactly**: an *attack* = one use of the weapon, hit or not = `Skills.count(id, "throws")` (throw or
+  swing). A *hit* = a robot touched by this item or its children = `"hits"` (the engine adds it BEFORE
+  on_hit/on_swing run; one robot touched by a piercing shot = 1 hit each). A *kill* = a robot it scrapped =
+  `"kills"` (before on_any_kill). All three reset per Open World run and are kept in Islands.
+  `Skills.lifetime_kills(id)` never resets (Mastery only). Player text says "hits", "attacks" or "kills",
+  never "throws in a row", "strikes" or "robots" for a count.
+- **Texts**: `skill_name` = "<Rhythm name> + <Surge name>" (e.g. "Projectile Control + Ninja");
+  `skill_text` = Rhythm then Surge, two short sentences ("Every 5 hits: …. Every 20 hits: …."), ≤ 200
+  characters; `mastery_text` = the Mastery only, one short sentence, ≤ 90 characters (the card adds the
+  name and the kill count). Purple text stays short: numbers yes, explanations no.
+- **Ring**: `skill_progress()` shows the Surge's progress (kunai: hits % 20 / 20); when a Rhythm charges the
+  NEXT attack, show the Rhythm instead (1.0 = the next attack is special).
+- Buff mult keys: attack_speed, damage, move_speed, damage_taken (<1 = less), projectile_speed, jump (height
+  x), homing (> 1 = every projectile chases robots), crit_chance (adds up; a crit is x2), aura_damage +
+  aura_radius + aura_every. Buffs are global (every weapon, kept when you switch). Buff names = the layer's
+  name exactly as in skill_text (the buff bar shows them). Prefer a buff key over custom code.
+- Masteries add ≤ +15% to any one key (the user's three designs excepted); several masteries stack, no caps
+  (PLAN 8.1), the engine's attack-speed cap (0.03 s) and 60-projectile cap stay.
+- Hooks for layers that live outside the weapon (Lotus flower, Magnetic, Corona) are `mastery_tick(lvl, dt)`
+  and `on_mastery_kill(r, by)` (REQUESTS.md: the engine will call them for every mastered weapon, slotted or
+  not). Until the engine has them, write them under exactly these names and call them from the check.
+- **Melee swipes**: swords and scythes hit every robot in a **120°** arc (`arc_deg = 120`); sword reach 2.4 m.
+- **Enemy projectiles** (`r.is_projectile`, e.g. the spitter's bolt): never give them a status, a pull, a
+  push or a slow (the engine also refuses statuses on them); a hit on one never counts as a hit (the engine
+  skips "hits"; your on_hit must return early: `if h.robot.is_projectile: return`). They can be cut by your
+  attacks (PLAN 3.1; engine work).
+- **Surge balance**: with the Surge up half of the time, single-target dps (BRIEF dps rule) ≤ 1.4x the item's
+  own normal dps. Masteries and the user's three designs are exempt.
+- **Several hits at once** (a swing, a pierce, a blast, a fan): `Skills.every` can step over the multiple.
+  Test the crossing instead: `floor(n / N) > floor((n - added) / N)` (added = hits this attack).
+- **Checks prove every layer**: Rhythm and Surge by `Skills.put(id, key, N-1)` then one real attack/hit/kill,
+  assert the effect with numbers (buff mults via `Skills.mult`, area, damage); Mastery by
+  `Save.data["kills_total"] = {id: mastery_kills - 1}` and one real kill, then assert `Skills.has_mastery(id)`,
+  `Skills.buff_left(name) == INF` and the stronger layer. Clear `skills`, `kills_total`, `mastered`,
+  `mastery_buffs` and `lvl.run_buffs` at start and end (see checks/kunai.gd `_clear`). Prove counters too: a
+  miss adds an attack and no hit.
+- **Performance budget** (PLAN 1.4): Open World render distance 5 ≥ 50 fps at Medium. A skill adds ≤ 12
+  projectiles at once, and the whole game keeps ≤ ~60 live projectiles (Skills.MAX_SHOTS). Auras, orbiting
+  chakrams/bees, flowers and hollows **reuse their nodes** (build once, move every frame, free at the end):
+  never spawn a node, mesh or Fx every frame; Fx at most every 0.25 s per effect. Area checks use
+  `Game.level.robots_near(pos, r)` at most every 0.1 s, not every robot every frame. Free everything you add
+  under `shots_root` when it ends.
+
+## Skills (v0.6 engine notes, kept)
+- (old rule, replaced by "Texts" above: skill_name is now "<Rhythm> + <Surge>").
 - Counters ONLY through `Skills.count(id, key)`, `Skills.add(id, key, n)`, `Skills.put(id, key, v)`, never
   in def vars (the def is shared, and counters must reset per Open World run but persist in Islands; the
   engine picks the store). The engine already counts `"throws"` (every throw or swing of the item) and

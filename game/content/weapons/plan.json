@@ -4,352 +4,419 @@
     "kunai",
     "solar"
   ],
+  "skills_note": "v0.6 skill table (LEAD 2026-11-30, approved by the Organizer; the user sees it next run). Every weapon: rhythm (every N hits or attacks), surge (every M hits or kills: a 20-30 s buff or a big attack), mastery (lifetime kills, default 200: a permanent named buff + usually a stronger layer). 'hits' = robots touched by the item, 'attacks' = Skills 'throws' (every throw or swing), 'kills' = robots it scrapped. Infusions keep one effect, no mastery. The Solarpunk Scythe left this plan: all scythes are v0.8 exclusive weapons (PLAN 5.2, user Q4).",
+  "moved": [
+    {
+      "id": "scythe",
+      "title": "Solarpunk Scythe",
+      "to": "v0.8 exclusive weapons (PLAN 5.2); not an Islands unlock any more"
+    }
+  ],
   "units": [
     {
       "id": "kunai",
       "title": "Reed Kunai",
       "kind": "throwable",
-      "level": 1
+      "level": 1,
+      "skill": {
+        "rhythm": "Projectile Control: every 5 hits, 20 s buff homing 2.0 (every projectile you throw homes in on robots until it hits). Piercing removed. (user)",
+        "surge": "Ninja: every 20 hits, 20 s buff +20% move speed, +20% crit chance, +20% attack speed. (user)",
+        "mastery": "Ninja (200 kills): Ninja becomes permanent. (user)"
+      }
     },
     {
       "id": "sunstar",
       "title": "Sun Star",
       "kind": "throwable",
-      "level": 2
+      "level": 2,
+      "skill": {
+        "rhythm": "Star Storm (kept): every 30 attacks, a 2 s storm: throws twice as fast, purple stars cut through 3 robots.",
+        "surge": "Halo: every 60 hits, 20 s ring of sunlight round you: aura 0.5 damage every 1 s to robots within 3 m.",
+        "mastery": "Sunlit (200 kills): permanent +10% attack speed; Star Storm lasts 3 s."
+      }
     },
     {
       "id": "solar",
       "title": "Solar Infusion",
       "kind": "infusion",
-      "level": 3
+      "level": 3,
+      "skill": {
+        "effect": "unchanged (burn)"
+      }
     },
     {
       "id": "leafrang",
       "title": "Leafrang",
       "kind": "throwable",
-      "level": 4
+      "level": 4,
+      "skill": {
+        "rhythm": "Leaf Dance (kept, user): 3rd attack 3 leafrangs 60 deg apart, 6th attack 6 all round, 12th attack a line of 6 that spins round you 3 times.",
+        "surge": "Tailwind: every 30 hits, 20 s buff +20% move speed and +20% projectile speed.",
+        "mastery": "Evergreen (200 kills): permanent +10% move speed; the 12th-attack line spins 5 times."
+      }
     },
     {
       "id": "mallet",
       "title": "Clockwork Mallet",
       "kind": "throwable",
-      "level": 6
+      "level": 6,
+      "skill": {
+        "rhythm": "Overwind (kept): every 4th attack the mallet is 1.5x bigger, 2x shove, shakes the floor in a 3 m ring.",
+        "surge": "Mainspring: every 25 hits, 20 s in which every mallet is wound up (Overwind on each throw).",
+        "mastery": "Tick-Tock (200 kills): permanent +10% damage; Overwind every 3rd attack."
+      }
     },
     {
       "id": "seedbomb",
       "title": "Seed Bomb",
       "kind": "throwable",
-      "level": 8
+      "level": 8,
+      "skill": {
+        "rhythm": "Brood (kept, user's Splash stays the base trick): every 5th attack sheds 2 small bombs.",
+        "surge": "Bloom Season: every 15 kills, 20 s in which pollen splashes last 6 s (not 3) and slow robots 30%.",
+        "mastery": "Gardener (200 kills): permanent pollen aura 0.3 damage every 2 s within 2.5 m; Brood sheds 4 bombs."
+      }
     },
     {
       "id": "thornspear",
       "title": "Thorn Javelin",
       "kind": "throwable",
-      "level": 10
+      "level": 10,
+      "skill": {
+        "rhythm": "Bramble Line (kept, now counts hits): every 4th hit charges the next javelin to leave a 4 s thorn line that roots.",
+        "surge": "Thorn Rain: every 15 kills, the next javelin bursts at the aim point into 6 thorns raining within 3 m (1 damage each, root 1 s).",
+        "mastery": "Briar (200 kills): permanent +10% crit chance; Bramble Line every 3rd hit."
+      }
     },
     {
       "id": "storm",
       "title": "Storm Infusion",
       "kind": "infusion",
-      "level": 11
+      "level": 11,
+      "skill": {
+        "effect": "unchanged (chain lightning)"
+      }
     },
     {
       "id": "gearsaw",
       "title": "Gear Saw",
       "kind": "throwable",
-      "level": 13
+      "level": 13,
+      "skill": {
+        "rhythm": "Overclock (kept): after 10 ricochets between robots (hits), the next saw is 1.5x bigger and swings on to 6 robots.",
+        "surge": "Full Throttle: every 20 kills, 20 s buff +30% attack speed.",
+        "mastery": "Gearhead (200 kills): permanent +15% projectile speed; Overclock after 6 ricochets."
+      }
     },
     {
       "id": "bamboo_darts",
       "title": "Bamboo Darts",
       "kind": "throwable",
-      "level": 15
+      "level": 15,
+      "skill": {
+        "rhythm": "Volley (kept): every 4th attack fires 7 darts in a 40 deg fan.",
+        "surge": "Bamboo Grove: every 40 hits, 20 s in which every throw fires 5 darts (Volley stays 7).",
+        "mastery": "Hawk Eye (200 kills): permanent +10% crit chance; Volley every 3rd attack."
+      }
     },
     {
       "id": "frost",
       "title": "Frost Infusion",
       "kind": "infusion",
-      "level": 17
+      "level": 17,
+      "skill": {
+        "effect": "unchanged (freeze + shatter)"
+      }
     },
     {
       "id": "riverstone",
       "title": "River Stone",
       "kind": "throwable",
-      "level": 19
+      "level": 19,
+      "skill": {
+        "rhythm": "Ripple (kept): every skip splashes a ring; every 5th attack skips up to 8 times.",
+        "surge": "Flood: every 30 hits, 20 s in which skip rings are 2x wider (2.4 m) and slow robots 30% for 2 s.",
+        "mastery": "Stepping Stones (200 kills): permanent jump height x1.25; every 4th attack skips 8 times."
+      }
     },
     {
       "id": "beehive",
       "title": "Beehive",
       "kind": "throwable",
-      "level": 21
+      "level": 21,
+      "skill": {
+        "rhythm": "Queen's Brood (kept, user): every 6th attack: honey pool, 6 bees and a Queen Bee.",
+        "surge": "Swarm: every 20 kills, 20 s in which 4 bees circle you and sting robots within 3 m (0.5 damage, each bee every 1 s).",
+        "mastery": "Beekeeper (200 kills): permanent bee aura 0.5 damage every 1.5 s within 4 m; Queen's Brood every 5th attack."
+      }
     },
     {
       "id": "vine",
       "title": "Vine Infusion",
       "kind": "infusion",
-      "level": 23
+      "level": 23,
+      "skill": {
+        "effect": "unchanged (root + poison)"
+      }
     },
     {
       "id": "anchor",
       "title": "Moss Anchor",
       "kind": "throwable",
-      "level": 25
+      "level": 25,
+      "skill": {
+        "rhythm": "Undertow (kept): every 4th attack pulls robots within 5 m to the impact before the shockwave.",
+        "surge": "Deep Anchor: every 15 kills, 20 s buff -30% damage taken and shockwave rings 1.5x wider (max 3.5 m).",
+        "mastery": "Moss Heart (200 kills): permanent -10% damage taken; Undertow every 3rd attack."
+      }
     },
     {
       "id": "prism",
       "title": "Prism Shard",
-      "kind": "throwable",
-      "level": 27
+      "kind": "melee",
+      "level": 27,
+      "skill": {
+        "rhythm": "Glint: every 10 hits, a broken shield heart comes back at once.",
+        "surge": "Rainbow Edge (kept, user): after 6 kills, the next swing has 3x area and 2x damage; its kills count toward the next charge.",
+        "mastery": "Spectrum (200 kills): permanent -15% damage taken; Rainbow Edge after 4 kills. Swing arc 120 deg, reach 2.4 m (v0.6 rule)."
+      }
     },
     {
       "id": "magnet_bola",
       "title": "Magnet Bola",
       "kind": "throwable",
-      "level": 29
+      "level": 29,
+      "skill": {
+        "rhythm": "Polarity: attacks alternate blue and red magnets; when a red hits one robot and a blue hits another (either order), both are pulled to the middle point between them and explode when they meet. (user)",
+        "surge": "Hollow Blue / Hollow Red: every 10 kills the next attack is a hollow blue that pulls all robots within 10 m into its centre; every 20 kills a hollow red that pushes all robots within 10 m out of the radius. Both last 20 s and deal 20% weapon damage per second. (user)",
+        "mastery": "Magnetic (200 kills): walking forward makes a hollow blue on you while you keep moving forward, walking backward a hollow red; every 100 kills with any weapon fires a hollow purple: a 20 m sphere flying straight ahead, 6666% magnet damage, gone at render distance. (user; replaces Overcharge)"
+      }
     },
     {
       "id": "echo",
       "title": "Echo Infusion",
       "kind": "infusion",
-      "level": 31
+      "level": 31,
+      "skill": {
+        "effect": "Every hit repeats as a ghost hit 0.4 s later at 50% damage."
+      }
     },
     {
       "id": "chakram",
       "title": "Lotus Chakram",
       "kind": "throwable",
-      "level": 33
+      "level": 33,
+      "skill": {
+        "rhythm": "Lotus Guard: every 8 kills, 2 chakrams circle you for 20 s. (user)",
+        "surge": "Lotus Ring: every 24 kills, 6 chakrams circle you, 3 side by side, so the circle is 3x wider, for 30 s. (user)",
+        "mastery": "Lotus (200 kills): a 6 m lotus flower under you follows you; any robot killed inside it explodes (6 m, 120% chakram damage). Chakram circle durations x2. +20% projectile speed for every weapon. 2x jump height. (user)"
+      }
     },
     {
       "id": "tide",
       "title": "Tide Infusion",
       "kind": "infusion",
-      "level": 35
+      "level": 35,
+      "skill": {
+        "effect": "Hits splash water: knockback, and wet robots take double Storm chains."
+      }
     },
     {
       "id": "coconut",
       "title": "Cannon Coconut",
       "kind": "throwable",
-      "level": 36
+      "level": 36,
+      "skill": {
+        "rhythm": "Bounce (kept): every 3rd attack bounces twice more before cracking.",
+        "surge": "Coconut Milk: every 15 kills, 20 s in which milk splashes slow robots 60% (not 30%) and +20% damage.",
+        "mastery": "Palm Shade (200 kills): permanent -10% damage taken; Bounce every 2nd attack."
+      }
     },
     {
       "id": "wrench",
       "title": "Rust Wrench",
       "kind": "throwable",
-      "level": 39
+      "level": 39,
+      "skill": {
+        "rhythm": "Strip Down (kept): every 5 plates torn off (a hit kind), the next wrench strips all armour within 4 m.",
+        "surge": "Overhaul: every 20 kills, 20 s buff +20% damage and +20% attack speed.",
+        "mastery": "Mechanic (200 kills): permanent +10% damage; Strip Down every 3 plates."
+      }
     },
     {
       "id": "gale",
       "title": "Gale Infusion",
       "kind": "infusion",
-      "level": 41
+      "level": 41,
+      "skill": {
+        "effect": "Hits blow robots 3 m away from you; airborne robots take +50%."
+      }
     },
     {
       "id": "caltrops",
       "title": "Thistle Caltrops",
       "kind": "throwable",
-      "level": 42
+      "level": 42,
+      "skill": {
+        "rhythm": "Burr: every 4th attack scatters 9 spikes instead of 6.",
+        "surge": "Golden Thistle (kept): every 20 hits (robots tripped), the next scatter is 12 golden spikes that burst.",
+        "mastery": "Thistledown (200 kills): permanent +10% move speed; Golden Thistle every 12 hits."
+      }
     },
     {
       "id": "spore",
       "title": "Spore Infusion",
       "kind": "infusion",
-      "level": 44
+      "level": 44,
+      "skill": {
+        "effect": "Hits leave a spore cloud (2 m, 4 s) that poisons."
+      }
     },
     {
       "id": "swallow",
       "title": "Paper Swallow",
       "kind": "throwable",
-      "level": 45
+      "level": 45,
+      "skill": {
+        "rhythm": "Flock: every 6th attack releases 5 swallows that each pick a different robot.",
+        "surge": "Migration: every 20 kills, 20 s in which every throw releases 2 swallows (different robots) and +20% projectile speed.",
+        "mastery": "Skylark (200 kills): permanent +10% projectile speed; Flock every 4th attack."
+      }
     },
     {
       "id": "bloom",
       "title": "Bloom Infusion",
       "kind": "infusion",
-      "level": 47
+      "level": 47,
+      "skill": {
+        "effect": "Scrapped robots drop a petal; walking over it heals a quarter heart."
+      }
     },
     {
       "id": "comet",
       "title": "Comet Seed",
       "kind": "throwable",
-      "level": 48
+      "level": 48,
+      "skill": {
+        "rhythm": "Meteor Shower: every 8 hits, the next comet comes down as 5 (aimed + 4 around, 2.5 m away).",
+        "surge": "Starfall: every 25 kills, 20 s buff +30% attack speed and comets fall after 0.3 s instead of 0.6 s.",
+        "mastery": "Shooting Star (200 kills): permanent +10% damage; Meteor Shower comes down as 7."
+      }
     },
     {
-      "id": "scythe",
-      "title": "Solarpunk Scythe",
+      "id": "solar_spear",
+      "title": "Solar Spear",
       "kind": "melee",
-      "level": 50
+      "level": 50,
+      "skill": {
+        "rhythm": "Flare: every 25 hits, the next dash leaves a 6 m trail of sunfire for 4 s (40% damage per second).",
+        "surge": "Solar Wind: every 40 kills, 20 s buff +30% move speed and the spear's reach doubles.",
+        "mastery": "Corona (200 kills): a ghost spear of light rides in front of you all the time, even when the spear is not held or slotted, with the same speed-based damage scaled by the held weapon's damage buffs."
+      }
     },
     {
       "id": "rust",
       "title": "Rust Infusion",
       "kind": "infusion",
-      "level": 52
+      "level": 52,
+      "skill": {
+        "effect": "Hits corrode: armour and shields break 3x faster; corroded robots take +20%."
+      }
     }
   ],
   "packages": [
     {
       "id": "P1",
-      "units": [
-        "sunstar",
-        "leafrang",
-        "mallet"
-      ],
-      "extras": [
-        "checks/sunstar.gd",
-        "checks/leafrang.gd",
-        "checks/mallet.gd"
-      ]
+      "units": ["sunstar", "leafrang", "mallet"],
+      "extras": ["checks/sunstar.gd", "checks/leafrang.gd", "checks/mallet.gd"]
     },
     {
       "id": "P2",
-      "units": [
-        "seedbomb",
-        "thornspear",
-        "storm"
-      ],
-      "extras": [
-        "checks/seedbomb.gd",
-        "checks/thornspear.gd",
-        "checks/storm.gd"
-      ]
+      "units": ["seedbomb", "thornspear", "storm"],
+      "extras": ["checks/seedbomb.gd", "checks/thornspear.gd", "checks/storm.gd"]
     },
     {
       "id": "P3",
-      "units": [
-        "gearsaw",
-        "bamboo_darts",
-        "frost"
-      ],
-      "extras": [
-        "checks/gearsaw.gd",
-        "checks/bamboo_darts.gd",
-        "checks/frost.gd"
-      ]
+      "units": ["gearsaw", "bamboo_darts", "frost"],
+      "extras": ["checks/gearsaw.gd", "checks/bamboo_darts.gd", "checks/frost.gd"]
     },
     {
       "id": "P4",
-      "units": [
-        "riverstone",
-        "beehive",
-        "vine"
-      ],
-      "extras": [
-        "checks/riverstone.gd",
-        "checks/beehive.gd",
-        "checks/vine.gd"
-      ]
+      "units": ["riverstone", "beehive", "vine"],
+      "extras": ["checks/riverstone.gd", "checks/beehive.gd", "checks/vine.gd"]
     },
     {
       "id": "P5",
-      "units": [
-        "anchor",
-        "prism",
-        "magnet_bola"
-      ],
-      "extras": [
-        "checks/anchor.gd",
-        "checks/prism.gd",
-        "checks/magnet_bola.gd"
-      ]
+      "units": ["anchor", "prism", "magnet_bola"],
+      "extras": ["checks/anchor.gd", "checks/prism.gd", "checks/magnet_bola.gd"]
     },
     {
       "id": "P6",
-      "units": [
-        "sunstar",
-        "leafrang",
-        "mallet",
-        "seedbomb"
-      ],
-      "extras": [
-        "checks/sunstar.gd",
-        "checks/leafrang.gd",
-        "checks/mallet.gd",
-        "checks/seedbomb.gd"
-      ]
+      "units": ["sunstar", "leafrang", "mallet", "seedbomb"],
+      "extras": ["checks/sunstar.gd", "checks/leafrang.gd", "checks/mallet.gd", "checks/seedbomb.gd"]
     },
     {
       "id": "P7",
-      "units": [
-        "thornspear",
-        "gearsaw",
-        "bamboo_darts",
-        "riverstone"
-      ],
-      "extras": [
-        "checks/thornspear.gd",
-        "checks/gearsaw.gd",
-        "checks/bamboo_darts.gd",
-        "checks/riverstone.gd"
-      ]
+      "units": ["thornspear", "gearsaw", "bamboo_darts", "riverstone"],
+      "extras": ["checks/thornspear.gd", "checks/gearsaw.gd", "checks/bamboo_darts.gd", "checks/riverstone.gd"]
     },
     {
       "id": "P8",
-      "units": [
-        "beehive",
-        "anchor",
-        "prism",
-        "magnet_bola"
-      ],
-      "extras": [
-        "checks/beehive.gd",
-        "checks/anchor.gd",
-        "checks/prism.gd",
-        "checks/magnet_bola.gd"
-      ]
+      "units": ["beehive", "anchor", "prism", "magnet_bola"],
+      "extras": ["checks/beehive.gd", "checks/anchor.gd", "checks/prism.gd", "checks/magnet_bola.gd"]
     },
     {
       "id": "P9",
-      "units": [
-        "chakram",
-        "coconut",
-        "wrench",
-        "caltrops"
-      ],
-      "extras": [
-        "checks/chakram.gd",
-        "checks/coconut.gd",
-        "checks/wrench.gd",
-        "checks/caltrops.gd"
-      ]
+      "units": ["chakram", "coconut", "wrench", "caltrops"],
+      "extras": ["checks/chakram.gd", "checks/coconut.gd", "checks/wrench.gd", "checks/caltrops.gd"]
     },
     {
       "id": "P10",
-      "units": [
-        "swallow",
-        "comet",
-        "echo",
-        "tide"
-      ],
-      "extras": [
-        "checks/swallow.gd",
-        "checks/comet.gd",
-        "checks/echo.gd",
-        "checks/tide.gd"
-      ]
+      "title": "v0.6 user-designed rebuilds (kunai done by the LEAD as the gold unit)",
+      "units": ["kunai", "chakram", "magnet_bola"],
+      "extras": ["checks/kunai.gd", "checks/chakram.gd", "checks/magnet_bola.gd"]
     },
     {
       "id": "P11",
-      "units": [
-        "scythe",
-        "gale",
-        "spore"
-      ],
-      "extras": [
-        "checks/scythe.gd",
-        "checks/gale.gd",
-        "checks/spore.gd"
-      ]
+      "title": "v0.6 layers: sunstar, leafrang, mallet, seedbomb",
+      "units": ["sunstar", "leafrang", "mallet", "seedbomb"],
+      "extras": ["checks/sunstar.gd", "checks/leafrang.gd", "checks/mallet.gd", "checks/seedbomb.gd"]
     },
     {
       "id": "P12",
-      "units": [
-        "bloom",
-        "rust"
-      ],
-      "extras": [
-        "checks/bloom.gd",
-        "checks/rust.gd"
-      ]
+      "title": "v0.6 layers: thornspear, gearsaw, bamboo_darts, riverstone",
+      "units": ["thornspear", "gearsaw", "bamboo_darts", "riverstone"],
+      "extras": ["checks/thornspear.gd", "checks/gearsaw.gd", "checks/bamboo_darts.gd", "checks/riverstone.gd"]
+    },
+    {
+      "id": "P13",
+      "title": "v0.6 layers: beehive, anchor, prism, coconut",
+      "units": ["beehive", "anchor", "prism", "coconut"],
+      "extras": ["checks/beehive.gd", "checks/anchor.gd", "checks/prism.gd", "checks/coconut.gd"]
+    },
+    {
+      "id": "P14",
+      "title": "v0.6 layers: wrench, caltrops",
+      "units": ["wrench", "caltrops"],
+      "extras": ["checks/wrench.gd", "checks/caltrops.gd"]
+    },
+    {
+      "id": "P15",
+      "title": "v0.6 new weapons: swallow, comet, solar_spear",
+      "units": ["swallow", "comet", "solar_spear"],
+      "extras": ["checks/swallow.gd", "checks/comet.gd", "checks/solar_spear.gd"]
+    },
+    {
+      "id": "P16",
+      "title": "infusions: echo, tide, gale",
+      "units": ["echo", "tide", "gale"],
+      "extras": ["checks/echo.gd", "checks/tide.gd", "checks/gale.gd"]
+    },
+    {
+      "id": "P17",
+      "title": "infusions: spore, bloom, rust",
+      "units": ["spore", "bloom", "rust"],
+      "extras": ["checks/spore.gd", "checks/bloom.gd", "checks/rust.gd"]
     }
   ]
 }

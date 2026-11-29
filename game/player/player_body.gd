@@ -231,6 +231,10 @@ func dashing() -> bool:
 	return _dash_t > 0.0
 
 
+func is_dashing() -> bool:
+	return _dash_t > 0.0
+
+
 func _fell() -> void:
 	_respawn_cd = 1.0
 	level.player_fell()

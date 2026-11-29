@@ -11,9 +11,14 @@
 | P7 | thornspear, gearsaw, bamboo_darts, riverstone | written | 2026-11-29 01:02 |
 | P8 | beehive, anchor, prism, magnet_bola | written | 2026-11-29 01:13 |
 | P9 | chakram, coconut, wrench, caltrops | written | 2026-11-29 01:37 |
-| P10 | swallow, comet, echo, tide | open |  |
-| P11 | scythe, gale, spore | open |  |
-| P12 | bloom, rust | open |  |
+| P10 | kunai, chakram, magnet_bola | open |  |
+| P11 | sunstar, leafrang, mallet, seedbomb | open |  |
+| P12 | thornspear, gearsaw, bamboo_darts, riverstone | open |  |
+| P13 | beehive, anchor, prism, coconut | open |  |
+| P14 | wrench, caltrops | open |  |
+| P15 | swallow, comet, solar_spear | open |  |
+| P16 | echo, tide, gale | open |  |
+| P17 | spore, bloom, rust | open |  |
 
 ## Reviews
 - 2026-11-28 09:52: REVIEW P1-P4 — Area 14/14 pass, 0 engine errors. Fixed: seedbomb early burst (0.2 sphere on flat arc + gravity-before-move integrator + burst at tick start; now ray, burst at impact, on_throw lift: 0.00 m off) and dps 1.33->4.0 (blast hits direct target, dmg 0.6); leafrang 1.6/0.45 (3.56 dps); frost shatter 1.2 + 1 s thaw window (was 1.8x kunai and endless freeze); vine root regrow 1 s; storm chain = min(0.8, 0.6 x hit); bees tagged child. Infusion checks now pair with seedbomb/leafrang/beehive. 4 new BRIEF rules, 5 open items, 3 REQUESTS.
@@ -44,3 +49,4 @@
 - 2026-11-29 01:37 done WRITE P9: chakram, coconut, wrench, caltrops: new units with skills. Deviations: chakram stops at the aimed distance (4-16 m); coconut damage 2.9 (spec 2.6, dps floor 3.5); wrench armour extra damage = damage x (1-1/armor). Chakram mesh petals/spokes not seen in an editor. See packages/P9.md notes.
 - 2026-11-29 01:41 done FIX P5-P8: mallet quake x damage_mult; anchor ring fills evenly; leafrang 12th-throw scout is knocked out of the circle (per-turn damage now printed); storm/frost/vine pairing test adds anchor + prism (5 of 5)
 - 2026-11-29 01:41 done FIX P5-P8: mallet quake x damage_mult; anchor ring fills evenly; leafrang 12th-throw scout is knocked out of the circle (per-turn damage printed); storm/frost/vine pairing test adds anchor + prism (5 of 5)
+- 2026-11-29 21:24 done LEAD v0.6 skills: 3-layer skill table in plan.json (units[].skill; scythe moved to v0.8 exclusives, solar_spear added at 50); BRIEF rules (layers, texts, hits/attacks/kills, Mastery API, crossing, 120 deg swipes, enemy projectiles, perf budget); packages P10-P17 rewritten (old P10-P12 replaced); gold kunai rebuilt to Projectile Control + Ninja + Mastery Ninja, check 0 FAIL 0 ENGINE; engine needs in REQUESTS.md (mastery_tick/on_mastery_kill, on_held, is_dashing).

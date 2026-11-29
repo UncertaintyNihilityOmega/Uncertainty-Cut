@@ -96,6 +96,7 @@ func _process(dt: float) -> void:
 	var real_dt := TimeCtl.real_dt
 	if level and not level.preview and not level.finished:
 		Skills.tick(level, real_dt)
+		weapon().on_held(self, real_dt)
 	_bob += real_dt
 	_pop = minf(1.0, _pop + real_dt * 7.0)
 	hand.position = Vector3(0.3, -0.27 + sin(_bob * 2.0) * 0.01, -0.75)

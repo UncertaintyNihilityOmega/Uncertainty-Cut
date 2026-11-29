@@ -1,12 +1,21 @@
 extends WeaponDef
 ## GOLD UNIT (weapons). The starting throwable: fast, straight, sticks in
 ## whatever it hits. Every other weapon is measured against this one.
-## Also the gold for SKILLS (v0.6): counters live in Skills (never in the def, it is
-## shared and the count must survive levels in Islands), skill_progress() fills the
-## purple HUD ring, on_skill_throw() changes the shots of a charged throw.
+## Also the gold for the 3-LAYER SKILLS (v0.6, PLAN 3.2; the user's own design for the kunai):
+##   Rhythm  every 5 hits   -> buff "Projectile Control" 20 s (homing: every projectile chases robots)
+##   Surge   every 20 hits  -> buff "Ninja" 20 s (+20% move speed, +20% crit chance, +20% attack speed)
+##   Mastery 200 kills      -> "Ninja" for good (Skills.add_mastery_buff in on_mastery)
+## Counters live in Skills (never in the def: it is shared, and counts must survive levels in
+## Islands). The engine adds "hits" BEFORE on_hit runs, and never for enemy projectiles.
+## Buffs are global: they act on every weapon you throw while they last.
 
-const STREAK := 5            # hits in a row that charge the next kunai
-const SKILL_GLOW := Color("a46bff")
+const CONTROL_EVERY := 5         # hits
+const CONTROL_SECS := 20.0
+const NINJA_EVERY := 20          # hits
+const NINJA_SECS := 20.0
+const NINJA_MULTS := {"move_speed": 1.2, "crit_chance": 0.2, "attack_speed": 1.2}
+const CONTROL_COLOR := Color("7fd8ff")
+const NINJA_COLOR := Color("a46bff")
 
 
 func _init() -> void:
@@ -24,52 +33,40 @@ func _init() -> void:
 	color = Color("cfe3d4")
 	trail_color = Color(0.85, 1.0, 0.9, 0.6)
 	sound_throw = "throw_light"
-	skill_name = "Clean Streak"
-	skill_text = "Land 5 hits in a row without a miss: the next kunai pierces every robot in its line for double damage."
+	skill_name = "Projectile Control + Ninja"
+	skill_text = "Every 5 hits: 20 s of Projectile Control, everything you throw homes in on robots. Every 20 hits: 20 s of Ninja, +20% move speed, crit chance and attack speed."
+	mastery_kills = 200
+	mastery_name = "Ninja"
+	mastery_text = "Ninja stays on for good."
 
 
 # ---------------------------------------------------------------- skill
 
+## The purple ring shows the Surge (hits toward the next Ninja); once Ninja is mastered,
+## the Rhythm (hits toward the next Projectile Control).
 func skill_progress() -> float:
-	return minf(1.0, Skills.count(id, "streak") / float(STREAK))
+	var n := Skills.count(id, "hits")
+	if Skills.has_mastery(id):
+		return (n % CONTROL_EVERY) / float(CONTROL_EVERY)
+	return (n % NINJA_EVERY) / float(NINJA_EVERY)
 
 
-func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if Skills.count(id, "streak") < STREAK:
-		return
-	Skills.put(id, "streak", 0)
-	for p in shots:
-		p.data["streak_shot"] = true
-		p.pierce_left = 99
-		p.damage_mult *= 2.0
-		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
-		Fx.sparks(p.global_position, SKILL_GLOW, 10, 3.0)
-	Audio.play("charge", shots[0].global_position if shots.size() > 0 else Vector3.ZERO, -4.0)
+func on_hit(p: Projectile, h: Dictionary) -> void:
+	var r: Robot = h.get("robot")
+	if r == null or r.is_projectile:
+		return   # hits on enemy bolts never count (the engine did not add one either)
+	var n := Skills.count(id, "hits")
+	if Skills.every(n, CONTROL_EVERY):
+		Skills.add_buff("Projectile Control", CONTROL_SECS, {"homing": 2.0}, CONTROL_COLOR)
+		Fx.sparks(h.pos, CONTROL_COLOR, 10, 3.0)
+	if Skills.every(n, NINJA_EVERY) and not Skills.has_mastery(id):
+		Skills.add_buff("Ninja", NINJA_SECS, NINJA_MULTS, NINJA_COLOR)
+		Fx.burst(p.player_eye() + Vector3.DOWN * 1.2, NINJA_COLOR, 1.6, 0.4)
+		Audio.play("charge", h.pos, -4.0)
 
 
-## A robot hit adds one to the streak (once per kunai; the charged shot does not count).
-func on_hit(p: Projectile, _h: Dictionary) -> void:
-	if p.data.get("streak_shot", false) or p.data.get("counted", false):
-		return
-	p.data["counted"] = true
-	Skills.put(id, "streak", mini(STREAK, Skills.count(id, "streak") + 1))
-
-
-## A kunai that lands without hitting a robot breaks the streak.
-func on_world_hit(p: Projectile, _res: Dictionary) -> bool:
-	_missed(p)
-	return false
-
-
-func on_expire(p: Projectile) -> void:
-	_missed(p)
-
-
-func _missed(p: Projectile) -> void:
-	if p.hit_robots.is_empty() and not p.data.get("streak_shot", false) and not p.data.get("missed", false):
-		p.data["missed"] = true
-		Skills.put(id, "streak", 0)
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, NINJA_MULTS, NINJA_COLOR)
 
 
 func build_mesh() -> Node3D:

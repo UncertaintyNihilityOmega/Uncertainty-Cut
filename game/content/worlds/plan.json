@@ -90,8 +90,8 @@
       "level": 19
     },
     {
-      "id": "bloom",
-      "title": "Bloom City",
+      "id": "urban",
+      "title": "Urban City",
       "kind": "biome",
       "level": 24
     },
@@ -106,6 +106,18 @@
       "title": "Mossy Foundry",
       "kind": "biome",
       "level": 36
+    },
+    {
+      "id": "cherry",
+      "title": "Cherry Forest",
+      "kind": "biome",
+      "level": 21
+    },
+    {
+      "id": "crimson",
+      "title": "Crimson Forest",
+      "kind": "biome",
+      "level": 27
     }
   ],
   "packages": [
@@ -171,10 +183,10 @@
     {
       "id": "P6",
       "units": [
-        "bloom"
+        "urban"
       ],
       "extras": [
-        "checks/bloom.gd"
+        "checks/urban.gd"
       ]
     },
     {
@@ -193,6 +205,17 @@
       ],
       "extras": [
         "checks/foundry.gd"
+      ]
+    },
+    {
+      "id": "P9",
+      "units": [
+        "cherry",
+        "crimson"
+      ],
+      "extras": [
+        "checks/cherry.gd",
+        "checks/crimson.gd"
       ]
     }
   ]

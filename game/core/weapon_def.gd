@@ -124,6 +124,21 @@ func on_mastery() -> void:
 	pass
 
 
+## Every frame (real seconds) once this weapon is mastered, whatever the loadout (Lotus, Magnetic, Corona).
+func mastery_tick(_lvl: Level, _dt: float) -> void:
+	pass
+
+
+## Every robot scrapped with any weapon, once this weapon is mastered (slotted or not).
+func on_mastery_kill(_r: Robot, _by: String) -> void:
+	pass
+
+
+## Every frame (real seconds) while this item is the one in hand.
+func on_held(_t: Thrower, _dt: float) -> void:
+	pass
+
+
 ## Melee: the shape of the next swing (a charged swing can be bigger).
 func swing_shape() -> Dictionary:
 	return {"reach": reach, "arc_deg": arc_deg, "damage_mult": 1.0}

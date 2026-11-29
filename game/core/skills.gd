@@ -97,6 +97,10 @@ static func on_kill(r: Robot, weapon_id: String) -> void:
 	add("_any", "kills")
 	for w in slotted():
 		w.on_any_kill(r, weapon_id)
+	for wid in _sd("mastered"):
+		var mw: WeaponDef = Registry.weapons.get(wid)
+		if mw:
+			mw.on_mastery_kill(r, weapon_id)
 
 
 # ---------------------------------------------------------------- mastery (v0.6, user 2026-11-29)
@@ -240,8 +244,12 @@ static func mult(key: String) -> float:
 	return m
 
 
-## Runs once per frame from the Thrower (real seconds): timers, auras, shield regen.
+## Runs once per frame from the Thrower (real seconds): timers, auras, shield regen, mastery ticks.
 static func tick(lvl: Level, real_dt: float) -> void:
+	for wid in _sd("mastered"):
+		var mw: WeaponDef = Registry.weapons.get(wid)
+		if mw:
+			mw.mastery_tick(lvl, real_dt)
 	var t := lvl.run_buffs
 	for b in t.keys():
 		if t[b]["left"] != INF:

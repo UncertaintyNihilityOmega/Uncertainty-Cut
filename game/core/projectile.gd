@@ -242,7 +242,7 @@ func hit_info(robot: Robot, area: Area3D, part: Node3D, pos: Vector3, normal: Ve
 		"dir": vel.normalized(),
 		"normal": normal,
 		"damage": def.damage * damage_mult * Skills.crit_roll(),
-		"knockback": def.knockback,
+		"knockback": def.knockback * Skills.mult("knockback"),
 		"weakspot": area.get_meta("weakspot", false) if area else false,
 		"armor": area.get_meta("armor", 1.0) if area else 1.0,
 		"part": part,
