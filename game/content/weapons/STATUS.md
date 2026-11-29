@@ -10,7 +10,7 @@
 | P6 | sunstar, leafrang, mallet, seedbomb | written | 2026-11-29 00:48 |
 | P7 | thornspear, gearsaw, bamboo_darts, riverstone | written | 2026-11-29 01:02 |
 | P8 | beehive, anchor, prism, magnet_bola | written | 2026-11-29 01:13 |
-| P9 | chakram, coconut, wrench, caltrops | open |  |
+| P9 | chakram, coconut, wrench, caltrops | written | 2026-11-29 01:37 |
 | P10 | swallow, comet, echo, tide | open |  |
 | P11 | scythe, gale, spore | open |  |
 | P12 | bloom, rust | open |  |
@@ -40,3 +40,5 @@
 - 2026-11-29 01:03 claim P8
 - 2026-11-29 01:13 done WRITE P8: beehive Queen's Brood, anchor Undertow (pull delay 0.45 s, not 0.15: see notes), prism reworked into a melee sword (shield heart, Rainbow Edge), magnet_bola Overcharge. Organizer made the generic weapon check melee-aware so prism's check runs.
 - 2026-11-29 01:25 done REVIEW P5-P8: 12 units read; user designs match P6/P8; fixed sunstar storm 3->2 s (1.36x->1.28x, cooldown keeps mults, ring), seedbomb splash no longer stacks, leafrang spin reset per 120 deg + fan keeps aim pitch, flaky magnet_bola check; bamboo 1.33x crowd-only accepted; 4 open items; 3 BRIEF rules
+- 2026-11-29 01:27 claim P9
+- 2026-11-29 01:37 done WRITE P9: chakram, coconut, wrench, caltrops: new units with skills. Deviations: chakram stops at the aimed distance (4-16 m); coconut damage 2.9 (spec 2.6, dps floor 3.5); wrench armour extra damage = damage x (1-1/armor). Chakram mesh petals/spokes not seen in an editor. See packages/P9.md notes.
