@@ -637,6 +637,19 @@ func check_skills() -> void:
 		fail(id, "the sword kill was not counted")
 	if is_instance_valid(behind) and behind.dead:
 		fail(id, "the swing hit a robot behind the player")
+	# an infusion works with a swing (solar sets a burn)
+	if Registry.elements.has("solar"):
+		Save.data.infusion = "solar"
+		sword.damage = 0.5
+		var tough := st.spawn_robot("scout", lvl.player.global_position + lvl.thrower.facing() * 1.6, false)
+		tough.max_hp = 50.0
+		tough.hp = 50.0
+		await frames(2)
+		lvl.thrower.swing()
+		await frames(2)
+		if not tough.has_status("burn"):
+			fail(id, "a swing with the solar infusion did not set a burn")
+		Save.data.infusion = ""
 	Registry.weapons.erase("test_sword")
 	Save.data.loadout = ["kunai", "", ""]
 	await free_level(lvl)

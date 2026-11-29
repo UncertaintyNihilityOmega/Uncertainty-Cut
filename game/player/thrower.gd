@@ -187,6 +187,7 @@ func swing() -> Array:
 	var eye := level.player_eye()
 	var fwd := facing()
 	var hits: Array = []
+	var proxy: Projectile = null
 	for r in level.robots_near(eye, reach_m + 2.0):
 		var c := Projectile.chest(r)
 		var flat := Vector3(c.x - eye.x, 0.0, c.z - eye.z)
@@ -199,7 +200,14 @@ func swing() -> Array:
 			"damage": w.damage * float(shape.get("damage_mult", 1.0)) * Skills.mult("damage") * (e.damage_mult if e else 1.0),
 			"knockback": w.knockback, "weakspot": false, "armor": 1.0, "part": null, "robot": r,
 			"projectile": null, "killed": false, "sharp": w.is_sharp(), "weapon": w.id}
+		if e:
+			# infusions act through a projectile: one parked, invisible stand-in per swing
+			if proxy == null:
+				proxy = _melee_proxy(w, e, c)
+			h["projectile"] = proxy
 		r.take_hit(h)
+		if e:
+			e.on_hit(proxy, h)
 		hits.append(h)
 	_swing_fx(w, fwd, eye, reach_m, half)
 	_set_cooldown(w, e)
@@ -212,6 +220,19 @@ func swing() -> Array:
 	Skills.add(w.id, "throws")
 	w.on_swing(self, hits)
 	return hits
+
+
+## A projectile that never flies or shows, so ElementDef.on_hit(p, h) works for swings.
+func _melee_proxy(w: WeaponDef, e: ElementDef, at: Vector3) -> Projectile:
+	var p := Projectile.new()
+	p.setup(w, e, at, Vector3.ZERO)
+	p.stuck = true
+	p.spent = true
+	p.visible = false
+	p.data["melee"] = true
+	level.add_projectile(p)
+	p.get_tree().create_timer(1.5, false).timeout.connect(func(): if is_instance_valid(p): p.queue_free())
+	return p
 
 
 func _swing_fx(w: WeaponDef, fwd: Vector3, eye: Vector3, reach_m: float, half: float) -> void:
