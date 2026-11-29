@@ -4,6 +4,8 @@ extends Robot
 ## and dives at the player. The glowing pollen tank underneath is the weak spot.
 ## The body sits ~1 m above the node origin; the origin hovers above the floor.
 
+const CLIMB := 1.2         # m/s up or down to its hover height (was 3; user: drones rose too fast, 2026-11-29)
+const DIVE_UP := 1.0       # m a dive may rise above where it started
 const STANDOFF := 3.0     # horizontal distance at which it starts to dive
 const DIVE_TIME := 0.4    # seconds from windup end to impact
 const BODY_Y := 1.0       # body centre above the origin (metres, unscaled)
@@ -96,6 +98,8 @@ func think(dt: float) -> Vector3:
 				_t = 0.0
 				_from = global_position
 				_to = level.player_eye() - Vector3.UP * BODY_Y * scale_factor
+				# the dive may climb at most DIVE_UP (user: drones shot up at a flying player)
+				_to.y = minf(_to.y, _from.y + DIVE_UP)
 				Audio.play("hiss", global_position)
 			return Vector3.ZERO
 		"dive":
@@ -127,7 +131,7 @@ func think(dt: float) -> Vector3:
 
 func _rise(dt: float, sm: float) -> void:
 	var want := _floor_y + hover_height + sin(age * 2.0) * 0.4
-	global_position.y = move_toward(global_position.y, want, 3.0 * dt * sm)
+	global_position.y = move_toward(global_position.y, want, CLIMB * dt * sm)
 
 
 func _spin(dt: float, sm: float) -> void:

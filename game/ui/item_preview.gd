@@ -85,6 +85,7 @@ func set_item(id: String, is_locked := false) -> void:
 		var b: BiomeDef = Registry.biomes[id]
 		var env := b.make_environment()
 		env.fog_enabled = false
+		Settings.apply_environment(env)   # glow off by default: Glow drew sliding bars here (v0.5)
 		_env.environment = env
 		_vp.transparent_bg = false
 		_pivot.add_child(holder)

@@ -6,6 +6,7 @@ extends Control
 
 const NEON := Color("33e1ff")
 const DEEP := Color("1a7bff")
+const ISLAND_RANGE := 35.0   # Islands: only robots this close (user, 2026-11-29); Open World: no limit
 
 static var enabled := false
 
@@ -41,7 +42,10 @@ func _draw() -> void:
 		return
 	var eye := lvl.player_eye()
 	var t := TimeCtl.real_now()
+	var limit := INF if lvl is OpenWorld else ISLAND_RANGE
 	for r in lvl.robots():
+		if eye.distance_to(r.global_position) > limit:
+			continue
 		var rect := screen_rect(r, cam)
 		if rect.size == Vector2.ZERO:
 			continue

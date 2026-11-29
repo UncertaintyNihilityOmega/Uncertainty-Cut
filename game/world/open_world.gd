@@ -301,7 +301,7 @@ func _follow_world(dt: float) -> void:
 		var first := _biome_now == ""
 		_biome_now = b.id
 		if not preview and not first:
-			Game.banner(String(b.name).to_upper())
+			# no banner: the HUD's top-left corner already names the biome (user, 2026-11-29)
 			Audio.music(b.music)
 
 

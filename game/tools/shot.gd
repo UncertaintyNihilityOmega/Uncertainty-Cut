@@ -15,6 +15,10 @@ func _ready() -> void:
 	Save.data = Save.defaults()
 	Save.data.best = 12
 	Save.data.loadout = ["kunai", "", ""]
+	# the tour runs on default settings, never the player's own (and never saves them)
+	Settings.disabled = true
+	Settings.values = Settings.DEFAULTS.duplicate()
+	Settings.apply_all()
 	var a := OS.get_cmdline_user_args()
 	for i in a.size():
 		if a[i] == "--out" and i + 1 < a.size():
@@ -45,6 +49,8 @@ func _ready() -> void:
 	while lvl.traveling:
 		await get_tree().process_frame
 	await wait(0.4)
+	Game.banner("ISLAND CLEAR")   # shows the top-line popup in the shot
+	await wait(0.3)
 	await snap("play")
 	TimeCtl.set_enabled(true)
 	for i in 5:

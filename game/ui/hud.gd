@@ -26,8 +26,10 @@ var _slot_prev: Array[ItemPreview] = []
 var _slot_names: Array[Label] = []
 var _inf_prev: ItemPreview
 var _inf_panel: PanelContainer
-var _banner: Control
-var _banner_lbl: Label
+const TOAST_TOP := 146.0     # just under the compass semicircle
+const TOAST_MAX := 2
+const TOAST_TIME := 2.5
+var _toasts: VBoxContainer
 var _flash: ColorRect
 var _vig: ColorRect
 var _vig_mat: ShaderMaterial
@@ -128,23 +130,17 @@ func _ready() -> void:
 	iv.add_child(UiKit.label("infusion", 12, UiKit.MOSS, HORIZONTAL_ALIGNMENT_CENTER))
 	bar.add_child(_inf_panel)
 
-	# centre banner
-	_banner = Control.new()
-	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_banner.visible = false
-	add_child(_banner)
-	var band := ColorRect.new()
-	band.color = Color(UiKit.CLAY, 0.85)
-	band.size = Vector2(2400, 110)
-	band.position = Vector2(-1200, -150)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_banner.add_child(band)
-	_banner_lbl = UiKit.title("", 64)
-	_banner_lbl.size = Vector2(1200, 110)
-	_banner_lbl.position = Vector2(-600, -150)
-	_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_banner.add_child(_banner_lbl)
+	# top-line popups (v0.5): small lines under the compass instead of a centre banner
+	_toasts = VBoxContainer.new()
+	_toasts.anchor_left = 0.5
+	_toasts.anchor_right = 0.5
+	_toasts.offset_left = -300.0
+	_toasts.offset_right = 300.0
+	_toasts.offset_top = TOAST_TOP
+	_toasts.add_theme_constant_override("separation", 4)
+	_toasts.alignment = BoxContainer.ALIGNMENT_BEGIN
+	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_toasts)
 
 	_combo_lbl = UiKit.title("", 34, UiKit.SUN)
 	_combo_lbl.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
@@ -222,19 +218,43 @@ func _process(_dt: float) -> void:
 		_fps.text = "%d fps" % Engine.get_frames_per_second()
 
 
+## A small one-line popup under the compass for 2.5 s; at most TOAST_MAX at once
+## (the oldest goes first). Replaces the old centre banner (user, 2026-11-29).
 func show_banner(text: String) -> void:
-	_banner_lbl.text = text
-	_banner.visible = true
-	_banner.modulate.a = 0.0
-	_banner.scale = Vector2(1.3, 1.3)
-	var tw := create_tween()
+	while _toasts.get_child_count() >= TOAST_MAX:
+		var old := _toasts.get_child(0)
+		_toasts.remove_child(old)
+		old.queue_free()
+	var band := PanelContainer.new()
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiKit.MOSS, 0.55)
+	sb.set_corner_radius_all(14)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	band.add_theme_stylebox_override("panel", sb)
+	var lbl := UiKit.title(text.capitalize() if text == text.to_upper() else text, 24)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	band.add_child(lbl)
+	_toasts.add_child(band)
+	band.modulate.a = 0.0
+	var tw := band.create_tween()
 	tw.set_ignore_time_scale(true)
-	tw.set_parallel(true)
-	tw.tween_property(_banner, "modulate:a", 1.0, 0.15)
-	tw.tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.chain().tween_interval(1.3)
-	tw.chain().tween_property(_banner, "modulate:a", 0.0, 0.3)
-	tw.chain().tween_callback(func(): _banner.visible = false)
+	tw.tween_property(band, "modulate:a", 1.0, 0.15)
+	tw.tween_interval(TOAST_TIME)
+	tw.tween_property(band, "modulate:a", 0.0, 0.35)
+	tw.tween_callback(band.queue_free)
+
+
+## The newest popup's text ("" if none), for checks.
+func last_toast() -> String:
+	if _toasts.get_child_count() == 0:
+		return ""
+	var band := _toasts.get_child(_toasts.get_child_count() - 1)
+	return (band.get_child(0) as Label).text
 
 
 func _on_hurt() -> void:
