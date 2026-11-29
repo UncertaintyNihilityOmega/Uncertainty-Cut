@@ -96,3 +96,5 @@ Reply in at most 8 lines.
 - 2026-11-30 01:40 | weapons WRITE P11 | sonnet | 5h 73% wk 88% | worlds P6 running (last launch of this window: 73+8+6 = 87)
 - 2026-11-30 | worlds P6 done (sonnet) |
 - 2026-11-30 | weapons P11 done (sonnet, 151k tokens, 6.3 min) |
+- 2026-11-30 01:55 | weapons WRITE P12 | sonnet | 5h 81% wk 89% | none (last launch: 81+8 = 89)
+- 2026-11-30 | weapons P12 done (sonnet, 180k tokens, 8.5 min) | run 5 ended at the usage gate

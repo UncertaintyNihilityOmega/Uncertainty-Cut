@@ -76,6 +76,119 @@ func run(c) -> Array:
 		errs.append("darts per throw 3/4/5 were %s (expected [3, 7, 3])" % str(sizes))
 	if span < 36.0 or span > 44.0:
 		errs.append("the volley fan spans %.1f degrees (expected 36 to 44)" % span)
-	Save.data.skills = {}
+	errs.append_array(await _layers(c, lvl))
 	await c.free_level(lvl)
+	return errs
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+func _park(lvl: Level) -> void:
+	for r in lvl.robots():
+		r.set_physics_process(false)
+		r.global_position += Vector3(0, 80, 0)
+
+
+## One throw at the sky; says how many darts it made.
+func _darts(c, lvl: Level, aim_to: Vector3) -> int:
+	var b4: Array = lvl.shots_root.get_children()
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(aim_to)
+	var n := 0
+	for ch in lvl.shots_root.get_children():
+		if ch is Projectile and not b4.has(ch):
+			n += 1
+	await c.frames(2)
+	return n
+
+
+## Surge "Bamboo Grove" (the 40th hit; a fan crosses it) and Mastery "Hawk Eye".
+func _layers(c, lvl: Level) -> Array:
+	var errs: Array = []
+	await c.frames(90)   # darts of the earlier tests land first
+	_clear(lvl)
+	_park(lvl)
+	var w: WeaponDef = Registry.weapons["bamboo_darts"]
+	var st: Station = lvl.current_station()
+	var hand: Vector3 = lvl.thrower.hand.global_position
+	var fwd: Vector3 = st.to_world(Vector3(0, 0, -6.0)) - hand
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var o: Vector3 = Vector3(hand.x, st.to_world(Vector3.ZERO).y, hand.z) + fwd * 6.0
+	var side: Vector3 = fwd.cross(Vector3.UP)
+	var pair: Array = []
+	for sgn in [-1.0, 1.0]:
+		var r: Robot = st.spawn_robot("scout", o + side * 0.6 * sgn)
+		r.active = false
+		r.max_hp = 999.0
+		r.hp = 999.0
+		pair.append(r)
+	await c.frames(10)
+	# a miss is an attack and no hit
+	var sky: Vector3 = lvl.player_eye() + Vector3(0, 60, 0)
+	await _darts(c, lvl, sky)
+	if Skills.count("bamboo_darts", "throws") != 1 or Skills.count("bamboo_darts", "hits") != 0:
+		errs.append("a miss gave throws %d hits %d (expected 1 and 0)" % [Skills.count("bamboo_darts", "throws"), Skills.count("bamboo_darts", "hits")])
+	Skills.put("bamboo_darts", "hits", 38)
+	Skills.put("bamboo_darts", "throws", 0)
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(o + Vector3(0, 0.9, 0))
+	var grove := false
+	for i in 40:
+		await c.frames(1)
+		if Skills.has_buff("Bamboo Grove"):
+			grove = true
+			break
+	var hits_now := Skills.count("bamboo_darts", "hits")
+	var left := Skills.buff_left("Bamboo Grove")
+	if not grove or left > 20.0 or left < 15.0:
+		errs.append("crossing the 40th hit did not start a 20 s Bamboo Grove (on %s, left %.1f, hits %d)" % [str(grove), left, hits_now])
+	await c.frames(30)
+	# while up: a normal throw fires 5 darts at the same step, the volley stays 7
+	Skills.put("bamboo_darts", "throws", 0)
+	var five: int = await _darts(c, lvl, sky)
+	Skills.put("bamboo_darts", "throws", 3)
+	var seven: int = await _darts(c, lvl, sky)
+	Skills.remove_buff("Bamboo Grove")
+	Skills.put("bamboo_darts", "throws", 0)
+	var plain: int = await _darts(c, lvl, sky)
+	print("DATA bamboo_darts layers: Grove %s (%.1f s) after hits %d, darts with Grove %d, volley with Grove %d, without %d" % [str(grove), left, hits_now, five, seven, plain])
+	if five != w.GROVE_DARTS or seven != w.VOLLEY_DARTS or plain != 3:
+		errs.append("darts with Grove / volley with Grove / plain were %d / %d / %d (expected 5 / 7 / 3)" % [five, seven, plain])
+	# Mastery: 199 lifetime kills + one kill
+	_park(lvl)
+	Save.data.skills = {}
+	Save.data["kills_total"] = {"bamboo_darts": w.mastery_kills - 1}
+	var v: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -1.5)))
+	v.active = false
+	v.max_hp = 1.0
+	v.hp = 1.0
+	await c.frames(3)
+	for k in 3:
+		if not is_instance_valid(v) or v.dead:
+			break
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(v))
+		await c.frames(30)
+	var mastered := Skills.has_mastery("bamboo_darts")
+	var perm := Skills.buff_left("Hawk Eye")
+	var crit := Skills.sum("crit_chance")
+	if not mastered or perm != INF or absf(crit - 0.1) > 0.001:
+		errs.append("Mastery: mastered %s, Hawk Eye left %s, crit %.2f (expected permanent, 0.1)" % [str(mastered), str(perm), crit])
+	Skills.put("bamboo_darts", "throws", 2)
+	var third: int = await _darts(c, lvl, sky)
+	Skills.put("bamboo_darts", "throws", 3)
+	var fourth: int = await _darts(c, lvl, sky)
+	print("DATA bamboo_darts mastery: mastered %s, crit %.2f, 3rd attack %d darts, 4th %d darts" % [str(mastered), crit, third, fourth])
+	if third != w.VOLLEY_DARTS or fourth != 3:
+		errs.append("with Hawk Eye the 3rd attack fired %d darts and the 4th %d (expected 7 and 3)" % [third, fourth])
+	await c.frames(10)
+	_clear(lvl)
 	return errs

@@ -86,6 +86,89 @@ func run(c) -> Array:
 		errs.append("the charge was not used up by the overclocked saw")
 	if Registry.weapons["gearsaw"].pierce != 3:
 		errs.append("the shared def was changed at runtime")
-	Save.data.skills = {}
+	errs.append_array(await _layers(c, lvl))
 	await c.free_level(lvl)
+	return errs
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+func _target(c, lvl: Level, hp: float, local: Vector3) -> Robot:
+	var st: Station = lvl.current_station()
+	var a: Robot = st.spawn_robot("scout", st.to_world(local))
+	a.active = false
+	a.max_hp = hp
+	a.hp = hp
+	await c.frames(3)
+	return a
+
+
+## Surge "Full Throttle" (20th kill: +30% attack speed for 20 s) and Mastery "Gearhead".
+func _layers(c, lvl: Level) -> Array:
+	var errs: Array = []
+	_clear(lvl)
+	_park(lvl)
+	var w: WeaponDef = Registry.weapons["gearsaw"]
+	var a: Robot = await _target(c, lvl, 1.0, Vector3(0, 0, -3.0))
+	Skills.put("gearsaw", "kills", 19)
+	for k in 3:
+		if not is_instance_valid(a) or a.dead:
+			break
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(a))
+		await c.frames(50)
+	var on := Skills.has_buff("Full Throttle")
+	var left := Skills.buff_left("Full Throttle")
+	var spd := Skills.mult("attack_speed")
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(lvl.player_eye() + Vector3(0, 30, -5))
+	var cd: float = lvl.thrower._next_ok - TimeCtl.real_now()
+	print("DATA gearsaw layers: Full Throttle %s (%.1f s), attack speed x%.2f, cooldown %.3f s (normal %.2f)" % [str(on), left, spd, cd, w.cooldown])
+	if not on or left > 20.0 or left < 15.0:
+		errs.append("the 20th kill did not start a 20 s Full Throttle (on %s, left %.1f, kills %d)" % [str(on), left, Skills.count("gearsaw", "kills")])
+	if absf(spd - 1.3) > 0.01:
+		errs.append("Full Throttle attack speed x%.2f (expected 1.3)" % spd)
+	if cd > w.cooldown / 1.29:
+		errs.append("the cooldown after a throw with Full Throttle is %.3f s (expected %.3f or less)" % [cd, w.cooldown / 1.29])
+	Skills.remove_buff("Full Throttle")
+	# Mastery: 199 lifetime kills + one kill
+	_park(lvl)
+	Save.data.skills = {}
+	Save.data["kills_total"] = {"gearsaw": w.mastery_kills - 1}
+	var v: Robot = await _target(c, lvl, 1.0, Vector3(0, 0, -3.0))
+	for k in 3:
+		if not is_instance_valid(v) or v.dead:
+			break
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(v))
+		await c.frames(50)
+	var mastered := Skills.has_mastery("gearsaw")
+	var perm := Skills.buff_left("Gearhead")
+	var ps := Skills.mult("projectile_speed")
+	if not mastered or perm != INF or absf(ps - 1.15) > 0.01:
+		errs.append("Mastery: mastered %s, Gearhead left %s, projectile speed x%.2f (expected permanent, 1.15)" % [str(mastered), str(perm), ps])
+	# Overclock after 6 ricochets: 5 + one real ricochet between two scouts
+	_park(lvl)
+	Save.data.skills = {}
+	Skills.put("gearsaw", "bounces", 5)
+	var before := w.skill_progress()
+	var s1: Robot = await _target(c, lvl, 99.0, Vector3(0, 0, -2.0))
+	var s2: Robot = await _target(c, lvl, 99.0, Vector3(-2.2, 0, -3.0))
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(Projectile.chest(s1))
+	await c.frames(100)
+	var after := w.skill_progress()
+	var rico := Skills.count("gearsaw", "bounces")
+	print("DATA gearsaw mastery: mastered %s, projectile speed x%.2f, ring %.2f -> %.2f after a ricochet (bounces %d)" % [str(mastered), ps, before, after, rico])
+	if before >= 1.0 or after < 1.0 or rico < 6:
+		errs.append("Gearhead: ring %.2f -> %.2f, ricochets %d (expected <1, 1.0, 6+)" % [before, after, rico])
+	await c.frames(10)
+	_clear(lvl)
 	return errs

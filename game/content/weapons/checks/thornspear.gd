@@ -78,14 +78,18 @@ func run(c) -> Array:
 	# ---- skill "Bramble Line": the 3rd scrapped robot charges the next javelin, which lays a thorn line
 	_park(lvl)
 	Save.data.skills = {}
-	wt.skill_progress()
-	Skills.put("thornspear", "kills", 2)
-	var dummy: Robot = st.spawn_robot("scout", st.to_world(Vector3(1.0, 0, -3.0)))
-	dummy.active = false
-	Skills.on_kill(dummy, "thornspear")
+	var feeder: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -8.0)))
+	feeder.active = false
+	feeder.max_hp = 999.0
+	feeder.hp = 999.0
+	await c.frames(5)
+	Skills.put("thornspear", "hits", 3)
+	var fed: bool = await _throw_hit(c, lvl, feeder)
 	var charged: float = wt.skill_progress()
-	if charged < 1.0:
-		errs.append("3 scrapped robots gave skill_progress %.2f (expected 1.0)" % charged)
+	feeder.set_physics_process(false)
+	feeder.global_position += Vector3(0, 80, 0)
+	if not fed or charged < 1.0:
+		errs.append("the 4th hit (landed %s) gave skill_progress %.2f (expected 1.0)" % [str(fed), charged])
 	var crosser: Robot = st.spawn_robot("scout", st.to_world(Vector3(2.0, 0, -3.0)))
 	var control: Robot = st.spawn_robot("scout", st.to_world(Vector3(-2.0, 0, -3.0)))
 	for r in [crosser, control]:
@@ -134,6 +138,131 @@ func run(c) -> Array:
 	await c.frames(260)
 	if is_instance_valid(line):
 		errs.append("the thorn line is still there after 4 s")
-	Save.data.skills = {}
+	errs.append_array(await _layers(c, lvl))
 	await c.free_level(lvl)
+	return errs
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+func _target(c, lvl: Level, hp: float, local: Vector3) -> Robot:
+	var st: Station = lvl.current_station()
+	var a: Robot = st.spawn_robot("scout", st.to_world(local))
+	a.active = false
+	a.max_hp = hp
+	a.hp = hp
+	await c.frames(3)
+	return a
+
+
+## Throws javelins (up to 3) at a robot until one lands a hit.
+func _throw_hit(c, lvl: Level, r: Robot) -> bool:
+	var before := Skills.count("thornspear", "hits")
+	for k in 3:
+		if not is_instance_valid(r):
+			return false
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(r))
+		for i in 40:
+			await c.frames(1)
+			if Skills.count("thornspear", "hits") > before:
+				await c.frames(2)
+				return true
+	return false
+
+
+## Counters, Rhythm (4th hit, 3rd with Briar), Surge "Thorn Rain" and Mastery "Briar".
+func _layers(c, lvl: Level) -> Array:
+	var errs: Array = []
+	_clear(lvl)
+	_park(lvl)
+	var w: WeaponDef = Registry.weapons["thornspear"]
+	var a: Robot = await _target(c, lvl, 999.0, Vector3(0, 0, -3.0))
+	# a miss is an attack and no hit
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(lvl.player_eye() + Vector3(0, 30, -5))
+	if Skills.count("thornspear", "throws") != 1 or Skills.count("thornspear", "hits") != 0:
+		errs.append("a miss gave throws %d hits %d (expected 1 and 0)" % [Skills.count("thornspear", "throws"), Skills.count("thornspear", "hits")])
+	await c.frames(40)
+	# Rhythm: the 3rd hit does not charge, the 4th does
+	Skills.put("thornspear", "hits", 2)
+	var h3: bool = await _throw_hit(c, lvl, a)
+	var ch3: int = Skills.count("thornspear", "charged")
+	var h4: bool = await _throw_hit(c, lvl, a)
+	var ch4: int = Skills.count("thornspear", "charged")
+	if not h3 or not h4 or ch3 != 0 or ch4 != 1:
+		errs.append("Bramble Line: charged after the 3rd hit %d, after the 4th %d (expected 0 and 1; landed %s %s)" % [ch3, ch4, str(h3), str(h4)])
+	Skills.put("thornspear", "charged", 0)
+	# Surge: 14 kills + one kill charges Thorn Rain; the next javelin drops 6 thorns that root and hurt a scout 2 m away
+	Skills.put("thornspear", "kills", 14)
+	Skills.on_kill(a, "thornspear")
+	var ring: float = w.skill_progress()
+	var rain: int = Skills.count("thornspear", "rain")
+	if rain != 1 or ring < 0.99:
+		errs.append("15 kills gave rain %d ring %.2f (expected 1 and 1.0)" % [rain, ring])
+	a.global_position += Vector3(0, 80, 0)
+	a.set_physics_process(false)
+	a = await _target(c, lvl, 999.0, Vector3(0, 0, -3.0))
+	var b: Robot = await _target(c, lvl, 999.0, Vector3(2.0, 0, -3.0))
+	var hp_b: float = b.hp
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(Projectile.chest(a))
+	var ids := {}
+	var rooted := false
+	for i in 60:
+		await c.frames(1)
+		for n in lvl.shots_root.get_children():
+			if n is Projectile and n.data.get("rain_thorn", false):
+				ids[n.get_instance_id()] = true
+		if is_instance_valid(b) and b.has_status("root"):
+			rooted = true
+	var hurt: float = hp_b - (b.hp if is_instance_valid(b) else 0.0)
+	print("DATA thornspear layers: rain thorns %d, scout 2 m away rooted %s hurt %.2f, rain left %d" % [ids.size(), str(rooted), hurt, Skills.count("thornspear", "rain")])
+	if ids.size() != w.RAIN_THORNS:
+		errs.append("Thorn Rain made %d thorns (expected %d)" % [ids.size(), w.RAIN_THORNS])
+	if not rooted:
+		errs.append("the scout 2 m from the landing point was not rooted by a thorn")
+	if hurt < 0.9:
+		errs.append("the thorns hurt the scout 2 m away for %.2f (expected 1.0+)" % hurt)
+	if Skills.count("thornspear", "rain") != 0:
+		errs.append("the rain charge was not used up")
+	# per-robot break: a second thorn right after a root does not refresh it; bosses are rooted for half as long
+	var boss: Robot = await _target(c, lvl, 999.0, Vector3(-2.0, 0, -3.0))
+	boss.boss = true
+	w._thorn_root(boss)
+	var t_boss: float = float(boss.statuses.get("root", {}).get("t", 0.0))
+	var free_until: float = float(boss.get_meta("rain_free_until", -1.0))
+	if t_boss <= 0.0 or t_boss > w.RAIN_BOSS_ROOT + 0.01 or free_until < boss.age + w.RAIN_BOSS_ROOT + 0.99:
+		errs.append("boss thorn root %.2f s, free until %.2f (age %.2f)" % [t_boss, free_until, boss.age])
+	# Mastery: 199 lifetime kills + one kill
+	_park(lvl)
+	Skills.remove_buff("Briar")
+	Save.data.skills = {}
+	Save.data["kills_total"] = {"thornspear": w.mastery_kills - 1}
+	var v: Robot = await _target(c, lvl, 1.0, Vector3(0, 0, -3.0))
+	await _throw_hit(c, lvl, v)
+	await c.frames(10)
+	var mastered := Skills.has_mastery("thornspear")
+	var perm := Skills.buff_left("Briar")
+	var crit := Skills.sum("crit_chance")
+	if not mastered or perm != INF or absf(crit - 0.1) > 0.001:
+		errs.append("Mastery: mastered %s, Briar left %s, crit %.2f (expected permanent, 0.1)" % [str(mastered), str(perm), crit])
+	# with Briar the 3rd hit charges
+	Save.data.skills = {}
+	var m: Robot = await _target(c, lvl, 999.0, Vector3(0, 0, -3.0))
+	Skills.put("thornspear", "hits", 2)
+	var hm: bool = await _throw_hit(c, lvl, m)
+	var chm: int = Skills.count("thornspear", "charged")
+	print("DATA thornspear mastery: mastered %s, crit %.2f, 3rd hit charged %d (landed %s)" % [str(mastered), crit, chm, str(hm)])
+	if chm != 1:
+		errs.append("with Briar the 3rd hit did not charge Bramble Line (charged %d, landed %s)" % [chm, str(hm)])
+	await c.frames(10)
+	_clear(lvl)
 	return errs

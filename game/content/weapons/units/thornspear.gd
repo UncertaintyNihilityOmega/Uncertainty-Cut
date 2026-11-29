@@ -5,7 +5,18 @@ extends WeaponDef
 
 const PIN_SECONDS := 1.2      # root duration, under the 2 s cap
 const BOSS_PIN_SECONDS := 0.6 # bosses are pinned for half as long, so 0.62 s throws cannot hold one forever
-const LINE_EVERY := 3         # robots scrapped by the javelin that charge the next one
+const LINE_EVERY := 4         # Rhythm "Bramble Line": hits that charge the next javelin
+const MASTERY_EVERY := 3      # Mastery "Briar": every 3rd hit
+## Surge "Thorn Rain": every 15 kills the next javelin drops 6 thorns from 6 m up onto 6 points within 3 m.
+const RAIN_EVERY := 15
+const RAIN_THORNS := 6
+const RAIN_HEIGHT := 6.0
+const RAIN_RADIUS := 3.0
+const RAIN_DAMAGE := 1.0      # per thorn
+const RAIN_ROOT := 1.0        # bosses RAIN_BOSS_ROOT
+const RAIN_BOSS_ROOT := 0.5
+const RAIN_BREAK := 1.0       # a robot stands free this long after a thorn root ended (no lock)
+const RAIN_COLOR := Color("7ee06a")
 const LINE_GAP := 0.8         # metres between thorns
 const LINE_LENGTH := 14.0     # metres of thorn line per charged javelin
 const LINE_TIME := 4.0        # seconds the line stays
@@ -33,8 +44,11 @@ func _init() -> void:
 	trail_color = Color(0.7, 1.0, 0.5, 0.55)
 	sound_throw = "throw_heavy"
 	sound_hit = "stick"
-	skill_name = "Bramble Line"
-	skill_text = "Every 3rd robot the javelin scraps charges it: the next javelin leaves a line of thorns for 4 s that roots and hurts any robot walking into it."
+	skill_name = "Bramble Line + Thorn Rain"
+	skill_text = "Every 4 hits: the next javelin leaves a 4 s line of thorns that roots and hurts. Every 15 kills: the next javelin drops 6 thorns that root and hurt."
+	mastery_kills = 200
+	mastery_name = "Briar"
+	mastery_text = "+10% crit chance for good; Bramble Line every 3rd hit."
 
 
 func build_mesh() -> Node3D:
@@ -57,39 +71,125 @@ func build_mesh() -> Node3D:
 	return root
 
 
-func on_hit(_p: Projectile, h: Dictionary) -> void:
+func on_hit(p: Projectile, h: Dictionary) -> void:
 	var r: Robot = h.robot
+	if r == null or r.is_projectile:
+		return   # hits on enemy bolts never count and are never pinned
+	# Rhythm: the engine added this hit already; every 4th (3rd with Briar) charges the next javelin
+	if p != null and Skills.every(Skills.count(id, "hits"), _every()):
+		Skills.put(id, "charged", 1)
+		Fx.sparks(h.pos, SKILL_GLOW, 8, 3.0)
+	if p != null and p.data.get("rain_thorn", false):
+		_thorn_root(r)
+		Fx.sparks(h.pos, RAIN_COLOR, 4, 2.0)
+		p.queue_free()   # a thorn is done once it has struck
+		return
+	if p != null and p.data.get("rain", false) and not p.data.get("rained", false):
+		_rain(p, h.pos)
 	if is_instance_valid(r) and not r.dead:
 		r.add_status("root", BOSS_PIN_SECONDS if r.boss else PIN_SECONDS)
 		Fx.sparks(h.pos, Color("9fd36a"), 6, 3.0)
 
 
+func on_world_hit(p: Projectile, res: Dictionary) -> bool:
+	if p.data.get("rain_thorn", false):
+		Fx.sparks(res.position, RAIN_COLOR, 4, 2.0)
+		p.queue_free()   # rain thorns never stay stuck in the floor
+		return true
+	if p.data.get("rain", false) and not p.data.get("rained", false):
+		_rain(p, res.position)
+	return false
+
+
 # ---------------------------------------------------------------- skill
 
-## Purple ring: full when the next javelin is charged, else how close the 3-robot count is.
+## Purple ring: full when the next javelin is charged (line or rain), else the Surge (kills toward Thorn Rain).
 func skill_progress() -> float:
-	if Skills.count(id, "charged") > 0:
+	if Skills.count(id, "charged") > 0 or Skills.count(id, "rain") > 0:
 		return 1.0
-	return (Skills.count(id, "kills") % LINE_EVERY) / float(LINE_EVERY)
+	return (Skills.count(id, "kills") % RAIN_EVERY) / float(RAIN_EVERY)
 
 
-## The engine counts "kills" before this runs; every 3rd one charges the next throw.
+func _every() -> int:
+	return MASTERY_EVERY if Skills.has_mastery(id) else LINE_EVERY
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, {"crit_chance": 0.1}, RAIN_COLOR)
+
+
+## The engine counts "kills" before this runs; every 15th one charges Thorn Rain.
 func on_any_kill(_r: Robot, by: String) -> void:
-	if by == id and Skills.every(Skills.count(id, "kills"), LINE_EVERY):
-		Skills.put(id, "charged", 1)
+	if by == id and Skills.every(Skills.count(id, "kills"), RAIN_EVERY):
+		Skills.put(id, "rain", 1)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if Skills.count(id, "charged") < 1:
+	var line := Skills.count(id, "charged") > 0
+	var rain := Skills.count(id, "rain") > 0
+	if not line and not rain:
 		return
 	Skills.put(id, "charged", 0)
+	Skills.put(id, "rain", 0)
 	for p in shots:
-		p.data["thorn_line"] = true
+		if line:
+			p.data["thorn_line"] = true
+		if rain:
+			p.data["rain"] = true
 		p.data["skill"] = true
 		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
 		Fx.sparks(p.global_position, SKILL_GLOW, 10, 3.0)
 	Audio.play("charge", shots[0].global_position if shots.size() > 0 else Vector3.ZERO, -4.0)
+
+
+## Thorn Rain: 6 thorns fall from 6 m up where the javelin landed, first onto the robots within 3 m
+## (nearest first), the rest onto a ring of points around the landing spot.
+func _rain(p: Projectile, at: Vector3) -> void:
+	p.data["rained"] = true
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl):
+		return
+	var near: Array = []
+	for r in lvl.robots_near(at, RAIN_RADIUS):
+		if is_instance_valid(r) and not r.dead and not r.is_projectile \
+				and Vector2(r.global_position.x - at.x, r.global_position.z - at.z).length() <= RAIN_RADIUS:
+			near.append(r)
+	near.sort_custom(func(a: Robot, b: Robot) -> bool: return a.global_position.distance_to(at) < b.global_position.distance_to(at))
+	var points: Array[Vector3] = []
+	for r in near:
+		if points.size() >= RAIN_THORNS:
+			break
+		points.append(Projectile.chest(r))
+	var k := 0
+	while points.size() < RAIN_THORNS:
+		var ang := 0.5 + k * TAU / float(RAIN_THORNS)
+		var rad := 1.0 + 1.4 * float(k % 2)
+		points.append(at + Vector3(cos(ang) * rad, 0.0, sin(ang) * rad))
+		k += 1
+	for pt in points:
+		var t: Projectile = p.spawn_child(self, Vector3(pt.x, pt.y + RAIN_HEIGHT, pt.z), Vector3.DOWN * 30.0)
+		t.data["child"] = true
+		t.data["skill"] = true
+		t.data["rain_thorn"] = true
+		t.pierce_left = 0
+		t.damage_mult *= RAIN_DAMAGE / damage
+		t.age = maxf(t.age, lifetime - 3.0)   # a thorn lives 3 s at most
+		for mi in t.visual.find_children("*", "MeshInstance3D", true, false):
+			(mi as MeshInstance3D).material_overlay = Mk.glow(RAIN_COLOR, 1.5)
+	Fx.burst(at + Vector3.UP * 0.1, RAIN_COLOR, RAIN_RADIUS, 0.4)
+	Audio.play("vine", at, -4.0)
+
+
+## A thorn from the rain roots the robot it strikes (bosses half as long), then it stands free for a second.
+func _thorn_root(r: Robot) -> void:
+	if not is_instance_valid(r) or r.dead:
+		return
+	if r.age < float(r.get_meta("rain_free_until", -1.0)):
+		return
+	var secs := RAIN_BOSS_ROOT if r.boss else RAIN_ROOT
+	r.add_status("root", secs)
+	r.set_meta("rain_free_until", r.age + secs + RAIN_BREAK)
 
 
 ## A charged javelin drops a thorn on the floor under its path every LINE_GAP metres.

@@ -120,6 +120,117 @@ func run(c) -> Array:
 	if Registry.weapons["riverstone"].bounces != 4:
 		errs.append("the shared def was changed at runtime")
 	slab.queue_free()
-	Save.data.skills = {}
+	errs.append_array(await _layers(c, lvl, floor_pt))
 	await c.free_level(lvl)
+	return errs
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+## Surge "Flood" (30th hit: 20 s of 2.4 m slowing skip rings) and Mastery "Stepping Stones".
+func _layers(c, lvl: Level, floor_pt: Vector3) -> Array:
+	var errs: Array = []
+	await c.frames(90)   # stones of the earlier tests land first
+	_clear(lvl)
+	_park(lvl)
+	var w: WeaponDef = Registry.weapons["riverstone"]
+	var st: Station = lvl.current_station()
+	# a dry stone first, to learn where the first skip happens
+	lvl.thrower._next_ok = 0.0
+	var dry: Projectile = lvl.thrower.throw_toward(floor_pt)[0]
+	var skip_at: Vector3 = floor_pt
+	for i in 60:
+		await c.frames(1)
+		if is_instance_valid(dry) and dry.bounces_left < w.bounces:
+			skip_at = dry.global_position
+			break
+	await c.frames(60)
+	# counters: a miss adds an attack and no hit
+	Save.data.skills = {}
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(lvl.player_eye() + Vector3(0, 60, 0))
+	if Skills.count("riverstone", "throws") != 1 or Skills.count("riverstone", "hits") != 0:
+		errs.append("a miss gave throws %d hits %d (expected 1 and 0)" % [Skills.count("riverstone", "throws"), Skills.count("riverstone", "hits")])
+	# 29 hits + one real hit = Flood
+	var a: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -3.0)))
+	a.active = false
+	a.max_hp = 999.0
+	a.hp = 999.0
+	await c.frames(5)
+	Skills.put("riverstone", "hits", 29)
+	for k in 3:
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(a))
+		await c.frames(40)
+		if Skills.has_buff("Flood"):
+			break
+	var flood := Skills.has_buff("Flood")
+	var left := Skills.buff_left("Flood")
+	if not flood or left > 20.0 or left < 15.0:
+		errs.append("the 30th hit did not start a 20 s Flood (on %s, left %.1f, hits %d)" % [str(flood), left, Skills.count("riverstone", "hits")])
+	a.set_physics_process(false)
+	a.global_position += Vector3(0, 80, 0)
+	await c.frames(60)
+	# a scout 2 m beside the skip point is slowed and hurt by the 2.4 m ring (a plain ring is 1.2 m)
+	var beside: Robot = st.spawn_robot("scout", skip_at + Vector3(2.0, 0, 0))
+	beside.active = false
+	beside.max_hp = 999.0
+	beside.hp = 999.0
+	await c.frames(10)
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(floor_pt)
+	var slowed := false
+	for i in 60:
+		await c.frames(1)
+		if is_instance_valid(beside) and beside.has_status("slow"):
+			slowed = true
+			break
+	await c.frames(10)
+	var loss: float = 999.0 - (beside.hp if is_instance_valid(beside) else 0.0)
+	print("DATA riverstone layers: Flood %s (%.1f s), scout 2 m beside the skip slowed %s, hurt %.2f, ring %.1f m (plain %.1f)" % [str(flood), left, str(slowed), loss, w.FLOOD_RADIUS, w.RIPPLE_RADIUS])
+	if not slowed:
+		errs.append("Flood: a scout 2 m beside the skip point was not slowed")
+	if loss < w.RIPPLE_DAMAGE * 0.9:
+		errs.append("Flood: the 2.4 m ring did not hurt a scout 2 m away (%.2f)" % loss)
+	if w.FLOOD_RADIUS > 3.5:
+		errs.append("the Flood ring is over 3.5 m")
+	# Mastery: 199 lifetime kills + one kill
+	Skills.remove_buff("Flood")
+	_park(lvl)
+	Save.data.skills = {}
+	Save.data["kills_total"] = {"riverstone": w.mastery_kills - 1}
+	var v: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -3.0)))
+	v.active = false
+	v.max_hp = 1.0
+	v.hp = 1.0
+	await c.frames(5)
+	for k in 3:
+		if not is_instance_valid(v) or v.dead:
+			break
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(v))
+		await c.frames(40)
+	var mastered := Skills.has_mastery("riverstone")
+	var perm := Skills.buff_left("Stepping Stones")
+	var jump := Skills.mult("jump")
+	if not mastered or perm != INF or absf(jump - 1.25) > 0.01:
+		errs.append("Mastery: mastered %s, Stepping Stones left %s, jump x%.2f (expected permanent, 1.25)" % [str(mastered), str(perm), jump])
+	var skips: Array = []
+	for n in [2, 3, 4, 5]:   # the throw that makes the attack count n+1
+		Skills.put("riverstone", "throws", n)
+		lvl.thrower._next_ok = 0.0
+		var sp: Array = lvl.thrower.throw_toward(lvl.player_eye() + Vector3(0, 60, 0))
+		skips.append(sp[0].bounces_left if sp.size() > 0 else -1)
+	print("DATA riverstone mastery: mastered %s, jump x%.2f, skips allowed on attacks 3/4/5/6 = %s" % [str(mastered), jump, str(skips)])
+	if skips != [w.bounces, 8, w.bounces, w.bounces]:
+		errs.append("with Stepping Stones skips on attacks 3/4/5/6 were %s (expected [4, 8, 4, 4])" % str(skips))
+	await c.frames(10)
+	_clear(lvl)
 	return errs

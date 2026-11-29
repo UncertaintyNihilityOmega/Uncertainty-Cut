@@ -5,6 +5,12 @@ extends WeaponDef
 
 const RICOCHET_RANGE := 8.0   # metres from the saw to the next robot it may chase
 const OVERCLOCK_AT := 10      # ricochets between robots that charge the next saw
+const MASTERY_AT := 6         # Mastery "Gearhead": Overclock after only 6 ricochets
+## Surge "Full Throttle": every 20 kills, 20 s of +30% attack speed.
+const THROTTLE_EVERY := 20
+const THROTTLE_SECS := 20.0
+const THROTTLE_MULTS := {"attack_speed": 1.3}
+const THROTTLE_COLOR := Color("f2b33d")
 const BIG_SCALE := 1.5        # size of the overclocked saw
 const BIG_PIERCE := 6         # robots it passes after the first (6 ricochets instead of 3)
 const SKILL_GLOW := Color("a46bff")
@@ -34,8 +40,11 @@ func _init() -> void:
 	trail_color = Color(1.0, 0.85, 0.4, 0.6)
 	sound_throw = "whirr"
 	sound_hit = "saw_spin"
-	skill_name = "Overclock"
-	skill_text = "After 10 ricochets between robots, the next saw is 1.5x bigger, glows purple and swings on to 6 robots instead of 3."
+	skill_name = "Overclock + Full Throttle"
+	skill_text = "After 10 ricochets: the next saw is 1.5x bigger and swings on to 6 robots. Every 20 kills: 20 s of Full Throttle, +30% attack speed."
+	mastery_kills = 200
+	mastery_name = "Gearhead"
+	mastery_text = "+15% projectile speed for good; Overclock after 6 ricochets."
 
 
 func build_mesh() -> Node3D:
@@ -57,6 +66,8 @@ func build_mesh() -> Node3D:
 
 
 func on_hit(p: Projectile, h: Dictionary) -> void:
+	if h.robot == null or h.robot.is_projectile:
+		return   # enemy bolts are never chased and never count
 	if p.pierce_left <= 0:
 		return  # the last cut: the saw drops where it is
 	var next: Robot = _next_target(p, h)
@@ -92,13 +103,32 @@ func _next_target(p: Projectile, h: Dictionary) -> Robot:
 
 # ---------------------------------------------------------------- skill
 
-## Purple ring: full when the next saw is the overclocked one.
+## Purple ring: full when the next saw is the overclocked one, else the Surge (kills toward Full Throttle).
 func skill_progress() -> float:
-	return minf(1.0, Skills.count(id, "bounces") / float(OVERCLOCK_AT))
+	if Skills.count(id, "bounces") >= _at():
+		return 1.0
+	return (Skills.count(id, "kills") % THROTTLE_EVERY) / float(THROTTLE_EVERY)
+
+
+func _at() -> int:
+	return MASTERY_AT if Skills.has_mastery(id) else OVERCLOCK_AT
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, {"projectile_speed": 1.15}, THROTTLE_COLOR)
+
+
+## The engine counts "kills" before this runs; every 20th one starts Full Throttle.
+func on_any_kill(r: Robot, by: String) -> void:
+	if by == id and Skills.every(Skills.count(id, "kills"), THROTTLE_EVERY):
+		Skills.add_buff("Full Throttle", THROTTLE_SECS, THROTTLE_MULTS, THROTTLE_COLOR)
+		if is_instance_valid(r):
+			Fx.burst(r.global_position + Vector3.UP, THROTTLE_COLOR, 1.6, 0.4)
+		Audio.play("charge", r.global_position if is_instance_valid(r) else Vector3.ZERO, -4.0)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if Skills.count(id, "bounces") < OVERCLOCK_AT:
+	if Skills.count(id, "bounces") < _at():
 		return
 	Skills.put(id, "bounces", 0)
 	for p in shots:

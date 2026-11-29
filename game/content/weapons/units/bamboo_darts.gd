@@ -3,7 +3,13 @@ extends WeaponDef
 ## on its own, but at close range the whole fan lands on one robot, and at
 ## range it covers a small crowd.
 
-const VOLLEY_EVERY := 4       # every Nth throw is a volley
+const VOLLEY_EVERY := 4       # every Nth attack is a volley
+const MASTERY_EVERY := 3      # Mastery "Hawk Eye": every 3rd attack
+## Surge "Bamboo Grove": every 40 hits, 20 s in which a normal throw fires 5 darts (same step) instead of 3.
+const GROVE_EVERY := 40
+const GROVE_SECS := 20.0
+const GROVE_DARTS := 5
+const GROVE_COLOR := Color("c9d77a")
 const VOLLEY_DARTS := 7
 const VOLLEY_FAN_DEG := 40.0  # edge to edge
 const SKILL_GLOW := Color("a46bff")
@@ -27,8 +33,11 @@ func _init() -> void:
 	trail_color = Color(0.8, 1.0, 0.55, 0.5)
 	sound_throw = "throw_light"
 	sound_hit = "stick"
-	skill_name = "Volley"
-	skill_text = "Every 4th throw fires 7 darts in a wide 40 degree fan instead of 3, so one flick sweeps a whole row of robots."
+	skill_name = "Volley + Bamboo Grove"
+	skill_text = "Every 4th attack: 7 darts in a wide 40 degree fan. Every 40 hits: 20 s of Bamboo Grove, every throw fires 5 darts instead of 3."
+	mastery_kills = 200
+	mastery_name = "Hawk Eye"
+	mastery_text = "+10% crit chance for good; Volley every 3rd attack."
 
 
 func build_mesh() -> Node3D:
@@ -51,14 +60,42 @@ func build_mesh() -> Node3D:
 
 # ---------------------------------------------------------------- skill
 
-## Purple ring: full when the next throw is the 4th (the volley).
+## Purple ring: full when the next attack is the volley, else the Surge (hits toward Bamboo Grove).
 func skill_progress() -> float:
-	return (Skills.count(id, "throws") % VOLLEY_EVERY) / float(VOLLEY_EVERY - 1)
+	var every := _every()
+	if Skills.count(id, "throws") % every == every - 1:
+		return 1.0
+	return (Skills.count(id, "hits") % GROVE_EVERY) / float(GROVE_EVERY)
 
 
-## The 4th throw spreads its 3 darts over a 40 degree fan and adds 4 more between them.
+func _every() -> int:
+	return MASTERY_EVERY if Skills.has_mastery(id) else VOLLEY_EVERY
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, {"crit_chance": 0.1}, GROVE_COLOR)
+
+
+## The engine adds each dart's hit before this runs, one robot at a time, so a fan that crosses
+## the 40th hit starts the buff exactly once.
+func on_hit(_p: Projectile, h: Dictionary) -> void:
+	var r: Robot = h.robot
+	if r == null or r.is_projectile:
+		return
+	if Skills.every(Skills.count(id, "hits"), GROVE_EVERY):
+		Skills.add_buff("Bamboo Grove", GROVE_SECS, {}, GROVE_COLOR)
+		Fx.burst(h.pos, GROVE_COLOR, 1.4, 0.4)
+		Audio.play("charge", h.pos, -4.0)
+
+
+## The 4th attack (3rd with Hawk Eye) spreads its 3 darts over a 40 degree fan and adds 4 more between them.
+## With Bamboo Grove up, any other throw adds 2 darts at the same step (5 in all).
 func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
-	if shots.is_empty() or not Skills.every(Skills.count(id, "throws"), VOLLEY_EVERY):
+	if shots.is_empty():
+		return
+	if not Skills.every(Skills.count(id, "throws"), _every()):
+		if Skills.has_buff("Bamboo Grove") and shots.size() >= 3:
+			_grove(t, shots)
 		return
 	var aim: Vector3 = (shots[shots.size() / 2] as Projectile).vel   # the middle dart flies along the aim
 	var from: Vector3 = (shots[0] as Projectile).global_position
@@ -70,7 +107,7 @@ func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
 			(shots[i] as Projectile).vel = v
 			fan.append(shots[i])
 		else:
-			var extra: Projectile = t.launch(self, from, v)
+			var extra: Projectile = t.launch(self, from, v / Skills.mult("projectile_speed"))   # launch() applies the speed buff itself
 			extra.data["child"] = true
 			fan.append(extra)
 	for p in fan:
@@ -79,3 +116,15 @@ func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
 			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
 	Fx.sparks(from, SKILL_GLOW, 10, 3.0)
 	Audio.play("charge", from, -4.0)
+
+
+## Two more darts beside the three, one spread step further out on each side.
+func _grove(t: Thrower, shots: Array) -> void:
+	var aim: Vector3 = (shots[shots.size() / 2] as Projectile).vel
+	var from: Vector3 = (shots[0] as Projectile).global_position
+	var step: float = deg_to_rad(spread_deg)
+	var reach: float = (shots.size() / 2 + 1) * step
+	for sgn in [-1.0, 1.0]:
+		var extra: Projectile = t.launch(self, from, aim.rotated(Vector3.UP, reach * sgn) / Skills.mult("projectile_speed"))
+		extra.data["child"] = true
+		extra.data["skill"] = true

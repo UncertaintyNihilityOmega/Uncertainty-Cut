@@ -6,10 +6,8 @@
   "User decisions (2026-11-29 evening)"; the one plan file is PLAN.md; results of the performance update in
   PLAN 1.4 (its budget applies to every package).
 - Built in run 5: see the ticked lines under v0.5, v0.6, v0.7 below, CHANGELOG v0.5, and git log.
-- Last launch: weapons WRITE P12 (thornspear, gearsaw, bamboo_darts, riverstone). If its files are not
-  committed when the next run starts, run `node kit/kit.mjs status` in game/content/weapons: if P12 shows
-  "written", run the full check and commit it (`P12 weapons: ...`); if "claimed", release it and run it again.
-- Next run, in order: commit/verify P12 → weapons REVIEW P10–P13 needs P13 first: WRITE P13, then REVIEW
+- Last launch: weapons WRITE P12, done and committed (54 checks pass). Nothing is running.
+- Next run, in order: weapons REVIEW P10–P13 needs P13 first: WRITE P13, then REVIEW
   (Opus) → P14–P17 → worlds P5/P7/P8 + REVIEW → encounter pictures → enemies LEAD for the old v0.7 robots and
   bosses → v0.8 (exclusive weapons + allies: PLAN 5).
 - For the user: playtest (Medium preset was picked once for this PC: Settings > Video > Graphics quality);
@@ -69,7 +67,7 @@ menu background follows the last mode; frame rate measured: render distance 5 �
 - [x] LEAD (2026-11-30): 3-layer skill table in weapons/plan.json (approved by the Organizer, user asleep),
       packages P10–P17, kunai rebuilt (user design), Solar Spear at 50, scythe → v0.8 exclusives.
 - [x] P10 kunai, chakram, magnet_bola (user designs); P11 sunstar, leafrang, mallet, seedbomb.
-- [ ] P12 thornspear, gearsaw, bamboo_darts, riverstone (running at the end of run 5, see Now).
+- [x] P12 thornspear, gearsaw, bamboo_darts, riverstone (Stepping Stones jump 1.25 is over BRIEF's +15% key cap: review).
 - [ ] P13 beehive, anchor, prism (120°), coconut · P14 wrench, caltrops · P15 swallow, comet, solar_spear ·
       P16 echo, tide, gale · P17 spore, bloom, rust.
 - [ ] REVIEW P10–P13 (Opus; Organizer notes in weapons/REVIEW.md), FIX, REVIEW P14–P17, READER, REVIEW FINAL;

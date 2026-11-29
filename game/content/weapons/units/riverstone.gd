@@ -5,7 +5,15 @@ extends WeaponDef
 
 const SKIP_SOUND_MIN_SPEED := 6.0   # no splash once the stone has nearly stopped
 const SKIP_HOP := 3.0               # m/s of downward speed at least, so every skip hops knee high
-const RIPPLE_EVERY := 5             # every Nth stone is the long skipper
+const RIPPLE_EVERY := 5             # every Nth attack is the long skipper
+const MASTERY_EVERY := 4            # Mastery "Stepping Stones": every 4th attack
+## Surge "Flood": every 30 hits, 20 s of 2.4 m skip rings that also slow robots they touch.
+const FLOOD_EVERY := 30
+const FLOOD_SECS := 20.0
+const FLOOD_RADIUS := 2.4
+const FLOOD_SLOW_SECS := 2.0
+const FLOOD_SLOW := 0.7
+const FLOOD_COLOR := Color("7fc8e8")
 const RIPPLE_SKIPS := 8             # floor skips of that stone (the others use the def's bounces)
 const RIPPLE_RADIUS := 1.2          # splash ring at every skip
 const RIPPLE_DAMAGE := 0.4
@@ -38,8 +46,11 @@ func _init() -> void:
 	trail_color = Color(0.75, 0.9, 0.95, 0.5)
 	sound_throw = "throw_light"
 	sound_hit = "thud_heavy"
-	skill_name = "Ripple"
-	skill_text = "Every skip splashes a small ring that hurts robots beside it, and every 5th stone skips up to 8 times and glows purple."
+	skill_name = "Ripple + Flood"
+	skill_text = "Every skip splashes a ring; every 5th attack skips up to 8 times. Every 30 hits: 20 s of Flood, skip rings are twice as wide and slow robots."
+	mastery_kills = 200
+	mastery_name = "Stepping Stones"
+	mastery_text = "Jump 25% higher for good; every 4th attack skips 8 times."
 
 
 func build_mesh() -> Node3D:
@@ -73,18 +84,36 @@ func on_world_hit(p: Projectile, res: Dictionary) -> bool:
 
 func on_hit(_p: Projectile, h: Dictionary) -> void:
 	Fx.sparks(h.pos, color, 5, 3.0)
+	var r: Robot = h.robot
+	if r == null or r.is_projectile:
+		return   # hits on enemy bolts never count
+	if Skills.every(Skills.count(id, "hits"), FLOOD_EVERY):
+		Skills.add_buff("Flood", FLOOD_SECS, {}, FLOOD_COLOR)
+		Fx.burst(h.pos, FLOOD_COLOR, 1.6, 0.4)
+		Audio.play("charge", h.pos, -4.0)
 
 
 # ---------------------------------------------------------------- skill
 
-## Purple ring: full when the next stone is the 5th.
+## Purple ring: full when the next stone is the long skipper, else the Surge (hits toward Flood).
 func skill_progress() -> float:
-	return (Skills.count(id, "throws") % RIPPLE_EVERY) / float(RIPPLE_EVERY - 1)
+	var every := _every()
+	if Skills.count(id, "throws") % every == every - 1:
+		return 1.0
+	return (Skills.count(id, "hits") % FLOOD_EVERY) / float(FLOOD_EVERY)
+
+
+func _every() -> int:
+	return MASTERY_EVERY if Skills.has_mastery(id) else RIPPLE_EVERY
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, {"jump": 1.25}, Color("9fb4c4"))
 
 
 ## The 5th stone skips up to 8 times (its own count, the def stays at 4) and glows purple.
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if not Skills.every(Skills.count(id, "throws"), RIPPLE_EVERY):
+	if not Skills.every(Skills.count(id, "throws"), _every()):
 		return
 	for p in shots:
 		p.data["long_skip"] = true
@@ -102,17 +131,24 @@ func on_tick(p: Projectile, dt: float) -> void:
 		p.age -= dt * (1.0 - RIPPLE_AGE_RATE)
 
 
-## A splash ring where the stone touched the floor: robots within 1.2 m take a little damage.
+## A splash ring where the stone touched the floor: robots within 1.2 m take a little damage
+## (2.4 m and a slow while Flood is up). Robots the stone already hit are only slowed.
 func _ripple(p: Projectile, at: Vector3) -> void:
 	var lvl: Level = Game.level
 	if lvl == null or not is_instance_valid(lvl):
 		return
-	Fx.burst(at + Vector3.UP * 0.05, Color("bfe8f0"), RIPPLE_RADIUS, 0.3)
-	for r in lvl.robots_near(at, RIPPLE_RADIUS + 1.0):
-		if not is_instance_valid(r) or r.dead or p.hit_robots.has(r):
+	var flood := Skills.has_buff("Flood")
+	var radius := FLOOD_RADIUS if flood else RIPPLE_RADIUS
+	Fx.burst(at + Vector3.UP * 0.05, FLOOD_COLOR if flood else Color("bfe8f0"), radius, 0.3)
+	for r in lvl.robots_near(at, radius + 1.0):
+		if not is_instance_valid(r) or r.dead or r.is_projectile:
 			continue
 		var off: Vector3 = r.global_position - at
-		if Vector2(off.x, off.z).length() > RIPPLE_RADIUS or absf(off.y) > 1.5:
+		if Vector2(off.x, off.z).length() > radius or absf(off.y) > 1.5:
+			continue
+		if flood:
+			r.add_status("slow", FLOOD_SLOW_SECS, {"factor": FLOOD_SLOW})
+		if p.hit_robots.has(r):
 			continue
 		r.take_hit({"pos": r.global_position + Vector3.UP * 0.6, "dir": Vector3(off.x, 0, off.z), "normal": Vector3.UP,
 			"damage": RIPPLE_DAMAGE * p.damage_mult, "knockback": 0.0, "weakspot": false, "armor": 1.0, "part": null,

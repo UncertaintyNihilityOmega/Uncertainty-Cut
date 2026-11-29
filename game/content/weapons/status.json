@@ -54,6 +54,11 @@
       "state": "written",
       "when": "2026-11-29 21:44",
       "summary": "sunstar, leafrang, mallet, seedbomb: Surge + Mastery added, checks pass. Review: leafrang Tailwind can be reached by one 12th-attack spin line (each blade touch is a hit); Gardener Brood angles 20/35 deg (50 left the platform); Mainspring has no mults (name only); Halo aura check waits wall-clock."
+    },
+    "P12": {
+      "state": "written",
+      "when": "2026-11-29 21:56",
+      "summary": "thornspear (Thorn Rain, Briar), gearsaw (Full Throttle, Gearhead), bamboo_darts (Bamboo Grove, Hawk Eye), riverstone (Flood, Stepping Stones). Stepping Stones jump 1.25 exceeds +15% rule (package number). Bamboo extras fix double projectile_speed. See packages/P12.md notes."
     }
   },
   "reviews": [
@@ -109,6 +114,8 @@
     "2026-11-29 21:27 claim P10",
     "2026-11-29 21:38 done WRITE P10: kunai (gold, LEAD), chakram (Lotus Guard/Ring/Lotus: orbiters launched once, flower node reused), magnet_bola (rewritten: Polarity pair blast, Hollow blue/red, Magnetic hollow + purple). Reviewer: LEAD readings are listed in Writer's notes (pair numbers, bosses half speed in hollows, ring = 2 spokes x 3).",
     "2026-11-29 21:38 claim P11",
-    "2026-11-29 21:44 done WRITE P11: sunstar, leafrang, mallet, seedbomb: Surge + Mastery added, checks pass. Review: leafrang Tailwind can be reached by one 12th-attack spin line (each blade touch is a hit); Gardener Brood angles 20/35 deg (50 left the platform); Mainspring has no mults (name only); Halo aura check waits wall-clock."
+    "2026-11-29 21:44 done WRITE P11: sunstar, leafrang, mallet, seedbomb: Surge + Mastery added, checks pass. Review: leafrang Tailwind can be reached by one 12th-attack spin line (each blade touch is a hit); Gardener Brood angles 20/35 deg (50 left the platform); Mainspring has no mults (name only); Halo aura check waits wall-clock.",
+    "2026-11-29 21:48 claim P12",
+    "2026-11-29 21:56 done WRITE P12: thornspear (Thorn Rain, Briar), gearsaw (Full Throttle, Gearhead), bamboo_darts (Bamboo Grove, Hawk Eye), riverstone (Flood, Stepping Stones). Stepping Stones jump 1.25 exceeds +15% rule (package number). Bamboo extras fix double projectile_speed. See packages/P12.md notes."
   ]
 }
