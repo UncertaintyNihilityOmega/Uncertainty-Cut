@@ -42,3 +42,5 @@
 - 2026-11-29 01:25 done REVIEW P5-P8: 12 units read; user designs match P6/P8; fixed sunstar storm 3->2 s (1.36x->1.28x, cooldown keeps mults, ring), seedbomb splash no longer stacks, leafrang spin reset per 120 deg + fan keeps aim pitch, flaky magnet_bola check; bamboo 1.33x crowd-only accepted; 4 open items; 3 BRIEF rules
 - 2026-11-29 01:27 claim P9
 - 2026-11-29 01:37 done WRITE P9: chakram, coconut, wrench, caltrops: new units with skills. Deviations: chakram stops at the aimed distance (4-16 m); coconut damage 2.9 (spec 2.6, dps floor 3.5); wrench armour extra damage = damage x (1-1/armor). Chakram mesh petals/spokes not seen in an editor. See packages/P9.md notes.
+- 2026-11-29 01:41 done FIX P5-P8: mallet quake x damage_mult; anchor ring fills evenly; leafrang 12th-throw scout is knocked out of the circle (per-turn damage now printed); storm/frost/vine pairing test adds anchor + prism (5 of 5)
+- 2026-11-29 01:41 done FIX P5-P8: mallet quake x damage_mult; anchor ring fills evenly; leafrang 12th-throw scout is knocked out of the circle (per-turn damage printed); storm/frost/vine pairing test adds anchor + prism (5 of 5)

@@ -42,10 +42,10 @@ Fixed directly (area check 17 pass, 0 FAIL, 0 ENGINE):
 - magnet_bola check: flaky (one kunai per scout, hp 1.0; a glancing hit left 2 of 3 kills) -> hp 0.3 and up to 3 kunai per scout.
 
 ### Open items (Writers)
-- [ ] mallet: the Overwind quake uses QUAKE_DAMAGE without the shot's infusion multiplier; use QUAKE_DAMAGE * p.damage_mult in _quake (as anchor does).
-- [ ] anchor: skill_progress jumps 0 / 0.25 / 0.5 / 1.0; use (throws % CYCLE) / float(CYCLE - 1) like mallet and seedbomb so the ring fills evenly.
-- [ ] leafrang: the 12th-throw check reports the side scout took 4.80 (3 blade hits) although both ends of the line pass it each of the 3 turns; find out why (knockback pushing it out of the circle?) and print hits per turn in the DATA line.
-- [ ] storm, frost, vine: add anchor (lobbed, quake) and prism (one swing, through the melee proxy) to the pairing test; P5 had no infusion pairing test.
+- [x] mallet: the Overwind quake uses QUAKE_DAMAGE without the shot's infusion multiplier; use QUAKE_DAMAGE * p.damage_mult in _quake (as anchor does). DONE: _quake now uses QUAKE_DAMAGE * p.damage_mult.
+- [x] anchor: skill_progress jumps 0 / 0.25 / 0.5 / 1.0; use (throws % CYCLE) / float(CYCLE - 1) like mallet and seedbomb so the ring fills evenly. DONE: skill_progress = (throws % CYCLE) / float(CYCLE - 1), fills evenly.
+- [x] leafrang: the 12th-throw check reports the side scout took 4.80 (3 blade hits) although both ends of the line pass it each of the 3 turns; find out why (knockback pushing it out of the circle?) and print hits per turn in the DATA line. DONE: cause: the first blade hits knock the scout 3.9 m out of the circle (2 hits in turn 1, 1 in turn 2, none after); the DATA line now prints damage per turn and the push distance.
+- [x] storm, frost, vine: add anchor (lobbed, quake) and prism (one swing, through the melee proxy) to the pairing test; P5 had no infusion pairing test. DONE: pairing test now covers anchor (quake) and prism (swing on a scout 1.5 m in front); 5 of 5 hurt in all three.
 - anchor (no action): Undertow lead 0.45 s instead of the package's 0.15 s (6 m/s with knockback friction needs ~0.4 s to close 1.5 m); accepted.
 - bamboo_darts (no action): Volley accepted at 7 darts every 4th throw (1.33x only on a crowd right in front; one robot at 12-15 m gets the middle dart only).
 - magnet_bola (LEAD, no Writer action): Overcharge fills from kills with ANY item (user design), so a bola kept in slot 2 behind a strong weapon is charged almost every time it is thrown (~3x damage per bola). If that plays too strong, the lever is CHARGE_NEEDED, not the design.

@@ -132,6 +132,6 @@ func _quake(p: Projectile, at: Vector3, hit_robot: Robot) -> void:
 		return
 	p.data["quaked"] = true
 	Fx.source_weapon = id
-	Fx.explode(at, QUAKE_RADIUS, QUAKE_DAMAGE, QUAKE_KNOCKBACK, color, [hit_robot] if hit_robot != null else [])
+	Fx.explode(at, QUAKE_RADIUS, QUAKE_DAMAGE * p.damage_mult, QUAKE_KNOCKBACK, color, [hit_robot] if hit_robot != null else [])
 	Fx.source_weapon = ""
 	Fx.shake(0.5)

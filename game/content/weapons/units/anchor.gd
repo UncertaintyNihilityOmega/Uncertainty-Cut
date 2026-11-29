@@ -75,10 +75,7 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 
 ## Fills with every anchor; full on the 3rd, because the next (4th) one is the special one.
 func skill_progress() -> float:
-	var n: int = Skills.count(id, "throws") % CYCLE
-	if n == CYCLE - 1:
-		return 1.0
-	return n / float(CYCLE)
+	return (Skills.count(id, "throws") % CYCLE) / float(CYCLE - 1)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:

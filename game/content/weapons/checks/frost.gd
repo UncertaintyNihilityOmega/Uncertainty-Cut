@@ -73,28 +73,32 @@ func run(c) -> Array:
 	if not thawed:
 		errs.append("the scout is still frozen after the ice shattered")
 	var odd: int = await _odd_weapons(c, lvl, st)
-	print("DATA frost pairing: seedbomb/leafrang/beehive hurt a scout in %d of 3" % odd)
-	if odd < 3:
-		errs.append("frost with seedbomb/leafrang/beehive hurt scouts in only %d of 3 tries" % odd)
+	print("DATA frost pairing: seedbomb/leafrang/beehive/anchor/prism hurt a scout in %d of 5" % odd)
+	if odd < 5:
+		errs.append("frost with seedbomb/leafrang/beehive/anchor/prism hurt scouts in only %d of 5 tries" % odd)
 	await c.free_level(lvl)
 	return errs
 
 
-## Review pairing test: the infusion on the odd throwables (bomb, boomerang, hive), once at a
+## Review pairing test: the infusion on the odd throwables (bomb, boomerang, hive, lobbed anchor, prism sword), once at a
 ## scout and once at the floor. Script errors show up as ENGINE errors; returns how many hurt.
 func _odd_weapons(c, lvl: Level, st: Station) -> int:
 	_park(lvl)
 	await c.frames(2)
 	var hurt: int = 0
-	for w in ["seedbomb", "leafrang", "beehive"]:
+	for w in ["seedbomb", "leafrang", "beehive", "anchor", "prism"]:
 		Save.data.loadout = [w, "", ""]
-		var r: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -0.4)))
+		var spot: Vector3 = st.to_world(Vector3(0, 0, -0.4))
+		if w == "prism":   # the sword reaches only what stands right in front of the player
+			spot = lvl.player.global_position + lvl.thrower.facing() * 1.5
+		var r: Robot = st.spawn_robot("scout", spot)
 		var r2: Robot = st.spawn_robot("scout", st.to_world(Vector3(1.4, 0, -0.8)))
 		for x in [r, r2]:
 			x.hp = 30.0
 			x.active = false
 		await c.frames(5)
 		var hp0: float = r.hp + r2.hp
+		lvl.thrower._next_ok = 0.0
 		lvl.thrower.throw_toward(Projectile.chest(r))
 		await c.frames(150)
 		lvl.thrower.throw_toward(st.to_world(Vector3(-1.5, 0, -1.0)))

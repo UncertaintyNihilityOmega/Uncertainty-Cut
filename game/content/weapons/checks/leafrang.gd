@@ -153,8 +153,15 @@ func _dance(c, lvl: Level) -> Array:
 			spinning += 1
 	var closest := INF
 	var farthest := 0.0
+	var per_turn: Array = [0.0, 0.0, 0.0]
+	var prev_hp: float = side.hp
+	var side_far := 0.0
 	for i in 80:
 		await c.frames(1)
+		if is_instance_valid(side) and not side.dead:
+			per_turn[clampi(int(i / 60.0 * 3.0 / 1.2 * 1.0), 0, 2)] += prev_hp - side.hp
+			prev_hp = side.hp
+			side_far = maxf(side_far, Vector2(side.global_position.x - spot.x, side.global_position.z - spot.z).length())
 		for p in blades:
 			if is_instance_valid(p) and not p.is_queued_for_deletion():
 				var d: float = Vector2(p.global_position.x - lvl.player.global_position.x, p.global_position.z - lvl.player.global_position.z).length()
@@ -165,7 +172,7 @@ func _dance(c, lvl: Level) -> Array:
 	for p in blades:
 		if is_instance_valid(p) and not p.is_queued_for_deletion():
 			left += 1
-	print("DATA leafrang skill: ring before 3rd %.2f, 3 blades at %s, 6 blades at %s, 12th: %d spinning blades, within %.1f..%.1f m of the player, side scout took %.2f, %d blades left after 1.2 s" % [prog, str(ang3), str(ang6), spinning, closest, farthest, dealt, left])
+	print("DATA leafrang skill: ring before 3rd %.2f, 3 blades at %s, 6 blades at %s, 12th: %d spinning blades, within %.1f..%.1f m of the player, side scout took %.2f, %d blades left after 1.2 s, damage per turn %s, scout pushed %.2f m from its spot" % [prog, str(ang3), str(ang6), spinning, closest, farthest, dealt, left, str(per_turn), side_far])
 	if spinning != 6:
 		errs.append("the 12th leafrang made %d spinning blades (expected 6)" % spinning)
 	if closest > 2.5:
