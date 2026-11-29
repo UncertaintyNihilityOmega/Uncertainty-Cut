@@ -189,58 +189,92 @@ func landmarks_near(p: Vector3, radius: float) -> Array:
 
 # ---------------------------------------------------------------- chunk data (any thread)
 
-## Everything a chunk needs, as plain arrays (no nodes).
-func build_chunk(k: Vector2i) -> Dictionary:
+## Everything a chunk needs, as plain arrays (no nodes). lod 0 = full detail (2 m cells, collision
+## heights); lod 1 = far chunk (4 m cells, no collision, a skirt hides cracks next to full chunks).
+func build_chunk(k: Vector2i, lod := 0) -> Dictionary:
 	var ox := k.x * CHUNK
 	var oz := k.y * CHUNK
-	var n := CELLS + 3                  # one extra sample on every side, for normals
+	var cells := CELLS >> lod
+	var cell := CHUNK / cells
+	var n := cells + 3                  # one extra sample on every side, for normals
 	var hs := PackedFloat32Array()
 	hs.resize(n * n)
 	var cols := PackedColorArray()
-	cols.resize((CELLS + 1) * (CELLS + 1))
+	cols.resize((cells + 1) * (cells + 1))
 	for gz in n:
 		for gx in n:
-			var x := ox + (gx - 1) * CELL
-			var z := oz + (gz - 1) * CELL
+			var x := ox + (gx - 1) * cell
+			var z := oz + (gz - 1) * cell
 			var w := weights_at(x, z)
 			hs[gz * n + gx] = _height(x, z, w)
-			if gx >= 1 and gx <= CELLS + 1 and gz >= 1 and gz <= CELLS + 1:
-				cols[(gz - 1) * (CELLS + 1) + (gx - 1)] = _ground_color(x, z, w)
+			if gx >= 1 and gx <= cells + 1 and gz >= 1 and gz <= cells + 1:
+				cols[(gz - 1) * (cells + 1) + (gx - 1)] = _ground_color(x, z, w)
 	var verts := PackedVector3Array()
 	var norms := PackedVector3Array()
 	var vcols := PackedColorArray()
 	var heights := PackedFloat32Array()  # collision, (CELLS+1)^2, halved for the x2 shape scale
-	heights.resize((CELLS + 1) * (CELLS + 1))
-	for gz in CELLS + 1:
-		for gx in CELLS + 1:
+	if lod == 0:
+		heights.resize((cells + 1) * (cells + 1))
+	for gz in cells + 1:
+		for gx in cells + 1:
 			var i := (gz + 1) * n + (gx + 1)
 			var h := hs[i]
 			var nx := hs[i - 1] - hs[i + 1]
 			var nz := hs[i - n] - hs[i + n]
-			var nrm := Vector3(nx, 2.0 * CELL, nz).normalized()
-			verts.append(Vector3(gx * CELL, h, gz * CELL))
+			var nrm := Vector3(nx, 2.0 * cell, nz).normalized()
+			verts.append(Vector3(gx * cell, h, gz * cell))
 			norms.append(nrm)
-			var c := cols[gz * (CELLS + 1) + gx]
+			var c := cols[gz * (cells + 1) + gx]
 			# steep ground shows rock
 			if nrm.y < 0.8:
-				c = c.lerp(_cliff_color(ox + gx * CELL, oz + gz * CELL), clampf((0.8 - nrm.y) * 4.0, 0.0, 1.0))
+				c = c.lerp(_cliff_color(ox + gx * cell, oz + gz * cell), clampf((0.8 - nrm.y) * 4.0, 0.0, 1.0))
 			vcols.append(c)
-			heights[gz * (CELLS + 1) + gx] = h * 0.5
+			if lod == 0:
+				heights[gz * (cells + 1) + gx] = h * 0.5
 	var idx := PackedInt32Array()
-	for gz in CELLS:
-		for gx in CELLS:
-			var a := gz * (CELLS + 1) + gx
+	for gz in cells:
+		for gx in cells:
+			var a := gz * (cells + 1) + gx
 			var b := a + 1
-			var c2 := a + CELLS + 1
+			var c2 := a + cells + 1
 			var d := c2 + 1
 			idx.append_array([a, b, c2, b, d, c2])
+	if lod > 0:
+		_add_skirt(verts, norms, vcols, idx, cells)
 	var lm := landmark_in_cell(floori(ox / LM_CELL), floori(oz / LM_CELL))
 	if not lm.is_empty():
 		var lp: Vector3 = lm.pos
 		if lp.x < ox or lp.x >= ox + CHUNK or lp.z < oz or lp.z >= oz + CHUNK:
 			lm = {}
-	return {"k": k, "verts": verts, "norms": norms, "cols": vcols, "idx": idx, "heights": heights,
+	return {"k": k, "lod": lod, "verts": verts, "norms": norms, "cols": vcols, "idx": idx, "heights": heights,
 		"props": _props(k, lm), "landmark": lm}
+
+
+## A 3 m wall hanging down from every edge of a far chunk, so the gaps where its coarse edge meets a
+## full-detail neighbour are filled with ground colour instead of showing the sky.
+func _add_skirt(verts: PackedVector3Array, norms: PackedVector3Array, vcols: PackedColorArray, idx: PackedInt32Array, cells: int) -> void:
+	var edge: Array[int] = []
+	for gx in cells + 1:
+		edge.append(gx)                                  # z = 0
+	for gz in range(1, cells + 1):
+		edge.append(gz * (cells + 1) + cells)            # x = max
+	for gx in range(cells - 1, -1, -1):
+		edge.append(cells * (cells + 1) + gx)            # z = max
+	for gz in range(cells - 1, 0, -1):
+		edge.append(gz * (cells + 1))                    # x = 0
+	edge.append(0)
+	var base := verts.size()
+	for i in edge:
+		verts.append(verts[i] + Vector3.DOWN * 3.0)
+		norms.append(norms[i])
+		vcols.append(vcols[i].darkened(0.15))
+	for j in edge.size() - 1:
+		var a := edge[j]
+		var b := edge[j + 1]
+		var a2 := base + j
+		var b2 := base + j + 1
+		# both windings: the skirt is seen from inside and outside
+		idx.append_array([a, b, a2, b, b2, a2, a, a2, b, b, a2, b2])
 
 
 func _ground_color(x: float, z: float, w: PackedFloat32Array) -> Color:
@@ -436,7 +470,50 @@ static func make_chunk_node(data: Dictionary, shared: Dictionary) -> Node3D:
 	mi.material_override = shared.ground
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # hills only receive shadows
 	root.add_child(mi)
-	# collision: one height map (x2 uniform scale) + simple shapes for trunks and rocks
+	var far := int(data.get("lod", 0)) > 0
+	if not far:
+		_add_collision(root, data)
+	var lm: Dictionary = data.get("landmark", {})
+	if not lm.is_empty():
+		var node := Landmarks.build(lm)
+		node.position = Vector3(lm.pos) - root.position
+		root.add_child(node)
+	# props as one MultiMesh per part; far chunks skip the small parts and cast no shadows
+	var props: Dictionary = data.props
+	for part in props:
+		if part == "_shapes":
+			continue
+		if far and part in FAR_SKIP:
+			continue
+		var list: Array = props[part].xf
+		var cols: PackedColorArray = props[part].col
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = shared.meshes[part]
+		mm.instance_count = list.size()
+		for i in list.size():
+			mm.set_instance_transform(i, list[i])
+			mm.set_instance_color(i, cols[i])
+		var mmi := MultiMeshInstance3D.new()
+		mmi.multimesh = mm
+		mmi.material_override = shared.glossy if part == "panel" else shared.mat
+		if far or part in ["flower", "blade", "cap", "stem", "post"]:
+			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# small things fade out with distance; big landmarks stay
+		mmi.visibility_range_end = float(FADE.get(part, 150.0))
+		mmi.visibility_range_end_margin = 10.0
+		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		root.add_child(mmi)
+	return root
+
+
+## Parts a far chunk does not build at all (they are hidden by distance anyway).
+const FAR_SKIP := ["flower", "stem", "cap", "post", "panel", "rock"]
+
+
+## Collision for a full-detail chunk: one height map (x2 uniform scale) + simple shapes for trunks and rocks.
+static func _add_collision(root: Node3D, data: Dictionary) -> void:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
@@ -466,33 +543,3 @@ static func make_chunk_node(data: Dictionary, shared: Dictionary) -> Node3D:
 			pcs.shape = bx
 			pcs.transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
 		body.add_child(pcs)
-	var lm: Dictionary = data.get("landmark", {})
-	if not lm.is_empty():
-		var node := Landmarks.build(lm)
-		node.position = Vector3(lm.pos) - root.position
-		root.add_child(node)
-	# props as one MultiMesh per part
-	for part in props:
-		if part == "_shapes":
-			continue
-		var list: Array = props[part].xf
-		var cols: PackedColorArray = props[part].col
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		mm.use_colors = true
-		mm.mesh = shared.meshes[part]
-		mm.instance_count = list.size()
-		for i in list.size():
-			mm.set_instance_transform(i, list[i])
-			mm.set_instance_color(i, cols[i])
-		var mmi := MultiMeshInstance3D.new()
-		mmi.multimesh = mm
-		mmi.material_override = shared.glossy if part == "panel" else shared.mat
-		if part in ["flower", "blade", "cap", "stem", "post"]:
-			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		# small things fade out with distance; big landmarks stay
-		mmi.visibility_range_end = float(FADE.get(part, 150.0))
-		mmi.visibility_range_end_margin = 10.0
-		mmi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
-		root.add_child(mmi)
-	return root

@@ -65,6 +65,8 @@ func _load_streams() -> void:
 				if file.ends_with(".wav") and key.begins_with("music_"):
 					(s as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_FORWARD
 					(s as AudioStreamWAV).loop_end = (s as AudioStreamWAV).data.size() / 2
+				elif s is AudioStreamOggVorbis and key.begins_with("music_"):
+					(s as AudioStreamOggVorbis).loop = true   # music is OGG since v0.5 (streamed, small)
 				streams[key] = s
 
 

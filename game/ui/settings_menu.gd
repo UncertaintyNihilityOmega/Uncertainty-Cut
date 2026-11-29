@@ -27,6 +27,7 @@ func _ready() -> void:
 	_slider(audio, "Menu sounds", "ui", 0.0, 1.0, 0.05, true)
 
 	var video := _page(tabs, "Video")
+	_choice(video, "Graphics quality", "quality", ["Low", "Medium", "High", "Custom"], [0, 1, 2, 3], true)
 	_toggle(video, "Fullscreen", "fullscreen")
 	_toggle(video, "V-Sync", "vsync")
 	_choice(video, "Anti-aliasing", "msaa", ["Off", "MSAA 2x", "MSAA 4x"])
@@ -35,6 +36,8 @@ func _ready() -> void:
 	_toggle(video, "Ambient occlusion (SSAO)", "ssao")
 	_slider(video, "Render scale", "render_scale", 0.5, 1.0, 0.05, true)
 	_slider(video, "Render distance (Open World, chunks of 32 m)", "render_distance", 2.0, 16.0, 1.0, false, "%d")
+	_slider(video, "Simulation distance (full detail + physics, chunks)", "sim_distance", 2.0, 8.0, 1.0, false, "%d")
+	_slider(video, "Scrap pieces kept", "scrap_max", 30.0, 200.0, 10.0, false, "%d")
 	_choice(video, "Frame limit", "max_fps", ["Unlimited", "30", "60", "120", "144"], [0, 30, 60, 120, 144])
 	_toggle(video, "Show FPS", "show_fps")
 
@@ -125,7 +128,7 @@ func _slider(parent: Control, text: String, key: String, lo: float, hi: float, s
 		val.text = ("%d%%" % int(round(x * 100.0))) if percent else (fmt % x)
 	show.call(s.value)
 	s.value_changed.connect(func(x: float):
-		Settings.set_v(key, int(x) if key == "render_distance" else x)
+		Settings.set_v(key, int(x) if key in ["render_distance", "sim_distance", "scrap_max"] else x)
 		show.call(x)
 		if key == "sfx" or key == "master":
 			Audio.play("hit_metal", null, -6.0))
@@ -141,7 +144,7 @@ func _toggle(parent: Control, text: String, key: String) -> void:
 	row.add_child(c)
 
 
-func _choice(parent: Control, text: String, key: String, labels: Array, values: Array = []) -> void:
+func _choice(parent: Control, text: String, key: String, labels: Array, values: Array = [], rebuild := false) -> void:
 	var row := _row(parent, text)
 	var o := OptionButton.new()
 	o.custom_minimum_size.x = 200
@@ -152,7 +155,9 @@ func _choice(parent: Control, text: String, key: String, labels: Array, values: 
 	o.select(maxi(0, idx))
 	o.item_selected.connect(func(i: int):
 		Audio.ui("click")
-		Settings.set_v(key, values[i] if not values.is_empty() else i))
+		Settings.set_v(key, values[i] if not values.is_empty() else i)
+		if rebuild:
+			_rebuild.call_deferred())   # a preset changed the other rows
 	row.add_child(o)
 
 

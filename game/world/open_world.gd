@@ -28,11 +28,14 @@ var _last_pos := Vector3.ZERO
 var _biome_now := ""
 var _shared := {}              # prop meshes and materials, built once
 var render_chunks := 6
+var sim_chunks := 4            # full detail + physics within this many chunks (Settings > Video)
+var chunk_lod := {}            # Vector2i -> 0 full / 1 far
 var spawn_dists: Array[float] = []   # distance of each spawn from the player (tests)
 var pods_taken := {}           # landmark id -> true (this run)
 var guarded := {}              # landmark id -> true once its guards came
 var named := {}                # landmark id -> true once its name banner showed
 var _lm_t := 0.0
+var _sky_blend := 0.0          # seconds of sky blending left after a biome change
 
 
 func _init(text := "", is_preview := false) -> void:
@@ -56,6 +59,7 @@ func _ready() -> void:
 	add_child(shots_root)
 	wg = WorldGen.new(WorldGen.seed_from_text(seed_text))
 	render_chunks = int(Settings.v("render_distance"))
+	sim_chunks = int(Settings.v("sim_distance"))
 	kill_y = -60.0
 	max_hearts = 5
 	hearts = 5
@@ -150,7 +154,17 @@ func set_render_distance(c: int) -> void:
 	_update_fog()
 
 
+func set_sim_distance(c: int) -> void:
+	sim_chunks = clampi(c, 2, 8)
+
+
 # ---------------------------------------------------------------- chunks
+
+## Detail a chunk should have now: full (with physics) inside the simulation distance, far (coarse,
+## no physics) beyond it (PLAN 1.3 steps 5-6, like Minecraft's simulation vs render distance).
+func lod_for(k: Vector2i, c: Vector2i) -> int:
+	return 0 if maxi(absi(k.x - c.x), absi(k.y - c.y)) <= sim_chunks else 1
+
 
 func _stream_chunks() -> void:
 	var c := chunk_of(focus())
@@ -161,6 +175,7 @@ func _stream_chunks() -> void:
 		if absi(k.x - c.x) > r + 1 or absi(k.y - c.y) > r + 1:
 			chunks[k].queue_free()
 			chunks.erase(k)
+			chunk_lod.erase(k)
 	# release finished worker tasks
 	for key in _tasks.keys():
 		if WorkerThreadPool.is_task_completed(_tasks[key]):
@@ -179,11 +194,18 @@ func _stream_chunks() -> void:
 		_mutex.lock()
 		var data: Dictionary = _results[k]
 		var far := absi(k.x - c.x) > r + 1 or absi(k.y - c.y) > r + 1
-		if far or added < 6:
+		var stale := int(data.get("lod", 0)) != lod_for(k, c)
+		if far or stale or added < 6:
 			_results.erase(k)
 		_mutex.unlock()
-		if far or chunks.has(k):
+		if far or stale:
 			continue
+		if chunks.has(k):
+			if int(chunk_lod.get(k, 0)) == int(data.get("lod", 0)):
+				continue
+			# detail changed: swap the node
+			chunks[k].queue_free()
+			chunks.erase(k)
 		if added >= 6:
 			break
 		_add_chunk(k, data)
@@ -195,13 +217,16 @@ func _stream_chunks() -> void:
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var k := c + Vector2i(dx, dz)
-			if not chunks.has(k) and not _tasks.has(k) and not _results.has(k):
+			if _tasks.has(k) or _results.has(k):
+				continue
+			if not chunks.has(k) or int(chunk_lod.get(k, 0)) != lod_for(k, c):
 				want.append(k)
 	want.sort_custom(func(a, b): return (a - c).length_squared() < (b - c).length_squared())
 	for k in want.slice(0, 8 - _tasks.size()):
 		var gen_ref := wg
+		var lod := lod_for(k, c)
 		_tasks[k] = WorkerThreadPool.add_task(func():
-			var data := gen_ref.build_chunk(k)
+			var data := gen_ref.build_chunk(k, lod)
 			_mutex.lock()
 			_results[k] = data
 			_mutex.unlock())
@@ -213,6 +238,7 @@ func _add_chunk(k: Vector2i, data: Dictionary) -> void:
 	var node := WorldGen.make_chunk_node(data, _shared)
 	add_child(node)
 	chunks[k] = node
+	chunk_lod[k] = int(data.get("lod", 0))
 	# a pod already taken stays gone when its chunk is built again
 	var lm: Dictionary = data.get("landmark", {})
 	if not lm.is_empty() and pods_taken.has(lm.id):
@@ -236,6 +262,7 @@ func _make_sky() -> void:
 	_sky = ProceduralSkyMaterial.new()
 	_sky.sun_angle_max = 25.0
 	sky.sky_material = _sky
+	sky.process_mode = Sky.PROCESS_MODE_INCREMENTAL   # the sky changes slowly at biome borders
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -255,7 +282,7 @@ func _make_sky() -> void:
 	_sun = DirectionalLight3D.new()
 	_sun.rotation_degrees = Vector3(-42, -35, 0)
 	_sun.light_energy = 1.2
-	_sun.shadow_enabled = Settings.v("shadows") > 0
+	Settings.apply_sun(_sun)
 	_sun.directional_shadow_max_distance = 60.0
 	add_child(_sun)
 	_apply_biome_look(WorldGen.BIOMES[0], 1.0)
@@ -297,10 +324,18 @@ func _follow_world(dt: float) -> void:
 	_water.global_position = Vector3(snappedf(p.x, 8.0), WorldGen.SEA - 0.15, snappedf(p.z, 8.0))
 	var bi := wg.biome_at(p.x, p.z)
 	var b: Dictionary = WorldGen.BIOMES[bi]
-	_apply_biome_look(b, clampf(dt * 0.8, 0.0, 1.0))
+	# the sky only changes while a biome change is blending in (3 s), never every frame: each change
+	# makes Godot re-filter the sky's reflection map (PLAN 1.3 step 4)
+	if _sky_blend > 0.0:
+		_sky_blend -= dt
+		_apply_biome_look(b, 1.0 if _sky_blend <= 0.0 else clampf(dt * 1.6, 0.0, 1.0))
 	if b.id != _biome_now:
 		var first := _biome_now == ""
 		_biome_now = b.id
+		_sky_blend = 3.0
+		if first:
+			_apply_biome_look(b, 1.0)
+			_sky_blend = 0.0
 		if not preview and not first:
 			# no banner: the HUD's top-left corner already names the biome (user, 2026-11-29)
 			Audio.music(b.music)

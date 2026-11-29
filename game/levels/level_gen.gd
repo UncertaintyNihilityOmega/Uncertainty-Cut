@@ -35,7 +35,7 @@ func build() -> void:
 	Settings.apply_environment(we.environment)
 	root.add_child(we)
 	var sun := biome.make_sun()
-	sun.shadow_enabled = Settings.v("shadows") > 0
+	Settings.apply_sun(sun)
 	root.add_child(sun)
 	_layout()
 	_bounds = AABB(start_perch, Vector3.ZERO)

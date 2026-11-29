@@ -293,10 +293,23 @@ func _slash(pos: Vector3, along: Vector3, color: Color) -> void:
 	tw.chain().tween_callback(m.queue_free)
 
 
+## Scrap stays SCRAP_LIFE seconds, then sinks into the floor and is freed; at most Settings
+## "scrap_max" pieces (60 / 110 / 160 by quality) live at once (PLAN 1.3 step 8).
+const SCRAP_LIFE := 25.0
+
+
 func _add_scrap(rb: RigidBody3D) -> void:
 	_scrap = _scrap.filter(func(s): return is_instance_valid(s))
 	_scrap.append(rb)
-	while _scrap.size() > MAX_SCRAP:
+	var tw := rb.create_tween()
+	tw.tween_interval(SCRAP_LIFE)
+	tw.tween_callback(func():
+		rb.freeze = true
+		rb.collision_layer = 0)
+	tw.tween_property(rb, "position", Vector3.DOWN * 0.8, 1.5).as_relative()
+	tw.tween_callback(rb.queue_free)
+	var cap := int(Settings.v("scrap_max")) if Settings.v("scrap_max") != null else MAX_SCRAP
+	while _scrap.size() > cap:
 		var old = _scrap.pop_front()
 		if is_instance_valid(old):
 			old.queue_free()

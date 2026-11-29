@@ -1,7 +1,8 @@
 // Generates every sound effect and music loop as 16-bit mono WAV into game/sfx/.
 // Usage: node engine/sfx.mjs [name ...]   (no names = all). Deterministic (seeded).
 // Add a sound: add an entry to SOUNDS (name -> function returning Float32Array).
-import { writeFileSync, mkdirSync } from "node:fs";
+import { writeFileSync, mkdirSync, existsSync, unlinkSync } from "node:fs";
+import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -245,6 +246,14 @@ for (const [name, fn] of Object.entries(SOUNDS)) {
   const sr = d.sr || SR;
   if (!name.startsWith("music_")) { let pk = 0; for (const x of d) pk = Math.max(pk, Math.abs(x)); if (pk > 0.98) gain(d, 0.98 / pk); fadeEnds(d); }
   wav(join(OUT, name + ".wav"), d, sr);
+  if (name.startsWith("music_")) toOgg(join(OUT, name));
   count++;
+}
+
+// Music is kept as OGG Vorbis (streamed, ~10x smaller than WAV in memory; PLAN 1.3 step 10).
+function toOgg(base) {
+  const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", base + ".wav", "-c:a", "libvorbis", "-q:a", "4", base + ".ogg"], { encoding: "utf8" });
+  if (r.status !== 0) { console.log("ffmpeg failed for " + base + ": " + (r.stderr || r.error)); return; }
+  for (const f of [base + ".wav", base + ".wav.import"]) if (existsSync(f)) unlinkSync(f);
 }
 console.log(`sfx: wrote ${count} files to game/sfx`);

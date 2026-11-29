@@ -29,6 +29,7 @@ func is_playing() -> bool:
 func _set_state(s: String) -> void:
 	state = s
 	state_changed.emit(s)
+	Settings.refresh_fps()
 
 
 func _clear_level() -> void:
@@ -38,6 +39,8 @@ func _clear_level() -> void:
 	if level and is_instance_valid(level):
 		level.queue_free()
 	level = null
+	if main and main.backdrop:
+		main.backdrop.stop()
 
 
 func start_level(n: int) -> void:
@@ -75,13 +78,18 @@ func next_level() -> void:
 
 func show_menu() -> void:
 	_clear_level()
-	# the menu background follows the last mode played
-	if Save.data.get("mode", "islands") == "open":
+	# the menu background follows the last mode played: pre-rendered pictures (PLAN 1.3 step 2);
+	# the live world only when there are no pictures yet, headless, or for the picture tool itself
+	var mode := String(Save.data.get("mode", "islands"))
+	if not headless and not main.menu_pictures_off and MenuBackdrop.available():
+		main.backdrop.start(mode)
+	elif mode == "open":
 		var st := String(Save.data.get("seed_text", ""))
 		level = OpenWorld.new(st if st != "" else "menu", true)
 	else:
 		level = Level.new(maxi(1, int(Save.data.level)), true)
-	main.world.add_child(level)
+	if level:
+		main.world.add_child(level)
 	Audio.music("music_menu" if Audio.has_sound("music_menu") else "music_verdant")
 	_set_state("menu")
 	if main.ui:
@@ -90,13 +98,33 @@ func show_menu() -> void:
 
 func pause(on: bool) -> void:
 	if on and state == "playing":
+		_freeze_world(true)
 		get_tree().paused = true
 		_set_state("paused")
 		main.ui.show_pause()
 	elif not on and state == "paused":
+		_freeze_world(false)
 		get_tree().paused = false
 		_set_state("playing")
 		main.ui.show_hud()
+
+
+## While paused the 3D world is not drawn at all: the last frame stays on screen as a still picture
+## (PLAN 1.3: menus over a paused level cost as much as playing before).
+func _freeze_world(on: bool) -> void:
+	if headless or main == null or main.backdrop == null:
+		return
+	var vp := main.get_viewport()
+	if on:
+		var img := vp.get_texture().get_image()
+		if img == null or img.is_empty():
+			return
+		main.backdrop.freeze(ImageTexture.create_from_image(img))
+		main.ui.hud.visible = false   # it is in the still picture
+		vp.disable_3d = true
+	else:
+		vp.disable_3d = false
+		main.backdrop.stop()
 
 
 func _on_won(stats: Dictionary) -> void:
@@ -144,7 +172,18 @@ func _unhandled_input(e: InputEvent) -> void:
 			main.ui.back()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("inventory") and state in ["playing", "paused", "menu"]:
-		if state == "playing":
-			pause(true)
-		main.ui.show_inventory()
+		# Tab again closes the inventory (user, v0.5); back to play if Tab opened it from play
+		if not main.ui._stack.is_empty() and main.ui._stack.back() is InventoryMenu:
+			main.ui.back()
+			if state == "paused" and _inv_paused:
+				pause(false)
+			_inv_paused = false
+		else:
+			_inv_paused = state == "playing"
+			if state == "playing":
+				pause(true)
+			main.ui.show_inventory()
 		get_viewport().set_input_as_handled()
+
+
+var _inv_paused := false   # the inventory paused the game (Tab from play)
