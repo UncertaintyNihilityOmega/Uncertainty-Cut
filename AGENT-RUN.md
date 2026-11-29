@@ -74,3 +74,6 @@ Reply in at most 8 lines.
 - 2026-11-29 04:10 | weapons WRITE P7 + enemies FIX P1-P4 | sonnet x2 | 5h 40% wk 73% | none before
 - 2026-11-29 | enemies FIX P1-P4 done (sonnet, 87k tokens, 2 min) | P7 running
 - 2026-11-29 04:20 | worlds REVIEW P1-P4 | opus | 5h ~45% wk ~74% | P7 running
+- 2026-11-29 | worlds REVIEW P1-P4 done (opus, 141k tokens, 6 min) | P7 running
+- 2026-11-29 | weapons P7 done (sonnet, 163k tokens, 10.6 min) | 5h 55% wk 75%
+- 2026-11-29 04:35 | weapons WRITE P8 | sonnet | 5h ~56% wk 75% | none
