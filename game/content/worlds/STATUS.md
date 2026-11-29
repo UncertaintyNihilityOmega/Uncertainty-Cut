@@ -7,7 +7,7 @@
 | P3 | barrels, boss, lift | written | 2026-11-28 10:03 |
 | P4 | dunes, ambush | written | 2026-11-28 16:27 |
 | P5 | turret_nest, sniper, fjord | open |  |
-| P6 | urban | open |  |
+| P6 | urban | written | 2026-11-29 21:39 |
 | P7 | reef | open |  |
 | P8 | foundry | open |  |
 | P9 | cherry, crimson | written | 2026-11-29 21:33 |
@@ -29,3 +29,5 @@
 - 2026-11-29 20:25 done FIX P1-P4: boss: from level 20 each guard = first non-boss id of gen.pick_enemies(budget*0.3), scouts below 20; dunes: giant cacti and wind-catchers placed at reach (from level_bounds, like canopy) + 10..60 m. Both checks pass 0 FAIL 0 ENGINE.
 - 2026-11-29 21:27 claim P9
 - 2026-11-29 21:33 done WRITE P9: cherry + crimson biomes (units, checks); notes in packages/P9.md. Reviewer: both checks pass; not seen in-game: lava streak and gate rotation maths.
+- 2026-11-29 21:35 claim P6
+- 2026-11-29 21:39 done WRITE P6: urban: concrete rooftops + window grids, steel bridges, glass stub/scrapyard, broken robots, 38 backdrop towers, giant robot, dust. Nodes 2927 at L24, ~2580 at L31. Towers carry meta tower (names get renamed by Godot).

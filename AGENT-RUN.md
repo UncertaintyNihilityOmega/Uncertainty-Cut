@@ -93,3 +93,5 @@ Reply in at most 8 lines.
 - 2026-11-30 | worlds P9 done (sonnet, 131k tokens, 5.8 min) |
 - 2026-11-30 01:25 | worlds WRITE P6 (urban) | sonnet | 5h 68% wk 88% | weapons P10 running
 - 2026-11-30 | weapons P10 done (sonnet) |
+- 2026-11-30 01:40 | weapons WRITE P11 | sonnet | 5h 73% wk 88% | worlds P6 running (last launch of this window: 73+8+6 = 87)
+- 2026-11-30 | worlds P6 done (sonnet) |
