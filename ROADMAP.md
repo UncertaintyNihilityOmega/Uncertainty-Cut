@@ -1,6 +1,12 @@
 # ROADMAP: build queue and current state
 
 ## Now
+- 2026-11-29 (run 5, user present): the user sent a second list (performance, buff plants, 3 biomes, exclusive
+  weapons, new 3-layer skill system). It is planned in **PLAN-v05-v08.md** (replaces PLAN-v05-v07.md from v0.5
+  item 10 on). **Nothing of it is built yet: waiting for the user's yes**, first on the performance plan
+  (section 1), and answers to Q1–Q6 (section 7; defaults apply if not answered). The Magnet Bola question
+  below is answered by the new list (bola rebuilt, PLAN 3.2). Next after the yes: PLAN 1.3 step 0
+  (engine/perf.mjs baseline), steps 1–10, then PLAN section 2.
 - Run 4 ended 2026-11-29 (night run, the user was away) at 5h 84% / week 79%: the usage gate (next package
   P10 ≈ 10 points → 94 > 92). Nothing running, lock released. Committed, not pushed (push only with the
   user's yes). Decisions of the night: ORGANIZER.md "User decisions (2026-11-29)"; plan: PLAN-v05-v07.md.
