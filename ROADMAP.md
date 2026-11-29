@@ -1,24 +1,20 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 5 (2026-11-29 night → 11-30, user asleep, approved the whole plan; **PLAN.md is the one plan file**).
-  Done and committed (not pushed): v0.5 performance update (PLAN 1.4: Open World 33 → 61 fps at Medium,
-  menus 21 → 1 ms GPU), v0.5 fixes (PLAN 2: Tab closes Satchel, scrolling details, slot-first equip,
-  "Weapons", F3 third person, drones over hills / flying up, Open Ocean), v0.6 engine rules (hits counter,
-  Mastery with saved kill counts + Settings reset button, enemy projectiles ignore debuffs, buff keys
-  projectile_speed / jump / homing / crit_chance / knockback, hooks mastery_tick / on_mastery_kill / on_held),
-  weapons LEAD v0.6 (3-layer skills for every weapon in weapons/plan.json, packages P10-P17, kunai rebuilt,
-  Solar Spear at level 50, scythe → v0.8), v0.7 buff plants (7 kinds, Library tab, regrow 10 min, seeded),
-  sorted buff bar, Open World Cherry / Crimson / Urban biomes + their landmarks, landmarks every 128 m,
-  small structures, structure pictures in the Library; worlds FIX P1-P4.
-- Running at the time of writing: weapons WRITE P10 (chakram, magnet_bola), worlds WRITE P9 (cherry, crimson).
-- Next: commit P9/P10 when they report; weapons P11-P17 (Writers, REVIEW after every 4); worlds P6 urban,
-  P5 (turret_nest, sniper, fjord); Islands pictures for new biomes (node engine/menu_pics.mjs: add them to
-  ISLANDS in tools/menu_pics.gd); PLAN 4.3 encounter pictures (not done: encounters still show a flag);
-  PLAN 4.4 Creative compass toggle (with v0.8 exclusive spots); old v0.7 (islands, bosses, robots,
-  achievements); v0.8.
-- For the user when back: playtest; README/CHANGELOG check closes v0.5; the weapon skill table
-  (weapons/plan.json units[].skill) was approved by the Organizer while you slept, say if you want changes.
+- Run 5 ended 2026-11-30 ~02:10 (user asleep the whole run; usage gate: 5h ~89%, week ~90%). Lock released.
+  Everything is committed, nothing pushed (push only with the user's yes). Decisions: ORGANIZER.md
+  "User decisions (2026-11-29 evening)"; the one plan file is PLAN.md; results of the performance update in
+  PLAN 1.4 (its budget applies to every package).
+- Built in run 5: see the ticked lines under v0.5, v0.6, v0.7 below, CHANGELOG v0.5, and git log.
+- Last launch: weapons WRITE P12 (thornspear, gearsaw, bamboo_darts, riverstone). If its files are not
+  committed when the next run starts, run `node kit/kit.mjs status` in game/content/weapons: if P12 shows
+  "written", run the full check and commit it (`P12 weapons: ...`); if "claimed", release it and run it again.
+- Next run, in order: commit/verify P12 → weapons REVIEW P10–P13 needs P13 first: WRITE P13, then REVIEW
+  (Opus) → P14–P17 → worlds P5/P7/P8 + REVIEW → encounter pictures → enemies LEAD for the old v0.7 robots and
+  bosses → v0.8 (exclusive weapons + allies: PLAN 5).
+- For the user: playtest (Medium preset was picked once for this PC: Settings > Video > Graphics quality);
+  check README/CHANGELOG to close v0.5; the weapon skill table (game/content/weapons/plan.json units[].skill)
+  was approved by the Organizer while you slept: say what to change.
   Never run the checker with --import while the user has the Godot editor open.
 
 ## Rules
@@ -64,17 +60,30 @@ menu background follows the last mode; frame rate measured: render distance 5 �
       F3 first/third person, drones follow the ground + climb to a flying player, Open Ocean biome name/music/sky.
 - [ ] README and CHANGELOG for v0.1–v0.5 checked against the game by the user, then this snapshot closes.
 
-### v0.6 — Weapon skills, 20 weapons, 10 infusions (planned)
+### v0.6 — Weapon skills: 3 layers (Rhythm / Surge / Mastery) for every weapon (PLAN 3)
 - [x] Engine: skill counters (reset per Open World run, kept in Islands), purple skill text, slot passives,
       melee swing, player buffs (attack speed capped), bonus hearts, facing-relative angles.
-- [x] Weapons LEAD: plan.json 24 → 30 units (20 weapons + 10 infusions), packages P6–P12, BRIEF rules for skills.
-- [x] weapons P6–P8: skills for the 13 existing weapons (prism becomes a sword, magnet charge, beehive queen,
-      leafrang 3/6/12, seed bomb splash).
-- [ ] weapons P8–P9: chakram, coconut, rust wrench, thistle caltrops (P9 done 2026-11-29), paper swallow, comet seed, Solarpunk Scythe.
-- [ ] weapons P10–P12: swallow, comet, scythe + infusions echo, tide, gale, spore, bloom, rust.
-- [ ] Reviews (P5–P7, P8–P10), READER, FIX, REVIEW FINAL; the user tries leafrang, prism, beehive, magnet, scythe.
+- [x] weapons P6–P9: first skills for the 13 old weapons; chakram, coconut, wrench, caltrops.
+- [x] Engine v0.6 rules (PLAN 3.1): attacks / hits / kills, Mastery (lifetime kills, saved, reset button),
+      enemy projectiles ignore debuffs, buff keys, hooks mastery_tick / on_mastery_kill / on_held.
+- [x] LEAD (2026-11-30): 3-layer skill table in weapons/plan.json (approved by the Organizer, user asleep),
+      packages P10–P17, kunai rebuilt (user design), Solar Spear at 50, scythe → v0.8 exclusives.
+- [x] P10 kunai, chakram, magnet_bola (user designs); P11 sunstar, leafrang, mallet, seedbomb.
+- [ ] P12 thornspear, gearsaw, bamboo_darts, riverstone (running at the end of run 5, see Now).
+- [ ] P13 beehive, anchor, prism (120°), coconut · P14 wrench, caltrops · P15 swallow, comet, solar_spear ·
+      P16 echo, tide, gale · P17 spore, bloom, rust.
+- [ ] REVIEW P10–P13 (Opus; Organizer notes in weapons/REVIEW.md), FIX, REVIEW P14–P17, READER, REVIEW FINAL;
+      the user tries kunai, chakram, magnet, spear.
 
-### v0.7 — Bigger islands, a boss every level, new robots, achievements (planned)
+### v0.7 — World: buff plants, new biomes, structures (PLAN 4) + bigger islands, bosses, robots, achievements
+- [x] Buff plants (7 kinds, seeded, regrow 10 min, Library tab), landmark pods → green Glowcaps, sorted buff bar.
+- [x] Cherry Forest, Crimson Forest, Urban City in the Open World (+ landmarks) and Islands (worlds P9, P6).
+- [x] Landmarks every 128 m square, small structures in 30% of land chunks, structure pictures in the Library.
+- [x] Menu pictures for all biomes (8 Open World + 6 Islands).
+- [ ] Encounter pictures in the Library (still a flag icon) and on the map (PLAN 4.3).
+- [ ] Creative toggle: exclusive weapons as stars on the compass (PLAN 4.4; with v0.8 spots).
+- [ ] worlds P5 (turret_nest, sniper, fjord), P7 reef, P8 foundry; REVIEW P5–P9 (Crimson lava streaks look
+      like big diagonal lines near the camera in level 27: check in the review).
 - [ ] Islands: 4–8 islands of 12–15 m, robots in 2–3 groups; fps measured again (≥ 30).
 - [ ] Every level ends on a boss island: Champions for levels 1–9, real bosses from 10.
 - [ ] Bosses: Hive Queen (20), Colossus (30), Warden (40), Sunforge Titan (50, new).
@@ -87,6 +96,9 @@ menu background follows the last mode; frame rate measured: render distance 5 �
   after every test passed and the test world is freed (seen since robots stop at edges and die on the deck).
   check.mjs now reports errors after RESULT as "NOTE quit" instead of failing. Root cause not found yet
   (not scrap, not sparks, no NaN in any node before quit).
+
+- Checker shutdown note "Invalid type in function 'chest'" comes from checks/magnet_bola.gd:90 (a freed robot);
+  listed in weapons/REVIEW.md for the next review.
 
 ## Queue (content track)
 2. **USER: play the gold level and approve the feel** (see For the user). Format freezes after this.
