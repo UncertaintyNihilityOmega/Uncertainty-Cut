@@ -28,13 +28,23 @@ look, names and content. Never copy a specific existing game's name, characters 
   `powershell -ExecutionPolicy Bypass -File engine/make_launcher.ps1`).
 
 ## User decisions (2026-11-29)
-- The plan for v0.5–v0.7 is PLAN-v05-v07.md (from the user's playtest list). Accepted: attack speed cap
+- The plan for v0.5–v0.7 is PLAN.md (from the user's playtest list). Accepted: attack speed cap
   (1 throw / 0.03 s, 60 projectiles), purple skill rings on the weapon slots, bonus hearts as "♥ x N",
   achievement unlocks as top-line popups, fps measured after doubling the islands.
-- The 666-kill Solarpunk Scythe rule stays exactly as written (counts reset per Open World run).
+- The 666-kill Solarpunk Scythe rule stays exactly as written (kill counts: see the evening decisions).
 - Islands levels 1–9 end with a Champion; real bosses from level 10. Z-highlight radius in Islands: 35 m.
 - Icon: Solar hex "Leaf cells" (game/tools/icons/hex_02.svg) → game/icon_v2.png / icon_v2.ico.
 - Night runs: the Organizer continues alone (v0.5, then v0.6) within the usage gate.
+
+## User decisions (2026-11-29 evening; details PLAN.md sections 7–8)
+- **One plan file: PLAN.md** (no file per plan). The whole v0.5–v0.8 plan is approved; performance first.
+- Mastery kill counts are saved for good (not reset per run); Settings > Gameplay gets a "Reset weapon kill
+  counts" button (only kill counts + Mastery buffs). Rhythm/Surge counters still reset per Open World run.
+- Menu background: pre-rendered biome pictures. New Islands weapon: **Solar Spear** (speed-based damage).
+  **All scythes are exclusive weapons** (the Solarpunk Scythe too). Ice Shield aura = the only projectile slow.
+- Stat caps only where the game breaks or becomes unplayable. Ally limit 12. Soft hint near exclusive weapons.
+  One sorted buff bar.
+- The user sleeps during run 5: the Organizer plans and builds alone (with agents) within the usage gate.
 
 ## Roles here
 | Role | Model | Where | Does |
@@ -78,6 +88,7 @@ The Registry finds units by scanning folders; nothing is listed by hand.
 
 ## Environment quirks
 - Windows + Git Bash. Shell heredocs eat backslashes in JS/regex: write scripts with the file tool.
+- Python: use `py` (3.14). `python` is only the Microsoft Store alias and fails.
 - Godot console exe for headless (`--headless --audio-driver Dummy --fixed-fps 60` runs the sim
   faster than real time). Real-time timers (`create_timer(..., true, false, true)`) do NOT speed up
   with --fixed-fps: tests must poll state (e.g. `Level.result`), not wait for those signals.

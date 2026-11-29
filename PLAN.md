@@ -1,23 +1,23 @@
-# PLAN v0.5 – v0.8 (user plan of 2026-11-29, second list)
+# PLAN (the one plan file of Uncertainty Cut)
 
-This replaces PLAN-v05-v07.md from v0.5 item 10 on. That file stays as the record of what was done in
-v0.5 items 1–9 and v0.6 P6–P9. Where this file and the old one disagree, this file wins.
+All snapshot plans live here (user, 2026-11-29: one PLAN.md instead of one file per plan). ROADMAP.md holds
+the checkboxes and the current state; this file holds the details. The user's designs are copied with all
+their numbers, because the chat gets cleared. A choice the user's text left open is marked **(default)**.
 
-The user's designs are copied here with all their numbers, because the chat gets cleared. A choice the
-user's text left open is marked **(default)**. A question only the user can answer is listed in
-section 7. **Nothing in this file is built before the user says yes** (user: "explain me a comprehensive
-plan … before applying").
+History: the first playtest list (2026-11-29 morning) gave v0.5 items 1-9 and v0.6 P6-P9, all done; its
+details that still matter are in the appendices A-C. The second list (2026-11-29 evening) is sections 1-8.
+The user approved the whole plan on 2026-11-29 evening with the answers in section 7.
 
 Snapshots:
 - **v0.5**: the performance update + small fixes (inventory, camera, drones, ocean).
-- **v0.6**: weapon rules + the new skill system for all weapons + the last 7 weapons + Solar Sphere.
+- **v0.6**: weapon rules + the new skill system for all weapons + the last weapons + Solar Spear.
 - **v0.7**: buff plants, 3 new biomes, more structures, structure previews, plus the bigger islands,
   bosses, new robots and achievements from the old plan.
-- **v0.8**: 6 exclusive weapons found in the Open World, and the ally system they need.
+- **v0.8**: 7 exclusive weapons found in the Open World (all 5 scythes, Trident, Cherry Bow), and the ally system.
 
 ---
 
-## 1. Performance update (v0.5): the plan the user asked for
+## 1. Performance update (v0.5): approved by the user 2026-11-29, all steps
 
 ### 1.1 What the code does now (found by reading it, 2026-11-29)
 | # | Where | What happens | Cost |
@@ -171,24 +171,24 @@ skill table into `weapons/plan.json` and **shows it to the user before any Write
 one table).
 
 ### 3.3 The last weapons and infusions (already planned, P10–P12)
-Paper Swallow (45), Comet Seed (48), Solarpunk Scythe (50; see Q4), infusions Echo, Tide, Gale, Spore,
-Bloom, Rust. Written with the new 3-layer skills from the start.
+Paper Swallow (45), Comet Seed (48), infusions Echo, Tide, Gale, Spore, Bloom, Rust. The Solarpunk Scythe
+is no longer an Islands unlock: **all scythes are exclusive weapons** (user), see 5.2. Written with the new 3-layer skills from the start.
 
-### 3.4 New: Solar Sphere (Islands level unlock, level 55, **default**) (user: "build the details yourself")
-- **What it is:** a small sun that orbits you at 1.6 m while held. It is not thrown, and the left mouse button does nothing with
-  it. It hits every robot it passes through (each robot at most every 0.3 s). **Damage = base x your speed
-  / walking speed**, so it does nothing when you stand still, x1 when walking, about x1.8 sprinting, more when dashing,
-  flying or riding. The orbit gets wider and brighter the faster you go.
+### 3.4 New: Solar Spear (Islands level unlock, level 50, **default**) (user: "build the details yourself"; spears do speed-based damage)
+- **What it is:** a long sun-bronze spear held forward, not thrown. Left mouse makes a short **lunge** (2 m
+  forward, 3 m reach, 30° cone). Every robot the spear tip touches is hit, also while you just run
+  into robots with it (each robot at most every 0.35 s). **Damage = base x your speed / walking speed**
+  (x0.25 standing, x1 walking, ~x1.8 sprinting, more when dashing, flying or riding); the tip glows brighter
+  the faster you go. A lunge counts as an attack; a lunge at sprint speed knocks robots back.
 - **Rhythm:** every 25 hits, **Flare**: the next dash leaves a 6 m trail of sunfire for 4 s (40% damage/s).
-- **Surge:** every 40 kills, **Solar Wind** 20 s: +30% move speed, the orbit doubles in size.
-- **Mastery (200 kills): "Corona":** the sphere orbits you **all the time**, even when it is not held and
-  not in a slot (the user's design: damage just by moving). Its damage then scales with the
-  damage buffs of the weapon you hold.
-- Name: the user wrote both "Sphere" and "spear" (Q3).
+- **Surge:** every 40 kills, **Solar Wind** 20 s: +30% move speed and the spear's reach doubles.
+- **Mastery (200 kills): "Corona"**: a ghost spear of light rides in front of you **all the time**, even
+  when the spear is not held and not in a slot (user's design: damage just by moving), with the same
+  speed-based damage, scaled by the damage buffs of the weapon you hold.
 
 ### 3.5 Order
-Engine rules (3.1) → weapons LEAD (new skill table for all 21 weapons, user approves) → P10–P14 rewrite
-in batches of 4 weapons → REVIEW after every 4 packages → FIX → the user tries kunai, chakram, magnet, sphere.
+Engine rules (3.1) → weapons LEAD (new skill table for every weapon, written into plan.json; the user was asleep, so the Organizer approved it and the user sees it in the next run) → P10–P14 rewrite
+in batches of 4 weapons → REVIEW after every 4 packages → FIX → the user tries kunai, chakram, magnet, spear.
 
 ---
 
@@ -235,7 +235,7 @@ Settings > Gameplay > Creative: toggle **"Show exclusive weapons on the compass"
 When on, every exclusive weapon spot in range shows on the compass and the map as a **star in that
 weapon's colour**. When off, they are never shown (user: "they are not shown on the map").
 
-### 4.5 The old v0.7 (unchanged, from PLAN-v05-v07.md)
+### 4.5 The old v0.7 (unchanged; details in appendix C)
 Bigger islands (4–8, 12–15 m), a boss island at the end of every level (Champions 1–9, bosses from 10),
 4 new bosses (Hive Queen 20, Colossus 30, Warden 40, Sunforge Titan 50), 9 new robots (mirror, mender,
 thresher, hopper, sprinter, dodger, wasp, archer, mortar), the Achievements page with 20 achievements.
@@ -262,7 +262,7 @@ parallel, one Writer per area. Buff plants and the Library tabs are Organizer wo
 - **Bow and crossbow** (Cherry Bow, Shadow Crossbow): hold the mouse to draw, so range grows, and release to shoot.
 - **Trident:** thrown, comes back after a hit or at max distance (like Loyalty). It can't be thrown again until it is back.
 
-### 5.2 The six weapons (user's designs, copied in full)
+### 5.2 The seven weapons (user's designs, copied in full)
 **Ice Scythe.** Spawns in any biome with ice (Frostglass Fjord), **50%** per biome area.
 - Every 3rd hit freezes robots in the swipe for 30 s.
 - 12th hit: 6 icicle projectiles fly out of the swipe area (each freezes the same way and deals 50% damage).
@@ -326,10 +326,15 @@ parallel, one Writer per area. Buff plants and the Library tabs are Organizer wo
 - 777 kills: **LV4**: a big **Harp** that makes a 30 m music-rain area where notes fall and explode. Inside it you
   get **Tessa's Music**: +20% all stats, and the bow shoots music notes in all 3 of its attack styles.
 
+**Solarpunk Scythe** (user's design from the first list, now an exclusive weapon). 50% in a Verdant Meadows
+area (**default**), in a Solar Altar structure. Skills as in appendix B (dash 2x while held; +1 bonus heart
+per 20 kills up to +20; SolarVampire every 100 kills; at 666 kills SolarVampire 6 min + SolarAegis +
+SolarPlasma). Its reach is the shared scythe reach (3.1).
+
 ### 5.3 Order
 Engine first (Organizer): ally base class (follow, target, teleport, aggro "last attacker"), flying and
-stamina bar, riding, portals, water areas, bow draw, returning throw. Then weapons LEAD for the 6 →
-one Writer package per 2 weapons (3 packages) → REVIEW → FIX. The structures for them come from the worlds
+stamina bar, riding, portals, water areas, bow draw, returning throw. Then weapons LEAD for the 7 →
+one Writer package per 2 weapons (4 packages) → REVIEW → FIX. The structures for them come from the worlds
 area (asked in its REQUESTS.md).
 
 ---
@@ -342,34 +347,128 @@ the slot-first equip flow, every skill layer triggered once, ally teleport, the 
 
 ---
 
-## 7. Questions for the user (defaults are used if not answered)
-- **Q1. Permanent buffs and the reset rule.** Combo counters reset every Open World run (rule of
-  2026-11-28). Should **kill counts toward a Mastery** (200, 300, 404, 777) also reset every run? 777 kills
-  in one run is very long. **Default: Mastery kill counts are kept for good (saved), and once earned, the
-  buff is permanent in every run and mode.** Rhythm/Surge counters still reset per run.
-- **Q2. Menu background:** pre-rendered biome panoramas (**default, cheapest**), a live world in menu
-  quality, or a video?
-- **Q3. Solar Sphere or Solar Spear?** The text says both. **Default: Sphere** (an orb orbiting you).
-- **Q4. Solarpunk Scythe (level 50, 666 kills)** stays next to the 4 exclusive scythes? **Default: yes**, as the
-  Islands scythe. Its base reach becomes the shared scythe reach.
-- **Q5. Green circles.** These are the glowing seed pods at landmarks (`world/landmarks.gd`): +1 heart and
-  +10 seeds. At full health the heart is lost, but the pod still vanishes. They become green mushrooms.
-  The +10 seeds are still given the first time you reach that landmark. **Default: yes.**
-- **Q6. Ice Shield aura** slows enemy projectiles by 50%, but section 3.1 says debuffs never touch
-  projectiles. **Default: the aura is the only exception**, because the user wrote it on purpose.
+## 7. User decisions (2026-11-29 evening)
+- **Q1 Mastery kill counts are saved for good** (not reset per run); once earned, a Mastery buff is permanent
+  in every run and mode. Rhythm/Surge counters still reset per Open World run. **New setting** (Settings >
+  Gameplay): **"Reset weapon kill counts"** — a button with a confirm dialog that resets only the saved
+  kill counts and Mastery buffs, nothing else.
+- **Q2 Menu background: pre-rendered biome pictures** (section 1.3 step 2).
+- **Q3 Solar Spear** (spears do speed-based damage) — section 3.4.
+- **Q4 All scythes are exclusive weapons**, the Solarpunk Scythe too (5.2).
+- **Q5 Green pods become green mushrooms**: +10 seeds still on the first visit to a landmark.
+- **Q6 The Ice Shield aura** is the only thing that slows enemy projectiles.
+
+## 8. Suggestions accepted by the user (2026-11-29 evening)
+1. **Stat caps only where the game breaks** (user): no general caps. A cap is added only when a stack makes the
+   game unplayable (frame rate below 30, robots dying before they spawn, the screen unreadable). The old
+   attack-speed cap (1 throw per 0.03 s, 60 projectiles) stays, because it protects the frame rate.
+2. **Ally limit 12** active allies in total; when a 13th comes, the oldest temporary one (bees first) goes.
+   Mastery allies (unicorn, fish, harp) never count.
+3. **Soft hint near exclusive weapons**: the structure glows in the weapon's colour from 80 m and a faint chime
+   plays within 40 m.
+4. **One sorted buff bar**: one row with timers next to the hearts, sorted by time left; Tab shows names.
+5. **Performance first**: section 1 is built before anything else; `shots/perf.md` gives the budget every
+   later package must keep (written there after step 10).
 
 ---
 
-## 8. Suggestions (Organizer, for the user to accept or not)
-1. **Balance guard.** Many stacking "+20% all stats" layers (Tessa LV1–LV4, Shadow Hacker, Kraken fish, Solar
-   Sphere) multiply. Suggest one cap per stat (e.g. damage x8, attack speed at the existing cap, move speed
-   x5) so late Open World runs stay playable and the frame rate holds. The old attack-speed cap (1 throw per
-   0.03 s, 60 projectiles) stays.
-2. **Ally limit.** Bears, bees, queen, hacked robots, turret, fish, unicorn and harp can all be out at once
-   (~15 bodies). Suggest a total of 12 active allies for the frame rate. The oldest temporary one goes first.
-3. **Exclusive weapon hint.** "Not shown on the map" can make them hard to find. Suggest a soft hint: the
-   structure glows in the weapon's colour from 80 m, and a faint chime plays within 40 m.
-4. **One "Buffs" bar.** With 7 plant buffs plus weapon buffs, the icons next to the hearts get crowded.
-   Suggest a single row with timers, sorted by time left, and a tooltip on Tab.
-5. **Do the performance update first.** Every later version adds allies, auras and areas. Measuring now gives
-   a budget (e.g. "≤ 1,500 draw calls, ≤ 1.2 GB video memory") that every package must keep.
+## Appendix A: current skills of the first 13 weapons and the P9 weapons (first list)
+These become the Rhythm/Surge layers of the new 3-layer skills (3.2).
+
+| Weapon | Skill (purple text) |
+|---|---|
+| Reed Kunai | **Clean Streak**: 5 hits in a row without a miss → the next kunai pierces every robot in a line and deals 2x. |
+| Sun Star | **Star Storm**: every 30th throw starts 3 s of double throw speed; stars in it cut through 3 robots. |
+| Leafrang | **Leaf Dance** (user): 3rd throw sends 3 leafrangs 60° apart forward; 6th throw sends 6 leafrangs all round (60° each); 12th throw makes 6 leafrangs side by side on a line that spins round you 3 times, fast. Angles are measured from where you face at that moment. |
+| Clockwork Mallet | **Overwind**: every 4th mallet is 1.5x bigger, knocks back 2x and shakes the floor in a 3 m ring. |
+| Seed Bomb | **Splash** (user): every burst leaves a 3 m pollen splash on the floor for 3 s that hurts robots in it (25% damage every 0.5 s). **Brood**: every 5th bomb splits into 3 small bombs. |
+| Thorn Javelin | **Bramble Line**: every 3rd robot it scraps makes the next javelin leave a thorn line along its path that pins anything crossing it for 4 s. |
+| Gear Saw | **Overclock**: after 10 bounces, the next saw grows 1.5x and bounces 6 times. |
+| Bamboo Darts | **Volley**: every 4th throw fires 7 darts in a 40° fan. |
+| River Stone | **Ripple**: every skip makes a small splash ring; every 5th stone skips up to 8 times. |
+| Beehive | **Queen's Brood** (user): every 6th hive leaves a honey splash that slows robots by 50% for 6 s, spawns 6 bees instead of 3, and a Queen Bee — visibly bigger, 3x damage, stays 3x longer. |
+| Anchor | **Undertow**: every 4th anchor pulls robots within 5 m to the impact point before the floor shakes. |
+| Prism Shard | **Rainbow Edge** (user): now a **sword you swing** (melee, 2.2 m reach, 100° arc). While it sits in any of your 3 slots you have a **shield heart** that comes back 1 minute after it breaks. After 6 robots scrapped with it, it shines rainbow: the next swing has 3x the area and 2x damage, and robots scrapped by that swing count toward the next charge, so charges can chain. |
+| Magnet Bola | **Overcharge** (user): while in a slot, every 3 robots scrapped with *any* weapon charge it; when charged it glows purple and the next bola has 3x range and 3x power. |
+
+### 7 new weapons (20 total)
+| Lvl | Weapon | What it does | Skill |
+|---|---|---|---|
+| 33 | Lotus Chakram | A petal ring that flies out, hovers and spins for 1.5 s, cutting what touches it, then returns. | **Lotus Guard**: every 8 robots scrapped → 2 chakrams orbit you for 10 s. |
+| 36 | Coconut | Heavy lob that cracks and splashes milk: robots in 3 m slowed 30% for 3 s. | **Bounce**: every 3rd coconut bounces twice more before cracking. |
+| 39 | Rust Wrench | Spinning wrench that knocks off armour plates and shields in one hit. | **Strip Down**: every 5 plates knocked off → next wrench strips all armour within 4 m. |
+| 42 | Thistle Caltrops | Scatters 6 thistle spikes on the floor; walkers that step on them are hurt and slowed. | **Golden Thistle**: every 20 robots tripped → next scatter is 12 golden spikes that burst. |
+| 45 | Paper Swallow | A folded bird that turns gently toward the nearest robot. | **Flock**: every 6th throw releases 5 swallows that each pick a different robot. |
+| 48 | Comet Seed | Thrown up; 0.6 s later it falls on the aim point, big blast (4 m). | **Meteor Shower**: every 3 robots scrapped → the next comet comes down as 5. |
+
+
+## Appendix B: Solarpunk Scythe (first list; now an exclusive weapon, 5.2)
+- While held: dash range 2x.
+- Every 20 robots scrapped with it: +1 bonus heart, up to +20.
+- Every 100 robots scrapped with it: buff **SolarVampire** for 60 s — attack speed 20x (capped, see engine),
+  damage 1.5x, move speed 2x, and +1 heart every 6 robots instead of every 20.
+- At 666 robots scrapped with it: SolarVampire lasts 6 minutes from then on, plus two permanent buffs:
+  **SolarAegis** (−30% damage taken) and **SolarPlasma** (an aura of 2 m radius: everything inside takes
+  20% of the scythe's damage every 2 s).
+- Buffs stay on the player when the weapon is switched (user). Permanent = for the rest of the run in Open
+  World, and for good in Islands (same counting rule as every skill).
+
+## Appendix B2: infusions (first list)
+Existing: Solar (3), Storm (11), Frost (17), Vine (23). Planned before: Echo, Gale. New:
+| Lvl | Infusion | Effect |
+|---|---|---|
+| 31 | Echo | Every hit repeats as a ghost copy 0.4 s later at 50% damage. |
+| 35 | Tide | Hits splash water: knock back, and wet robots take double Storm chains. |
+| 41 | Gale | Hits blow robots 3 m away from you; airborne robots take +50%. |
+| 44 | Spore | Hits leave a spore cloud (2 m, 4 s) that poisons. |
+| 47 | Bloom | Scrapped robots drop a petal; walking over it heals a quarter heart. |
+| 52 | Rust | Hits corrode: armour and shields break 3x faster; corroded robots take +20%. |
+
+
+## Appendix C: old v0.7 details (bigger islands, bosses, robots, achievements; = section 4.5)
+
+### Islands
+- **Double the size and the number of islands**: 4–8 islands per level (was 2–4), platforms 12–15 m a side
+  (was 8–10.5), bridges 7–10 m. Robots spread over the platform in 2–3 groups instead of one tight cluster.
+- **A boss at the end of every level** (Champions for 1–9: user OK 2026-11-29): the last island is a round boss arena. Levels 1–9 end
+  with a **Champion** (a big elite of a robot you already met: 6x health, 1.4x size, its own boss bar).
+  Levels 10/20/30/40/50 introduce the 5 bosses; after that, any boss met so far, scaled by level.
+- Frame rate measured again at 1600x900 (target ≥ 30 fps as now).
+
+### Bosses (5 total: 1 now + 4 new)
+| Lvl | Boss | Idea |
+|---|---|---|
+| 10 | Harvester (done) | |
+| 20 | Hive Queen | Flying hive that releases drone swarms; weak spot: the honey core when the shell opens. |
+| 30 | Colossus | Walking solar tower; knock out its 3 knee panels, then its head lowers. |
+| 40 | Warden | Fast duellist with a light shield that blocks from the front; makes you use arcs and skills. |
+| 50 | **Sunforge Titan** (new) | Huge forge robot that cracks the arena with mortar strikes; heat vents open in turn. |
+
+### New robots
+Planned before: Mirror (reflects one throw), Mender (repairs others), Thresher (spinning blades), Hopper
+(**jumping**). New from the user's list:
+| Robot | Behaviour |
+|---|---|
+| Sprinter | **Running**: fast, runs zig-zag at you, low health. |
+| Dodger | **Dodging**: sidesteps when you throw at it (0.6 s cooldown), so you need wide or homing weapons. |
+| Wasp | **Second flyer**: fast, strafes in circles at 4–6 m height, shoots a slow needle. |
+| Archer | **Moves and has a bow**: keeps 15–20 m away, walks sideways, shoots arrows you can cut down. |
+| Mortar | **Splash attacks**: lobs shells that land on a red ring after 1.2 s, 3 m splash. |
+That makes 17 robot types + 5 bosses. `enemies/plan.json` grows; packages P5–P10.
+
+### Achievements page (main menu > Achievements)
+20 achievements, each with an icon, a progress bar where it counts something, locked/unlocked, and a
+top-line popup when one unlocks:
+1. **First Cut** — scrap your first robot. 2. **Island Hopper** — clear level 1. 3. **Ten Down** — clear
+level 10. 4. **Halfway There** — clear level 30. 5. **Harvest Over** — beat the Harvester. 6. **Queen's Fall**
+— beat the Hive Queen. 7. **Giant Slayer** — beat the Colossus. 8. **Wardenbreaker** — beat the Warden.
+9. **Forge Quenched** — beat the Sunforge Titan. 10. **Full Satchel** — unlock all 20 weapons.
+11. **Elementalist** — unlock all 10 infusions. 12. **Untouched** — clear a level without losing a heart.
+13. **Hat Trick** — scrap 3 robots with one throw. 14. **Wanderer** — walk 10 km in Open World (total).
+15. **Survivor** — last 10 minutes in one Open World run. 16. **Pod Collector** — take 10 landmark seed pods.
+17. **Daily Gardener** — finish 3 daily runs. 18. **Sharp Eye** — clear a level with ≥ 90% accuracy
+(≥ 20 throws). 19. **Night Bloom** — trigger SolarVampire. 20. **Eclipse** — scrap 666 robots with the
+Solarpunk Scythe.
+
+Done when: all levels 1–60 are winnable in the headless sim with the weapons unlocked by then, every boss
+has a passing check, and the Achievements page shows all 20 with correct progress.

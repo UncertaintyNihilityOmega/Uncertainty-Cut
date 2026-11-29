@@ -1,15 +1,12 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- 2026-11-29 (run 5, user present): the user sent a second list (performance, buff plants, 3 biomes, exclusive
-  weapons, new 3-layer skill system). It is planned in **PLAN-v05-v08.md** (replaces PLAN-v05-v07.md from v0.5
-  item 10 on). **Nothing of it is built yet: waiting for the user's yes**, first on the performance plan
-  (section 1), and answers to Q1–Q6 (section 7; defaults apply if not answered). The Magnet Bola question
-  below is answered by the new list (bola rebuilt, PLAN 3.2). Next after the yes: PLAN 1.3 step 0
-  (engine/perf.mjs baseline), steps 1–10, then PLAN section 2.
+- 2026-11-29 run 5 (user asleep, approved the whole plan): **PLAN.md is the one plan file** (v0.5–v0.8 +
+  appendices from the first list). Order: performance (PLAN 1.3 steps 0–10) → v0.5 fixes (PLAN 2) →
+  v0.6 weapons (PLAN 3). The Magnet Bola question below is answered: the bola is rebuilt (PLAN 3.2).
 - Run 4 ended 2026-11-29 (night run, the user was away) at 5h 84% / week 79%: the usage gate (next package
   P10 ≈ 10 points → 94 > 92). Nothing running, lock released. Committed, not pushed (push only with the
-  user's yes). Decisions of the night: ORGANIZER.md "User decisions (2026-11-29)"; plan: PLAN-v05-v07.md.
+  user's yes). Decisions of the night: ORGANIZER.md "User decisions (2026-11-29)"; plan: PLAN.md.
 - Done in run 4: v0.5 items 1–9 (icon Leaf cells, top-line popups, half-disc compass, Library glow fix,
   highlight 35 m in Islands, slower drones, bridge routing + 50-scout check, weapon direction line);
   v0.6 engine (core/skills.gd: counters per Open World run / saved in Islands, kills counted for the item,
@@ -39,7 +36,7 @@
 - A package is one unit of work, one review entry and one commit: `P<n> <area>: <units>`.
   Snapshot work commits as `v0.x: <what>`.
 
-## Snapshots (plan of 2026-11-28; v0.5–v0.7 re-planned 2026-11-29, details in PLAN-v05-v07.md)
+## Snapshots (plan of 2026-11-28; v0.5–v0.7 re-planned 2026-11-29, details in PLAN.md)
 
 ### v0.1 — Frame and fixes (done 2026-11-28; notes in CHANGELOG.md)
 
@@ -54,7 +51,7 @@ Done so far (2026-11-28): start-up crash fix (D3D12), dash/sprint on E, compass 
 landmarks with seed pods, daily seed, glow off (moving bars on Intel); five blended biomes with their own props, robot mix and music; Islands biome picker;
 menu background follows the last mode; frame rate measured: render distance 5 → 29–31 fps, 8 → 30 fps
 (289 chunks, full ring in 7.7 s), 12 → 31 fps (625 chunks, 15.6 s) on this PC at 1600x900.
-- [x] USER: play Open World and Islands and say what feels wrong (feedback 2026-11-29 → PLAN-v05-v07.md).
+- [x] USER: play Open World and Islands and say what feels wrong (feedback 2026-11-29 → PLAN.md).
 - [x] 1 Icon: user picks a Solar hex variant; new file name (cache), BMP small sizes, re-made shortcut.
 - [x] 2 No centre banner when entering a biome (HUD corner only).
 - [x] 3 Centre banners → small top-line popups under the compass (centre text only for level end).
@@ -82,7 +79,7 @@ menu background follows the last mode; frame rate measured: render distance 5 �
 - [ ] Bosses: Hive Queen (20), Colossus (30), Warden (40), Sunforge Titan (50, new).
 - [ ] Robots: mirror, mender, thresher, hopper (planned) + sprinter, dodger, wasp, archer, mortar (new).
 - [ ] Enemies LEAD: plan.json grows to 17 robots + 5 bosses; worlds: boss arena + champion encounter.
-- [ ] Achievements page (main menu) with the 20 achievements of PLAN-v05-v07.md and top-line unlock popups.
+- [ ] Achievements page (main menu) with the 20 achievements of PLAN.md and top-line unlock popups.
 
 ## Open items
 - Checker: on the lift encounter Godot prints NaN-axis / non-finite transform errors while it shuts down,
