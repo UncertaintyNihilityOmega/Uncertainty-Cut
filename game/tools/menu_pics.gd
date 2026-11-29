@@ -6,7 +6,7 @@ extends Node
 ## MenuBackdrop shows them; re-run this after adding a biome.
 
 const OUT := "res://ui/menu_bg"
-const ISLANDS := {"verdant": 1, "canopy": 6, "dunes": 12}
+const ISLANDS := {"verdant": 1, "canopy": 6, "dunes": 12, "cherry": 21, "urban": 24, "crimson": 27}
 
 var main: Node
 

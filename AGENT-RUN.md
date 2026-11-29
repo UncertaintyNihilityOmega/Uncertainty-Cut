@@ -91,3 +91,5 @@ Reply in at most 8 lines.
 - 2026-11-30 | weapons LEAD v0.6 done (opus, 184k tokens, 10 min); skill table approved by the Organizer (user asleep) |
 - 2026-11-30 00:55 | weapons WRITE P10 (chakram, magnet) + worlds WRITE P9 (cherry, crimson) | sonnet x2 | 5h 54% wk 86% | none
 - 2026-11-30 | worlds P9 done (sonnet, 131k tokens, 5.8 min) |
+- 2026-11-30 01:25 | worlds WRITE P6 (urban) | sonnet | 5h 68% wk 88% | weapons P10 running
+- 2026-11-30 | weapons P10 done (sonnet) |

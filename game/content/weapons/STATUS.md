@@ -11,7 +11,7 @@
 | P7 | thornspear, gearsaw, bamboo_darts, riverstone | written | 2026-11-29 01:02 |
 | P8 | beehive, anchor, prism, magnet_bola | written | 2026-11-29 01:13 |
 | P9 | chakram, coconut, wrench, caltrops | written | 2026-11-29 01:37 |
-| P10 | kunai, chakram, magnet_bola | open |  |
+| P10 | kunai, chakram, magnet_bola | written | 2026-11-29 21:38 |
 | P11 | sunstar, leafrang, mallet, seedbomb | open |  |
 | P12 | thornspear, gearsaw, bamboo_darts, riverstone | open |  |
 | P13 | beehive, anchor, prism, coconut | open |  |
@@ -50,3 +50,5 @@
 - 2026-11-29 01:41 done FIX P5-P8: mallet quake x damage_mult; anchor ring fills evenly; leafrang 12th-throw scout is knocked out of the circle (per-turn damage now printed); storm/frost/vine pairing test adds anchor + prism (5 of 5)
 - 2026-11-29 01:41 done FIX P5-P8: mallet quake x damage_mult; anchor ring fills evenly; leafrang 12th-throw scout is knocked out of the circle (per-turn damage printed); storm/frost/vine pairing test adds anchor + prism (5 of 5)
 - 2026-11-29 21:24 done LEAD v0.6 skills: 3-layer skill table in plan.json (units[].skill; scythe moved to v0.8 exclusives, solar_spear added at 50); BRIEF rules (layers, texts, hits/attacks/kills, Mastery API, crossing, 120 deg swipes, enemy projectiles, perf budget); packages P10-P17 rewritten (old P10-P12 replaced); gold kunai rebuilt to Projectile Control + Ninja + Mastery Ninja, check 0 FAIL 0 ENGINE; engine needs in REQUESTS.md (mastery_tick/on_mastery_kill, on_held, is_dashing).
+- 2026-11-29 21:27 claim P10
+- 2026-11-29 21:38 done WRITE P10: kunai (gold, LEAD), chakram (Lotus Guard/Ring/Lotus: orbiters launched once, flower node reused), magnet_bola (rewritten: Polarity pair blast, Hollow blue/red, Magnetic hollow + purple). Reviewer: LEAD readings are listed in Writer's notes (pair numbers, bosses half speed in hollows, ring = 2 spokes x 3).

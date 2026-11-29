@@ -12,16 +12,27 @@ const HOVER_RADIUS := 1.6     # metres around the ring that every pulse reaches
 const HOVER_PULL := 0.6       # tiny tug toward the ring so robots do not walk out of it
 const RETURN_SPEED := 22.0
 const CATCH_DIST := 1.2
-## Skill "Lotus Guard": every 8 robots scrapped with it, two chakrams circle the player.
+## Rhythm "Lotus Guard": every 8 kills, two chakrams circle the player for 20 s.
+## Surge "Lotus Ring": every 24 kills, a wheel of six (two spokes of three at 1.8 / 3.6 / 5.4 m:
+## a circle 3x wider) turns around the player for 30 s. Mastery doubles both times.
 const GUARD_EVERY := 8
-const GUARD_TIME := 10.0
+const GUARD_TIME := 20.0
+const RING_EVERY := 24
+const RING_TIME := 30.0
+const RING_RADII := [1.8, 3.6, 5.4]
 const ORBIT_RADIUS := 1.8     # metres from the player
-const ORBIT_TURN := 1.0       # seconds per turn
+const ORBIT_TURN := 1.0       # seconds per turn (the Ring turns 1.5x slower)
+const RING_TURN := 1.5
 const ORBIT_DAMAGE := 0.6
 const ORBIT_EVERY := 0.3      # per robot, per orbiting chakram
 const ORBIT_TOUCH := 0.75     # metres of reach around an orbiting chakram
 const ORBIT_HEIGHT := 1.0     # above the player's feet
 const SKILL_GLOW := Color("a46bff")
+## Mastery "Lotus": a flat lotus 6 m across follows the player; robots scrapped on it explode.
+const LOTUS_RADIUS := 3.0
+const LOTUS_BOOM_DAMAGE := 1.2     # x chakram damage, to every other robot within LOTUS_RADIUS
+const LOTUS_BOOMS_PER_SEC := 4
+const LOTUS_COLOR := Color("ff9ed8")
 
 
 func _init() -> void:
@@ -45,8 +56,11 @@ func _init() -> void:
 	color = Color("f58ac0")
 	trail_color = Color(1.0, 0.7, 0.88, 0.6)
 	sound_throw = "whirr"
-	skill_name = "Lotus Guard"
-	skill_text = "Every 8 robots scrapped with it, two chakrams circle you for 10 seconds and shred anything that gets close."
+	skill_name = "Lotus Guard + Lotus Ring"
+	skill_text = "Every 8 kills: 2 chakrams circle you for 20 s. Every 24 kills: 6 chakrams circle you in a ring 3x wider for 30 s."
+	mastery_kills = 200
+	mastery_name = "Lotus"
+	mastery_text = "Lotus flower: kills on it explode. Circles last 2x, +20% projectile speed, 2x jump."
 	effects = ["Stops at the aimed spot and spins %.1f s: %.1f damage every %.1f s to every robot within %.1f m" % [HOVER_TIME, damage, HOVER_EVERY, HOVER_RADIUS]]
 
 
@@ -148,6 +162,8 @@ func _cut(p: Projectile, r: Robot, at: Vector3, dir: Vector3, dmg: float, kb: fl
 	var h := {"pos": at, "dir": dir, "normal": -dir, "damage": dmg, "knockback": kb,
 		"weakspot": false, "armor": 1.0, "part": null, "robot": r, "projectile": p,
 		"killed": false, "sharp": true, "weapon": id}
+	if not r.is_projectile:
+		Skills.add(id, "hits")      # the engine only counts the first touch; pulses and orbits are hits too
 	r.take_hit(h)
 	Game.note("hits")
 	if p.element != null and not p.data.get("child", false):
@@ -168,44 +184,82 @@ func _return(p: Projectile, dt: float) -> void:
 
 # ---------------------------------------------------------------- skill
 
+var _near_frame := -1           # per-frame scratch shared by every orbiter (not per-projectile state)
+var _near: Array = []
+
+
+## The ring shows the Surge: kills toward the next Lotus Ring.
 func skill_progress() -> float:
-	return (Skills.count(id, "guard") % GUARD_EVERY) / float(GUARD_EVERY)
+	return (Skills.count(id, "kills") % RING_EVERY) / float(RING_EVERY)
 
 
 func on_any_kill(_r: Robot, by: String) -> void:
 	if by != id:
 		return
-	if Skills.every(Skills.add(id, "guard"), GUARD_EVERY):
-		_guard()
+	var n := Skills.count(id, "kills")
+	if Skills.every(n, GUARD_EVERY):
+		_circle("guard")
+	if Skills.every(n, RING_EVERY):
+		_circle("ring")
 
 
-## Two skill chakrams that follow the player. A second guard while one is running only
-## renews its time.
-func _guard() -> void:
+func _time_of(kind: String) -> float:
+	var t := RING_TIME if kind == "ring" else GUARD_TIME
+	return t * (2.0 if Skills.has_mastery(id) else 1.0)
+
+
+## "guard": 2 chakrams opposite each other at 1.8 m. "ring": 2 spokes x 3 chakrams at 1.8 / 3.6 / 5.4 m.
+## Orbiters are launched once and moved every tick. A second one of the same kind while it runs
+## only renews its time.
+func _circle(kind: String) -> void:
 	var lvl: Level = Game.level
 	if lvl == null or not is_instance_valid(lvl) or lvl.thrower == null:
 		return
 	var renewed := false
 	for n in lvl.get_tree().get_nodes_in_group("projectiles"):
 		var pr := n as Projectile
-		if pr != null and pr.def == self and pr.data.get("orbit", false):
+		if pr != null and pr.def == self and pr.data.get("orbit", false) and pr.data.get("kind", "") == kind:
 			pr.data["orbit_t"] = 0.0
+			pr.data["orbit_len"] = _time_of(kind)
 			renewed = true
 	if renewed:
 		return
-	for i in 2:
+	var slots: Array = []     # [phase, radius]
+	if kind == "guard":
+		slots = [[0.0, ORBIT_RADIUS], [PI, ORBIT_RADIUS]]
+	else:
+		for spoke in 2:
+			for rad in RING_RADII:
+				slots.append([spoke * PI, rad])
+	for s in slots:
 		var o := lvl.thrower.launch(self, lvl.player_eye(), Vector3.ZERO)
 		o.hit_radius = 0.0
 		o.data["orbit"] = true
+		o.data["kind"] = kind
 		o.data["orbit_t"] = 0.0
-		o.data["phase"] = i * PI
+		o.data["orbit_len"] = _time_of(kind)
+		o.data["phase"] = float(s[0])
+		o.data["rad"] = float(s[1])
 		o.data["next"] = {}
 		o.data["child"] = true
 		o.data["skill"] = true
 		for mi in o.visual.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
-	Fx.popup(lvl.player_eye() + Vector3.UP * 0.8, "LOTUS GUARD", SKILL_GLOW)
+	Fx.popup(lvl.player_eye() + Vector3.UP * 0.8, "LOTUS RING" if kind == "ring" else "LOTUS GUARD", SKILL_GLOW)
 	Audio.play("charge", lvl.player_eye(), -4.0)
+
+
+## Robots near the player, listed once per physics frame for all orbiters.
+func _near_robots(lvl: Level, centre: Vector3) -> Array:
+	var f := Engine.get_physics_frames()
+	if f != _near_frame:
+		_near_frame = f
+		_near = []
+		for r in lvl.robots():
+			var off := r.global_position - centre
+			if Vector2(off.x, off.z).length() <= RING_RADII[2] + ORBIT_TOUCH + 1.5 * r.scale_factor:
+				_near.append(r)
+	return _near
 
 
 func _orbit(p: Projectile, dt: float) -> void:
@@ -216,26 +270,94 @@ func _orbit(p: Projectile, dt: float) -> void:
 	p.age = 0.0                     # the orbit lives by its own clock, not the def lifetime
 	var t: float = float(p.data["orbit_t"]) + dt
 	p.data["orbit_t"] = t
-	if t >= GUARD_TIME:
+	if t >= float(p.data["orbit_len"]):
 		Fx.sparks(p.global_position, SKILL_GLOW, 8, 3.0)
 		p.finish()
 		return
 	var centre := lvl.player_feet() + Vector3.UP * ORBIT_HEIGHT
-	var a: float = float(p.data["phase"]) + t * TAU / ORBIT_TURN
-	var pos := centre + Vector3(cos(a), 0.0, sin(a)) * ORBIT_RADIUS
+	var turn := RING_TURN if p.data["kind"] == "ring" else ORBIT_TURN
+	var a: float = float(p.data["phase"]) + t * TAU / turn
+	var pos := centre + Vector3(cos(a), 0.0, sin(a)) * float(p.data["rad"])
 	p.global_position = pos
 	p.vel = Vector3.ZERO
 	var next: Dictionary = p.data["next"]
-	for r in lvl.robots():
+	for r in _near_robots(lvl, centre):
 		if not is_instance_valid(r) or r.dead:
 			continue
-		var off := r.global_position - pos
-		var reach := ORBIT_TOUCH * maxf(1.0, r.scale_factor)
+		var off: Vector3 = r.global_position - pos
+		var reach: float = ORBIT_TOUCH * maxf(1.0, r.scale_factor)
 		if Vector2(off.x, off.z).length() > reach or absf(Projectile.chest(r).y - pos.y) > 1.3 * maxf(1.0, r.scale_factor):
 			continue
-		var rid := r.get_instance_id()
+		var rid: int = r.get_instance_id()
 		if t < float(next.get(rid, 0.0)):
 			continue
 		next[rid] = t + ORBIT_EVERY
 		var away := Vector3(r.global_position.x - centre.x, 0.0, r.global_position.z - centre.z)
 		_cut(p, r, Projectile.chest(r), away.normalized() if away.length() > 0.05 else Vector3.FORWARD, ORBIT_DAMAGE * p.damage_mult, knockback)
+
+
+# ---------------------------------------------------------------- mastery "Lotus"
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, {"projectile_speed": 1.2, "jump": 2.0}, LOTUS_COLOR)
+
+
+## ONE flat lotus (6 m across) under the player's feet, built once and moved every frame.
+func mastery_tick(lvl: Level, dt: float) -> void:
+	if lvl == null or not is_instance_valid(lvl) or lvl.shots_root == null:
+		return
+	var flower := lvl.shots_root.get_node_or_null("LotusFlower") as Node3D
+	if flower == null:
+		flower = _build_flower()
+		lvl.shots_root.add_child(flower)
+	flower.global_position = lvl.player_feet() + Vector3.UP * 0.05
+	flower.rotate_y(dt * 0.4)
+
+
+func _build_flower() -> Node3D:
+	var f := Node3D.new()
+	f.name = "LotusFlower"
+	var pink := Color("f58ac0")
+	var white := Color("fff4f8")
+	for i in 6:     # six flat petals, tips reaching 3 m
+		var a := i * PI / 3.0
+		var petal := Mk.sphere(1.0, pink if i % 2 == 0 else white, Vector3(sin(a), 0.0, cos(a)) * 1.9, 10, 0.4, 0.6)
+		petal.scale = Vector3(0.45, 0.02, 1.1)
+		petal.rotation_degrees.y = rad_to_deg(a)
+		f.add_child(petal)
+	f.add_child(Mk.cyl(0.9, 0.04, LOTUS_COLOR, Vector3(0, 0.02, 0), Vector3.ZERO, -1.0, 16, 0.5, 0.6))
+	f.add_child(Mk.glowing(Mk.cyl(0.4, 0.06, Color("f2b33d"), Vector3(0, 0.05, 0), Vector3.ZERO, -1.0, 12), Color("ffd34d"), 1.5))
+	f.set_meta("booms", [])
+	return f
+
+
+## A robot scrapped on the flower explodes: 3 m, 1.2x damage to everyone else. Chains are allowed,
+## at most 4 explosions a second.
+func on_mastery_kill(r: Robot, _by: String) -> void:
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl) or r == null or not is_instance_valid(r) or r.is_projectile:
+		return
+	var flower := lvl.shots_root.get_node_or_null("LotusFlower") as Node3D
+	if flower == null:
+		return
+	var off := r.global_position - flower.global_position
+	if Vector2(off.x, off.z).length() > LOTUS_RADIUS:
+		return
+	var now := Time.get_ticks_msec() / 1000.0
+	var booms: Array = flower.get_meta("booms")
+	while booms.size() > 0 and now - float(booms[0]) > 1.0:
+		booms.remove_at(0)
+	if booms.size() >= LOTUS_BOOMS_PER_SEC:
+		return
+	booms.append(now)
+	var at := r.global_position + Vector3.UP * 0.5
+	Fx.burst(at, LOTUS_COLOR, LOTUS_RADIUS, 0.4)
+	Fx.sparks(at, LOTUS_COLOR, 16, 6.0)
+	Audio.play("explode", at, -4.0)
+	for o in lvl.robots_near(at, LOTUS_RADIUS):
+		if o == r or not is_instance_valid(o) or o.dead:
+			continue
+		var d := o.global_position + Vector3.UP - at
+		o.take_hit({"pos": o.global_position + Vector3.UP, "dir": d.normalized(), "normal": -d.normalized(),
+			"damage": damage * LOTUS_BOOM_DAMAGE, "knockback": 2.0, "weakspot": false, "armor": 1.0,
+			"part": null, "robot": o, "projectile": null, "killed": false, "sharp": false, "weapon": id})
