@@ -36,6 +36,11 @@ GitHub.
   - **Graphics quality** Low / Medium / High / Custom in Settings > Video (shadows, anti-aliasing, render
     scale with FSR, distances, scrap). The game picks Medium once on integrated graphics.
   - Scrap sinks away after 25 s (new setting **Scrap pieces kept**). Music is stored as OGG (sounds 17 → 4 MB).
+- **Fixes (2026-11-30):** Tab closes the Satchel again; long item texts scroll; equip by clicking a loadout
+  slot first, then the weapon (clicking anywhere else lets go of the slot); "Throwables" is now "Weapons";
+  **F3** switches between first and third person (rebindable); drones follow the ground under them (no more
+  drones inside Open World hills) and fly up toward you when you are in the air; the open sea is its own
+  **Open Ocean** biome (name, music and sky) instead of showing land biomes.
 - **Playtest fixes (2026-11-29):**
   - New game icon (Solar hex, "Leaf cells", picked from 20 designs). It is saved under a new file name
     (`icon_v2.ico`), so Windows stops showing the cached old picture on the shortcut; small sizes are stored

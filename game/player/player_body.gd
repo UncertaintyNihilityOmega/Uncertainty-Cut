@@ -69,6 +69,10 @@ func eye() -> Vector3:
 func _unhandled_input(e: InputEvent) -> void:
 	if autopilot or level == null or level.finished:
 		return
+	if e.is_action_pressed("camera_view"):
+		_toggle_view()
+		get_viewport().set_input_as_handled()
+		return
 	if e is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var m := e as InputEventMouseMotion
 		var k := 0.0022 * float(Settings.v("mouse_sens"))
@@ -157,6 +161,69 @@ func _start_dash(wish: Vector3) -> void:
 		var tw := create_tween()
 		tw.tween_property(level.cam, "fov", base + 9.0, 0.08)
 		tw.tween_property(level.cam, "fov", base, 0.3)
+
+
+## ---------------------------------------------------------------- camera view (F3, v0.5)
+## First person: the camera sits in the head. Third person: it hangs THIRD behind and above the head,
+## pulled in when a wall is in the way; the Thrower (child of the camera) is moved back to the head so
+## throws still start from the player, and the player's figure becomes visible.
+const THIRD := Vector3(0.55, 0.55, 3.4)
+var _figure: Node3D
+var _cam_dist := 0.0
+
+
+func third_person() -> bool:
+	return bool(Settings.v("third_person")) and not Game.headless
+
+
+func _process(_dt: float) -> void:
+	if level == null or level.cam == null or level.cam.get_parent() != head:
+		return
+	var cam := level.cam
+	var third := third_person()
+	if third:
+		var want := THIRD
+		var space := get_world_3d().direct_space_state
+		var from := head.global_position
+		var to := head.global_transform * want
+		var q := PhysicsRayQueryParameters3D.create(from, to, 1 | 32)
+		q.exclude = [get_rid()]
+		var hit := space.intersect_ray(q)
+		var k := 1.0
+		if not hit.is_empty():
+			k = clampf((from.distance_to(hit.position) - 0.25) / want.length(), 0.1, 1.0)
+		_cam_dist = k if _cam_dist <= 0.0 else minf(k, lerpf(_cam_dist, k, 0.15))
+		cam.position = want * _cam_dist
+	else:
+		cam.position = Vector3.ZERO
+		_cam_dist = 0.0
+	if level.thrower:
+		level.thrower.position = -cam.position if third else Vector3.ZERO
+	if third and _figure == null:
+		_figure = _build_figure()
+		add_child(_figure)
+	if _figure:
+		_figure.visible = third
+
+
+## A simple solarpunk figure for the third-person view: leaf cloak, sun hood, satchel.
+func _build_figure() -> Node3D:
+	var f := Node3D.new()
+	f.name = "Figure"
+	var cloak := Color("4f8a4a")
+	var skin := Color("e0b48a")
+	f.add_child(Mk.cyl(0.3, 1.05, cloak, Vector3(0, 0.62, 0), Vector3.ZERO, 0.22, 10))
+	f.add_child(Mk.cyl(0.12, 0.42, Color("5e452f"), Vector3(-0.12, 0.2, 0), Vector3.ZERO, -1.0, 6))
+	f.add_child(Mk.cyl(0.12, 0.42, Color("5e452f"), Vector3(0.12, 0.2, 0), Vector3.ZERO, -1.0, 6))
+	f.add_child(Mk.sphere(0.2, skin, Vector3(0, 1.38, 0), 12))
+	f.add_child(Mk.cone(0.27, 0.36, Color("f2b33d"), Vector3(0, 1.55, 0.02), Vector3.ZERO, 10))
+	f.add_child(Mk.box(Vector3(0.3, 0.32, 0.14), Color("8a6a4a"), Vector3(0, 0.85, 0.3)))
+	f.add_child(Mk.sphere(0.06, Color("b8ff6a"), Vector3(0, 0.95, -0.3), 8, 2.0))
+	return f
+
+
+func _toggle_view() -> void:
+	Settings.set_v("third_person", not bool(Settings.v("third_person")))
 
 
 ## True while a dash is running (tests, effects).

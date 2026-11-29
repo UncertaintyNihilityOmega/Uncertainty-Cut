@@ -51,7 +51,16 @@ const BIOMES := [
 		"sky_top": Color("8aa6b5"), "sky_horizon": Color("e3d3b8"), "sky_ground": Color("4a3f35"), "fog": Color("d8c8ae"), "sun": Color("ffe0b0"),
 		"props": {"scrap": 1.0, "panel": 0.3, "turbine": 0.08, "tree": 0.2},
 		"bias": {"brute": 1.6, "shieldbot": 1.5, "bomber": 1.2}},
+	# Ocean (v0.5): never blended into the land (t/m far away, weight ~0); biome_at() returns it where the
+	# "continent" noise has sunk the ground under the sea, so open water is named Ocean, not a land biome.
+	{"id": "ocean", "name": "Open Ocean", "music": "music_reef", "t": 99.0, "m": 99.0,
+		"base": -14.0, "amp": 2.0, "rough": 0.5,
+		"top": Color("5f8f8a"), "top2": Color("6f9f96"), "cliff": Color("4f6f6a"), "sand": Color("cfc39a"),
+		"sky_top": Color("3f8fd0"), "sky_horizon": Color("d2ecef"), "sky_ground": Color("1f4a5a"), "fog": Color("c4e2e6"), "sun": Color("fff4dc"),
+		"props": {},
+		"bias": {"drone": 3.0}},
 ]
+const OCEAN := 5    # index of the ocean in BIOMES (keep it last)
 
 var seed_value := 0
 var _hills := FastNoiseLite.new()
@@ -116,12 +125,19 @@ func weights_at(x: float, z: float) -> PackedFloat32Array:
 
 
 func biome_at(x: float, z: float) -> int:
+	if is_ocean(x, z):
+		return OCEAN
 	var w := weights_at(x, z)
 	var best := 0
 	for i in w.size():
 		if w[i] > w[best]:
 			best = i
 	return best
+
+
+## Open sea: where the continent noise sinks the land (not a small lake between hills).
+func is_ocean(x: float, z: float) -> bool:
+	return _continent.get_noise_2d(x, z) < -0.3 and height_at(x, z) < SEA - 1.0
 
 
 func height_at(x: float, z: float) -> float:

@@ -104,7 +104,7 @@ func _entries() -> Array:
 				for info in bosses:
 					out.append(["enemy", info.id])
 		"items":
-			out.append(["#", "Throwables (%d)" % Registry.weapon_list().size()])
+			out.append(["#", "Weapons (%d)" % Registry.weapon_list().size()])
 			for d in Registry.weapon_list():
 				out.append(["weapon", d.id])
 			out.append(["#", "Infusions (%d)" % Registry.element_list().size()])
@@ -210,7 +210,7 @@ func _subtitle(kind: String, id: String) -> String:
 			return "%s · from level %d" % ["Boss" if info.boss else "Robot", info.min_level]
 		"weapon":
 			var w: WeaponDef = Registry.weapons[id]
-			return "Throwable · %s · level %d" % ["sharp" if w.is_sharp() else "blunt", w.unlock_level]
+			return "Weapon · %s · level %d" % ["sharp" if w.is_sharp() else "blunt", w.unlock_level]
 		"element":
 			return "Infusion · level %d" % Registry.elements[id].unlock_level
 		"biome":

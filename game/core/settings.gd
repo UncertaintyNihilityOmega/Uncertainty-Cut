@@ -37,6 +37,7 @@ const DEFAULTS := {
 	"mouse_sens": 1.0,       # mouse look speed multiplier
 	"invert_y": false,
 	"fly": false,            # Creative Mode: flying
+	"third_person": false,   # F3: camera behind the player (v0.5)
 	"key_forward": KEY_W,
 	"key_back": KEY_S,
 	"key_left": KEY_A,
@@ -52,6 +53,7 @@ const DEFAULTS := {
 	"key_slot_3": KEY_3,
 	"key_pause": KEY_ESCAPE,
 	"key_inventory": KEY_TAB,
+	"key_camera_view": KEY_F3,
 }
 
 ## Actions that the settings page lets the player rebind (action -> label).
@@ -70,6 +72,7 @@ const REBINDABLE := {
 	"slot_2": "Item slot 2",
 	"slot_3": "Item slot 3",
 	"inventory": "Inventory",
+	"camera_view": "Camera: first / third person",
 	"pause": "Pause",
 }
 

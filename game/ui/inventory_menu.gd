@@ -1,6 +1,6 @@
 class_name InventoryMenu
 extends Control
-## The satchel: every throwable and infusion, owned or still locked. Owned
+## The satchel: every weapon and infusion, owned or still locked. Owned
 ## items can be equipped into the 3 loadout slots / the infusion slot.
 
 var _tab := "throw"           # throw | infuse
@@ -26,7 +26,7 @@ func _ready() -> void:
 	tabs.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tabs.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_child(tabs)
-	for k in [["throw", "Throwables"], ["infuse", "Infusions"]]:
+	for k in [["throw", "Weapons"], ["infuse", "Infusions"]]:
 		var b := UiKit.small_button(k[1], func(): _set_tab(k[0]))
 		b.custom_minimum_size.x = 170
 		tabs.add_child(b)
@@ -52,8 +52,14 @@ func _ready() -> void:
 	dp.add_theme_stylebox_override("panel", UiKit.box(Color(1, 1, 1, 0.55), 16, Color(0, 0, 0, 0), 0, 16))
 	dp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.add_child(dp)
+	# long descriptions scroll (user, v0.5: the Clockwork Mallet's text pushed the buttons off screen)
+	var dsc := ScrollContainer.new()
+	dsc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	dsc.custom_minimum_size = Vector2(380, 520)
+	dp.add_child(dsc)
 	_detail = UiKit.vbox(8)
-	dp.add_child(_detail)
+	_detail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dsc.add_child(_detail)
 	_selected = Save.loadout_id(0)
 	_set_tab("throw")
 
@@ -80,23 +86,66 @@ func _items() -> Array:
 	return Registry.weapon_list() if _tab == "throw" else Registry.element_list()
 
 
+## Slot-first equipping (user, v0.5): click a loadout slot (it lights up), then the next weapon you
+## click goes into it. Clicking the slot again or anywhere else lets go of it. 0-2 = weapon slots,
+## 3 = the infusion slot, -1 = none.
+var _pick := -1
+var _click_used := false
+
+
 func _build_loadout() -> void:
 	for c in _loadout_row.get_children():
 		c.queue_free()
 	_loadout_row.add_child(UiKit.label("Loadout:", 20))
-	for i in 3:
-		var id := Save.loadout_id(i)
-		var b := UiKit.small_button("%d · %s" % [i + 1, Registry.item_name(id) if id != "" else "empty"], func():
-			if id != "":
-				_selected = id
-				_set_tab("throw"), UiKit.LEAF if id != "" else Color(0.5, 0.55, 0.5))
-		b.custom_minimum_size.x = 190
+	for i in 4:
+		var slot := i
+		var id := Save.loadout_id(i) if i < 3 else String(Save.data.infusion)
+		var text := ("%d · %s" % [i + 1, Registry.item_name(id) if id != "" else "empty"]) if i < 3 else ("✦ " + (Registry.item_name(id) if id != "" else "no infusion"))
+		var col := (UiKit.LEAF if i < 3 else Color("8a5cc2")) if id != "" else Color(0.5, 0.55, 0.5)
+		var b := UiKit.small_button(text, func():
+			_click_used = true
+			_pick = -1 if _pick == slot else slot
+			if _pick >= 0:
+				_set_tab("throw" if slot < 3 else "infuse")
+			else:
+				refresh(), col)
+		b.custom_minimum_size.x = 190 if i < 3 else 170
+		if _pick == i:
+			b.add_theme_stylebox_override("normal", UiKit.box(col.lightened(0.15), 10, UiKit.SUN, 4, 12))
+			b.text = "▼ " + b.text
 		_loadout_row.add_child(b)
-	var inf: String = Save.data.infusion
-	_loadout_row.add_child(UiKit.small_button("✦ " + (Registry.item_name(inf) if inf != "" else "no infusion"), func():
-		if inf != "":
-			_selected = inf
-			_set_tab("infuse"), Color("8a5cc2") if inf != "" else Color(0.5, 0.55, 0.5)))
+	var hint := UiKit.label("pick an item for slot %d" % (_pick + 1) if _pick in [0, 1, 2] else ("pick an infusion" if _pick == 3 else ""), 15, UiKit.CLAY)
+	_loadout_row.add_child(hint)
+
+
+## A click that no slot or card used lets go of the picked slot (checked after the GUI handled it).
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and not e.pressed and (e as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		_after_click.call_deferred()
+
+
+func _after_click() -> void:
+	if not _click_used and _pick >= 0:
+		_pick = -1
+		_build_loadout()
+	_click_used = false
+
+
+## Puts item id into the picked slot; true if it did.
+func _equip_picked(id: String, owned: bool) -> bool:
+	if _pick < 0 or not owned:
+		return false
+	if _pick < 3 and Registry.weapons.has(id):
+		Save.equip(_pick, id)
+	elif _pick == 3 and Registry.elements.has(id):
+		if Save.data.infusion != id:
+			Save.set_infusion(id)
+	else:
+		return false
+	_pick = -1
+	Audio.ui("equip")
+	Game.hud_refresh()
+	return true
 
 
 func _build_grid() -> void:
@@ -130,7 +179,10 @@ func _build_grid() -> void:
 			cv.add_child(badge)
 		var id: String = d.id
 		card.pressed.connect(func():
-			Audio.ui("click")
+			_click_used = true
+			if not _equip_picked(id, owned):
+				Audio.ui("click")
+				_pick = -1
 			_selected = id
 			refresh())
 		_grid.add_child(card)
@@ -167,20 +219,17 @@ func _build_detail() -> void:
 	_detail.add_child(UiKit.stat_list(d.stat_lines()))
 	_detail.add_child(UiKit.skill_block(d))
 	if d is WeaponDef:
-		var row := UiKit.hbox(8)
-		for i in 3:
-			var slot := i
-			row.add_child(UiKit.small_button("Slot %d" % (i + 1), func():
-				Save.equip(slot, d.id)
-				Audio.ui("equip")
-				Game.hud_refresh()
-				refresh(), UiKit.LEAF))
-		_detail.add_child(UiKit.label("Equip to:", 16))
-		_detail.add_child(row)
-	else:
-		var on: bool = Save.data.infusion == d.id
-		_detail.add_child(UiKit.small_button("Remove infusion" if on else "Infuse all throws", func():
+		var tip := UiKit.label("To equip: click a loadout slot above, then this weapon.", 15, Color(UiKit.MOSS, 0.75))
+		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_detail.add_child(tip)
+	elif Save.data.infusion == d.id:
+		_detail.add_child(UiKit.small_button("Remove infusion", func():
+			_click_used = true
 			Save.set_infusion(d.id)
 			Audio.ui("equip")
 			Game.hud_refresh()
 			refresh(), Color("8a5cc2")))
+	else:
+		var tip2 := UiKit.label("To infuse: click the ✦ slot above, then this infusion.", 15, Color(UiKit.MOSS, 0.75))
+		tip2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_detail.add_child(tip2)
