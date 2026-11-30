@@ -57,8 +57,7 @@
       prism Rainbow Edge area 5.2x vs "3x", anchor direct hit no shockwave, beehive Swarm first sting).
 - [x] P14 wrench, caltrops (run 6).
 - [x] P15 swallow, comet, solar_spear (run 6).
-- [ ]
-      P16 echo, tide, gale · P17 spore, bloom, rust.
+- [ ] P16 echo, tide, gale · P17 spore, bloom, rust.
 - [ ] FIX P9–P13, REVIEW P14–P17, READER, REVIEW FINAL;
       the user tries kunai, chakram, magnet, spear.
 
