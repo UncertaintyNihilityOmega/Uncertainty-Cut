@@ -11,8 +11,16 @@ const SLOW_FACTOR := 0.6      # 40% slower ...
 const SLOW_TIME := 2.0        # ... for 2 s
 const TRIP_GAP := 0.4         # seconds before the same robot can step on another spike
 const FIELD_LIFE := 10.0
-## Skill "Golden Thistle": every 20 robots tripped, the next scatter is 12 golden spikes that burst too.
+## Rhythm "Burr": every 4th attack scatters 9 spikes instead of 6.
+const BURR_EVERY := 4
+const BURR_SPIKES := 9
+const BURR_COLOR := Color("a46bff")
+## Surge "Golden Thistle": every 20 robots tripped (counter "trips", 12 once Thistledown is mastered),
+## the next scatter is 12 golden spikes that burst too.
 const GOLD_EVERY := 20
+const GOLD_EVERY_MASTERED := 12
+const THISTLEDOWN_MULTS := {"move_speed": 1.1}
+const THISTLEDOWN_COLOR := Color("ffd34d")
 const GOLD_SPIKES := 12
 const GOLD_BURST_RADIUS := 1.5
 const GOLD_BURST_DAMAGE := 1.5
@@ -41,8 +49,11 @@ func _init() -> void:
 	trail_color = Color(0.8, 0.7, 0.4, 0.5)
 	sound_throw = "throw_light"
 	sound_hit = "vine"
-	skill_name = "Golden Thistle"
-	skill_text = "Every 20 robots tripped, the next scatter is 12 golden spikes that also burst when stepped on."
+	skill_name = "Burr + Golden Thistle"
+	skill_text = "Every 4 attacks: the scatter has 9 spikes instead of 6. Every 20 trips: the next scatter is 12 golden spikes that also burst."
+	mastery_kills = 200
+	mastery_name = "Thistledown"
+	mastery_text = "+10% move speed for good; Golden Thistle every 12 trips."
 
 
 func build_mesh() -> Node3D:
@@ -117,7 +128,12 @@ func _scatter(p: Projectile, at: Vector3) -> void:
 	field.reach = SCATTER_RADIUS + TRIP_DIST + 1.5
 	lvl.shots_root.add_child(field)
 	var space := lvl.get_world_3d().direct_space_state
-	for off in layout(GOLD_SPIKES if golden else SPIKES):
+	var count := SPIKES
+	if golden:
+		count = GOLD_SPIKES
+	elif p.data.get("burr", false):
+		count = BURR_SPIKES
+	for off in layout(count):
 		var x := at.x + off.x
 		var z := at.z + off.y
 		var q := PhysicsRayQueryParameters3D.create(Vector3(x, at.y + 0.6, z), Vector3(x, at.y - 4.0, z), 1)
@@ -233,18 +249,37 @@ class Field extends Node3D:
 
 # ---------------------------------------------------------------- skill
 
+## Trips needed for the next golden scatter (12 once Thistledown is mastered).
+func _gold_every() -> int:
+	return GOLD_EVERY_MASTERED if Skills.has_mastery(id) else GOLD_EVERY
+
+
+## 1.0 when the next attack is special (golden charged, or the next one is a 4th attack),
+## else the Surge: trips toward the golden scatter.
 func skill_progress() -> float:
-	return minf(1.0, Skills.count(id, "trips") / float(GOLD_EVERY))
+	var need := _gold_every()
+	if Skills.count(id, "trips") >= need or Skills.every(Skills.count(id, "throws") + 1, BURR_EVERY):
+		return 1.0
+	return Skills.count(id, "trips") / float(need)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if Skills.count(id, "trips") < GOLD_EVERY:
+	var need := _gold_every()
+	var golden: bool = Skills.count(id, "trips") >= need
+	var burr: bool = not golden and Skills.every(Skills.count(id, "throws"), BURR_EVERY)
+	if not golden and not burr:
 		return
-	Skills.put(id, "trips", Skills.count(id, "trips") - GOLD_EVERY)
+	if golden:
+		Skills.put(id, "trips", Skills.count(id, "trips") - need)
 	for p in shots:
-		p.data["golden"] = true
+		p.data["golden" if golden else "burr"] = true
 		p.data["skill"] = true
+		var glow := Mk.glow(GOLD_COLOR if golden else BURR_COLOR, 2.0)
 		for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
-			(mi as MeshInstance3D).material_overlay = Mk.glow(GOLD_COLOR, 2.0)
+			(mi as MeshInstance3D).material_overlay = glow
 	if shots.size() > 0:
 		Audio.play("charge", shots[0].global_position, -4.0)
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, THISTLEDOWN_MULTS, THISTLEDOWN_COLOR)

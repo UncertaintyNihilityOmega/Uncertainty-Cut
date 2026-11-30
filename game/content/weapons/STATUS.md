@@ -15,7 +15,7 @@
 | P11 | sunstar, leafrang, mallet, seedbomb | written | 2026-11-29 21:44 |
 | P12 | thornspear, gearsaw, bamboo_darts, riverstone | written | 2026-11-29 21:56 |
 | P13 | beehive, anchor, prism, coconut | written | 2026-11-30 08:15 |
-| P14 | wrench, caltrops | open |  |
+| P14 | wrench, caltrops | written | 2026-11-30 08:42 |
 | P15 | swallow, comet, solar_spear | open |  |
 | P16 | echo, tide, gale | open |  |
 | P17 | spore, bloom, rust | open |  |
@@ -26,8 +26,6 @@
 - 2026-11-30 08:34: REVIEW P9-P13 — All 21 checks pass, 0 FAIL/0 ENGINE, shutdown error gone. Fixed: magnet_bola check freed-scout guard; Magnetic hollow + lotus flower hide when Weapon Mastery is off; per-frame all-robot loops -> 0.1 s robots_near (caltrops, thorn line, chakram orbit); enemy-bolt guards in pulls/shoves/chase (anchor, coconut, gearsaw, chakram, wrench); sunstar/leafrang/mallet/seedbomb ring -> Surge rule. 5 BRIEF rules (ring, scan timers, is_projectile, mastery nodes, key exceptions incl. riverstone jump 1.25 per approved table). Open: prism rainbow area 5.2x vs 3x (LEAD/user), anchor no quake on direct hit, beehive swarm first-sting burst, P14 texts, kunai gold mastery-off assert; 2 REQUESTS (checker forces mastery_on, engine zero knockback on bolts).
 
 ## Log
-- 2026-11-28 09:30 done WRITE P2: seedbomb, thornspear, storm. Thornspear roots every robot hit (not only the last) so a single hit roots; see Writer's notes. Seedbomb bursts ~2 m before the aimed floor point because of hit_radius 0.2 and the descending arc.
-- 2026-11-28 09:34 claim P3
 - 2026-11-28 09:36 done WRITE P3: gearsaw dmg 1.6/cd 0.45 (deviates from package 1.3/0.5 for dps floor); bamboo_darts all-three dps 7.5; frost shatter thaws the robot, boss freeze 0.8 s; frost not tested with a second odd weapon
 - 2026-11-28 09:37 claim P4
 - 2026-11-28 09:42 done WRITE P4: riverstone, beehive, vine. Riverstone adds a minimum hop on floor skips (robot hitboxes start ~0.4 m up). Bee is inner class; bees inherit infusion, vine skips snares for bees. Vine burn overlay hides the green root overlay in Robot._status_overlay (engine order). DATA: riverstone dps 4.0; beehive 5 bees, dps 4.4; vine root 1.4 + burn 0.6x3, mult 0.9.
@@ -56,3 +54,5 @@
 - 2026-11-30 08:09 claim P13
 - 2026-11-30 08:15 done WRITE P13: beehive (Swarm helper + Beekeeper aura), anchor (Deep Anchor radius 3.5, Moss Heart), prism (120 deg / 2.4 m swipe, Glint, Spectrum), coconut (Coconut Milk slow 0.4, Palm Shade). Reviewer: anchor check uses 3.7 m not 3.2/2.8 m because the engine adds 0.5 m slack to blast radii; see Writer's notes.
 - 2026-11-30 08:34 done REVIEW P9-P13: All 21 checks pass, 0 FAIL/0 ENGINE, shutdown error gone. Fixed: magnet_bola check freed-scout guard; Magnetic hollow + lotus flower hide when Weapon Mastery is off; per-frame all-robot loops -> 0.1 s robots_near (caltrops, thorn line, chakram orbit); enemy-bolt guards in pulls/shoves/chase (anchor, coconut, gearsaw, chakram, wrench); sunstar/leafrang/mallet/seedbomb ring -> Surge rule. 5 BRIEF rules (ring, scan timers, is_projectile, mastery nodes, key exceptions incl. riverstone jump 1.25 per approved table). Open: prism rainbow area 5.2x vs 3x (LEAD/user), anchor no quake on direct hit, beehive swarm first-sting burst, P14 texts, kunai gold mastery-off assert; 2 REQUESTS (checker forces mastery_on, engine zero knockback on bolts).
+- 2026-11-30 08:40 claim P14
+- 2026-11-30 08:42 done WRITE P14: wrench (Overhaul 20 kills, Mechanic mastery, Strip Down every 3 plates when mastered), caltrops (Burr every 4th attack = 9 spikes, Golden Thistle on trips kept, Thistledown mastery). Both checks pass; see Writer's notes.

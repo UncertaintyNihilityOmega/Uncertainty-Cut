@@ -25,6 +25,29 @@ func _bot(st: Station, kind: String, local: Vector3) -> Robot:
 	return r
 
 
+func _clear(lvl) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+## One 1-hp scout dropped at `local` and killed by up to 3 wrench throws.
+func _kill(c, lvl: Level, st: Station, local: Vector3) -> void:
+	var v: Robot = _bot(st, "scout", local)
+	v.max_hp = 1.0
+	v.hp = 1.0
+	await c.frames(6)
+	for k in 3:
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(v.global_position + Vector3.UP * [1.0, 0.8, 1.2][k])
+		await c.frames(45)
+		if not _alive(v):
+			break
+
+
 func run(c) -> Array:
 	var errs: Array = []
 	Save.data.loadout = ["wrench", "", ""]
@@ -102,6 +125,61 @@ func run(c) -> Array:
 		errs.append("the charged wrench did not strip both shieldbots (s1 shield %s, s2 shield %s)" % [str(_shield(s1)), str(_shield(s2))])
 	if w.hit_radius != 0.2 or w.gravity != 6.0:
 		errs.append("the shared def was changed at runtime")
-	Save.data.skills = {}
+	# ---- Surge Overhaul: 19 kills + one wrench kill -> 20 s of damage x1.2 and attack speed x1.2
+	_park(lvl)
+	_clear(lvl)
+	Skills.put("wrench", "kills", w.OVERHAUL_EVERY - 1)
+	await _kill(c, lvl, st, Vector3(0, 0, -3.5))
+	var kills1: int = Skills.count("wrench", "kills")
+	var oh := Skills.has_buff("Overhaul")
+	var dmg := Skills.mult("damage")
+	var atk := Skills.mult("attack_speed")
+	var left := Skills.buff_left("Overhaul")
+	var ring: float = w.skill_progress()
+	if not oh:
+		errs.append("the 20th wrench kill did not start Overhaul (kills %d)" % kills1)
+	elif absf(dmg - 1.2) > 0.01 or absf(atk - 1.2) > 0.01 or left > 20.0 or left < 15.0:
+		errs.append("Overhaul wrong: damage %.2f attack %.2f for %.1f s (expected 1.2 / 1.2 / 20)" % [dmg, atk, left])
+	if ring >= 1.0:
+		errs.append("the ring is full right after the Surge (%.2f): it must show kills %% 20 / 20" % ring)
+	# ---- a ring with 5 plates is full, with 4 plates it shows the Surge (kills 19 -> 0.95)
+	Skills.put("wrench", "plates", w.PLATE_EVERY - 1)
+	var ring4: float = w.skill_progress()
+	Skills.put("wrench", "plates", w.PLATE_EVERY)
+	var ring5: float = w.skill_progress()
+	if ring4 >= 1.0 or ring5 < 1.0:
+		errs.append("ring with 4 plates %.2f, with 5 plates %.2f (expected < 1 and 1)" % [ring4, ring5])
+	# ---- Mastery Mechanic: 199 lifetime kills + one kill -> permanent +10% damage, Strip Down every 3
+	_park(lvl)
+	_clear(lvl)
+	Save.data["kills_total"] = {"wrench": w.mastery_kills - 1}
+	await _kill(c, lvl, st, Vector3(0, 0, -3.5))
+	var mastered := Skills.has_mastery("wrench")
+	var perm := Skills.buff_left("Mechanic")
+	var mdmg := Skills.mult("damage")
+	if not mastered or perm != INF:
+		errs.append("Mastery did not give a permanent Mechanic (mastered %s, left %s)" % [str(mastered), str(perm)])
+	elif absf(mdmg - 1.1) > 0.01:
+		errs.append("Mechanic damage x%.2f (expected 1.10)" % mdmg)
+	Skills.put("wrench", "plates", 2)
+	var ring2: float = w.skill_progress()
+	_park(lvl)
+	var sb: Robot = _bot(st, "shieldbot", Vector3(0, 0, -3.5))
+	await c.frames(10)
+	for k in 3:
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(sb.global_position + Vector3.UP * [1.0, 0.8, 1.2][k])
+		await c.frames(50)
+		if not _shield(sb):
+			break
+		Skills.put("wrench", "plates", 2)
+	var plates3: int = Skills.count("wrench", "plates")
+	var ring3: float = w.skill_progress()
+	print("DATA wrench layers: Overhaul %s dmg %.2f atk %.2f left %.1f s, kills %d, ring 4/5 plates %.2f/%.2f, mastered %s dmg %.2f, ring at 2 plates %.2f then %d plates ring %.2f" % [str(oh), dmg, atk, left, kills1, ring4, ring5, str(mastered), mdmg, ring2, plates3, ring3])
+	if ring2 >= 1.0:
+		errs.append("with Mechanic and 2 plates the ring is full (%.2f)" % ring2)
+	if plates3 < 3 or ring3 < 1.0:
+		errs.append("with Mechanic one plate on top of 2 did not charge Strip Down (plates %d, ring %.2f)" % [plates3, ring3])
+	_clear(lvl)
 	await c.free_level(lvl)
 	return errs

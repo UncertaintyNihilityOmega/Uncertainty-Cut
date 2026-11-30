@@ -6,6 +6,13 @@ extends WeaponDef
 const BREAK_IMPULSE := 4.0    # m/s the torn-off plate flies away with
 ## Skill "Strip Down": every 5 plates torn off (counter "plates") charge the next wrench.
 const PLATE_EVERY := 5
+const PLATE_EVERY_MASTERED := 3   # Mastery "Mechanic": Strip Down every 3 plates
+## Surge "Overhaul": every 20 kills, 20 s of +20% damage and attack speed.
+const OVERHAUL_EVERY := 20
+const OVERHAUL_SECS := 20.0
+const OVERHAUL_MULTS := {"damage": 1.2, "attack_speed": 1.2}
+const OVERHAUL_COLOR := Color("b86a3c")
+const MECHANIC_MULTS := {"damage": 1.1}
 const STRIP_RADIUS := 4.0     # metres around where the charged wrench lands
 const SKILL_GLOW := Color("a46bff")
 
@@ -32,8 +39,11 @@ func _init() -> void:
 	trail_color = Color(0.95, 0.8, 0.45, 0.55)
 	sound_throw = "whirr"
 	sound_hit = "metal_heavy"
-	skill_name = "Strip Down"
-	skill_text = "Every 5 plates torn off charge the next wrench: where it lands it strips all armour and shields off every robot within 4 m."
+	skill_name = "Strip Down + Overhaul"
+	skill_text = "Every 5 plates torn off: the next wrench strips all armour within 4 m. Every 20 kills: 20 s of Overhaul, +20% damage and attack speed."
+	mastery_kills = 200
+	mastery_name = "Mechanic"
+	mastery_text = "+10% damage for good; Strip Down every 3 plates."
 
 
 func build_mesh() -> Node3D:
@@ -150,15 +160,23 @@ func _strip(r: Robot, dir: Vector3) -> int:
 
 # ---------------------------------------------------------------- skill
 
-## Purple ring: full when 5 plates are collected (the next wrench is the strip wrench).
+## Plates needed to charge the next wrench (3 once Mechanic is mastered).
+func _plate_every() -> int:
+	return PLATE_EVERY_MASTERED if Skills.has_mastery(id) else PLATE_EVERY
+
+
+## Purple ring: 1.0 when the next wrench is the strip wrench, else the Surge (kills % 20 / 20).
 func skill_progress() -> float:
-	return minf(1.0, Skills.count(id, "plates") / float(PLATE_EVERY))
+	if Skills.count(id, "plates") >= _plate_every():
+		return 1.0
+	return (Skills.count(id, "kills") % OVERHAUL_EVERY) / float(OVERHAUL_EVERY)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if Skills.count(id, "plates") < PLATE_EVERY:
+	var need := _plate_every()
+	if Skills.count(id, "plates") < need:
 		return
-	Skills.put(id, "plates", Skills.count(id, "plates") - PLATE_EVERY)
+	Skills.put(id, "plates", Skills.count(id, "plates") - need)
 	for p in shots:
 		p.data["strip"] = true
 		p.data["skill"] = true
@@ -166,3 +184,18 @@ func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
 			(mi as MeshInstance3D).material_overlay = Mk.glow(SKILL_GLOW, 2.0)
 	if shots.size() > 0:
 		Audio.play("charge", shots[0].global_position, -4.0)
+
+
+## Surge: every 20 of the wrench's own kills.
+func on_any_kill(r: Robot, by: String) -> void:
+	if by != id or not Skills.every(Skills.count(id, "kills"), OVERHAUL_EVERY):
+		return
+	Skills.add_buff("Overhaul", OVERHAUL_SECS, OVERHAUL_MULTS, OVERHAUL_COLOR)
+	var lvl: Level = Game.level
+	var at: Vector3 = lvl.player_feet() + Vector3.UP * 0.4 if lvl != null and is_instance_valid(lvl) else r.global_position
+	Fx.burst(at, OVERHAUL_COLOR, 1.6, 0.4)
+	Audio.play("charge", at, -4.0)
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, MECHANIC_MULTS, OVERHAUL_COLOR)

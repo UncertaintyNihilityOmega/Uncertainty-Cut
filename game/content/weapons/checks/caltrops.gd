@@ -29,6 +29,44 @@ func _spike_count(lvl: Level) -> int:
 	return n
 
 
+func _clear(lvl) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+## Ends every field now (their own clock run forward) and lets the frees happen.
+func _expire(c, lvl: Level) -> void:
+	for f in _fields(lvl):
+		f._process(11.0)
+	await c.frames(3)
+
+
+## Throws at the slab until a scatter lands (up to 3 times); throws is put back before each try.
+func _scatter(c, lvl: Level, st: Station, throws_before: int) -> int:
+	for k in 3:
+		Skills.put("caltrops", "throws", throws_before)
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(st.to_world(Vector3(0, 0, -1.0)))
+		await c.frames(60)
+		var n := _spike_count(lvl)
+		if n > 0:
+			return n
+	return 0
+
+
+## First unused spike position of any field.
+func _free_spike(lvl: Level) -> Vector3:
+	for f in _fields(lvl):
+		for s in f.spikes:
+			if not s["used"]:
+				return s["pos"]
+	return Vector3.ZERO
+
+
 func run(c) -> Array:
 	var errs: Array = []
 	Save.data.loadout = ["caltrops", "", ""]
@@ -146,6 +184,70 @@ func run(c) -> Array:
 		errs.append("the golden pouch is not glowing gold")
 	if w.gravity != 12.0 or w.hit_radius != 0.0:
 		errs.append("the shared def was changed at runtime")
-	Save.data.skills = {}
+	# ---- Rhythm Burr: the 4th attack scatters 9 spikes, the 3rd and 5th stay at 6
+	await _expire(c, lvl)
+	_park(lvl)
+	_clear(lvl)
+	var plain3: int = await _scatter(c, lvl, st, 2)          # 3rd attack
+	var ring_next: float = w.skill_progress()                # throws 3 -> the next is the 4th
+	await _expire(c, lvl)
+	var burr_n: int = await _scatter(c, lvl, st, 3)          # 4th attack
+	var alive_burr: int = _spike_count(lvl)
+	await _expire(c, lvl)
+	var after5: int = await _scatter(c, lvl, st, 4)          # 5th attack: plain again
+	print("DATA caltrops burr: 3rd attack %d spikes (ring after %.2f), 4th attack %d spikes, 5th attack %d" % [plain3, ring_next, burr_n, after5])
+	if plain3 != w.SPIKES or after5 != w.SPIKES:
+		errs.append("a non-4th attack scattered %d / %d spikes (expected %d)" % [plain3, after5, w.SPIKES])
+	if burr_n != w.BURR_SPIKES:
+		errs.append("the 4th attack scattered %d spikes (expected %d)" % [burr_n, w.BURR_SPIKES])
+	if ring_next < 1.0:
+		errs.append("the ring before the 4th attack is %.2f (expected 1.0)" % ring_next)
+	if alive_burr > w.GOLD_SPIKES:
+		errs.append("%d spikes alive after one Burr scatter (max %d)" % [alive_burr, w.GOLD_SPIKES])
+	# ---- Mastery Thistledown: a real kill by a spike at 199 lifetime kills -> permanent move speed x1.1
+	await _expire(c, lvl)
+	_park(lvl)
+	_clear(lvl)
+	Save.data["kills_total"] = {"caltrops": w.mastery_kills - 1}
+	await _scatter(c, lvl, st, 0)
+	var vic: Robot = st.spawn_robot("scout", _free_spike(lvl))
+	vic.active = false
+	vic.max_hp = 1.0
+	vic.hp = 1.0
+	await c.frames(15)
+	var mastered := Skills.has_mastery("caltrops")
+	var perm := Skills.buff_left("Thistledown")
+	var spd := Skills.mult("move_speed")
+	if not mastered or perm != INF:
+		errs.append("Mastery did not give a permanent Thistledown (mastered %s, left %s, kills %d)" % [str(mastered), str(perm), Skills.lifetime_kills("caltrops")])
+	elif absf(spd - 1.1) > 0.01:
+		errs.append("Thistledown move speed x%.2f (expected 1.10)" % spd)
+	# 11 trips plus one more trip charge the golden scatter (12 with the Mastery)
+	await _expire(c, lvl)
+	_park(lvl)
+	Skills.put("caltrops", "trips", w.GOLD_EVERY_MASTERED - 1)
+	var ring11: float = w.skill_progress()
+	await _scatter(c, lvl, st, 0)
+	var vic2: Robot = st.spawn_robot("scout", _free_spike(lvl))
+	vic2.active = false
+	vic2.max_hp = 99.0
+	vic2.hp = 99.0
+	await c.frames(15)
+	var trips12: int = Skills.count("caltrops", "trips")
+	var ring12: float = w.skill_progress()
+	await _expire(c, lvl)
+	var gold_n: int = await _scatter(c, lvl, st, 0)
+	print("DATA caltrops mastery: mastered %s move x%.2f, ring at 11 trips %.2f, trips %d ring %.2f, golden scatter %d spikes, trips left %d" % [str(mastered), spd, ring11, trips12, ring12, gold_n, Skills.count("caltrops", "trips")])
+	if ring11 >= 1.0:
+		errs.append("with Thistledown and 11 trips the ring is full (%.2f)" % ring11)
+	if trips12 < w.GOLD_EVERY_MASTERED or ring12 < 1.0:
+		errs.append("11 trips plus one did not charge Golden Thistle (trips %d, ring %.2f)" % [trips12, ring12])
+	if gold_n != w.GOLD_SPIKES:
+		errs.append("the charged scatter made %d spikes (expected %d)" % [gold_n, w.GOLD_SPIKES])
+	# ---- no leaks: every field frees itself
+	await _expire(c, lvl)
+	if _fields(lvl).size() != 0 or _spike_count(lvl) != 0:
+		errs.append("spikes are left after every field ended (%d)" % _spike_count(lvl))
+	_clear(lvl)
 	await c.free_level(lvl)
 	return errs
