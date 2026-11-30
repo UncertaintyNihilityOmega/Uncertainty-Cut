@@ -69,6 +69,11 @@
       "state": "written",
       "when": "2026-11-30 08:42",
       "summary": "wrench (Overhaul 20 kills, Mechanic mastery, Strip Down every 3 plates when mastered), caltrops (Burr every 4th attack = 9 spikes, Golden Thistle on trips kept, Thistledown mastery). Both checks pass; see Writer's notes."
+    },
+    "P15": {
+      "state": "written",
+      "when": "2026-11-30 08:53",
+      "summary": "swallow, comet, solar_spear. Reviewer: comet damage 4.3 (not 2.5) for the 3.5 dps floor; Flock/Migration extras at 50% and Shower comets at 60% damage for the 1.3x cycle rule; spear contact hits need 3 m/s and deal 35%, lunge knockback threshold 1.4; see Writer's notes."
     }
   },
   "reviews": [
@@ -143,6 +148,8 @@
     "2026-11-30 08:15 done WRITE P13: beehive (Swarm helper + Beekeeper aura), anchor (Deep Anchor radius 3.5, Moss Heart), prism (120 deg / 2.4 m swipe, Glint, Spectrum), coconut (Coconut Milk slow 0.4, Palm Shade). Reviewer: anchor check uses 3.7 m not 3.2/2.8 m because the engine adds 0.5 m slack to blast radii; see Writer's notes.",
     "2026-11-30 08:34 done REVIEW P9-P13: All 21 checks pass, 0 FAIL/0 ENGINE, shutdown error gone. Fixed: magnet_bola check freed-scout guard; Magnetic hollow + lotus flower hide when Weapon Mastery is off; per-frame all-robot loops -> 0.1 s robots_near (caltrops, thorn line, chakram orbit); enemy-bolt guards in pulls/shoves/chase (anchor, coconut, gearsaw, chakram, wrench); sunstar/leafrang/mallet/seedbomb ring -> Surge rule. 5 BRIEF rules (ring, scan timers, is_projectile, mastery nodes, key exceptions incl. riverstone jump 1.25 per approved table). Open: prism rainbow area 5.2x vs 3x (LEAD/user), anchor no quake on direct hit, beehive swarm first-sting burst, P14 texts, kunai gold mastery-off assert; 2 REQUESTS (checker forces mastery_on, engine zero knockback on bolts).",
     "2026-11-30 08:40 claim P14",
-    "2026-11-30 08:42 done WRITE P14: wrench (Overhaul 20 kills, Mechanic mastery, Strip Down every 3 plates when mastered), caltrops (Burr every 4th attack = 9 spikes, Golden Thistle on trips kept, Thistledown mastery). Both checks pass; see Writer's notes."
+    "2026-11-30 08:42 done WRITE P14: wrench (Overhaul 20 kills, Mechanic mastery, Strip Down every 3 plates when mastered), caltrops (Burr every 4th attack = 9 spikes, Golden Thistle on trips kept, Thistledown mastery). Both checks pass; see Writer's notes.",
+    "2026-11-30 08:43 claim P15",
+    "2026-11-30 08:53 done WRITE P15: swallow, comet, solar_spear. Reviewer: comet damage 4.3 (not 2.5) for the 3.5 dps floor; Flock/Migration extras at 50% and Shower comets at 60% damage for the 1.3x cycle rule; spear contact hits need 3 m/s and deal 35%, lunge knockback threshold 1.4; see Writer's notes."
   ]
 }

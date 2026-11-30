@@ -16,7 +16,7 @@
 | P12 | thornspear, gearsaw, bamboo_darts, riverstone | written | 2026-11-29 21:56 |
 | P13 | beehive, anchor, prism, coconut | written | 2026-11-30 08:15 |
 | P14 | wrench, caltrops | written | 2026-11-30 08:42 |
-| P15 | swallow, comet, solar_spear | open |  |
+| P15 | swallow, comet, solar_spear | written | 2026-11-30 08:53 |
 | P16 | echo, tide, gale | open |  |
 | P17 | spore, bloom, rust | open |  |
 
@@ -26,8 +26,6 @@
 - 2026-11-30 08:34: REVIEW P9-P13 — All 21 checks pass, 0 FAIL/0 ENGINE, shutdown error gone. Fixed: magnet_bola check freed-scout guard; Magnetic hollow + lotus flower hide when Weapon Mastery is off; per-frame all-robot loops -> 0.1 s robots_near (caltrops, thorn line, chakram orbit); enemy-bolt guards in pulls/shoves/chase (anchor, coconut, gearsaw, chakram, wrench); sunstar/leafrang/mallet/seedbomb ring -> Surge rule. 5 BRIEF rules (ring, scan timers, is_projectile, mastery nodes, key exceptions incl. riverstone jump 1.25 per approved table). Open: prism rainbow area 5.2x vs 3x (LEAD/user), anchor no quake on direct hit, beehive swarm first-sting burst, P14 texts, kunai gold mastery-off assert; 2 REQUESTS (checker forces mastery_on, engine zero knockback on bolts).
 
 ## Log
-- 2026-11-28 09:36 done WRITE P3: gearsaw dmg 1.6/cd 0.45 (deviates from package 1.3/0.5 for dps floor); bamboo_darts all-three dps 7.5; frost shatter thaws the robot, boss freeze 0.8 s; frost not tested with a second odd weapon
-- 2026-11-28 09:37 claim P4
 - 2026-11-28 09:42 done WRITE P4: riverstone, beehive, vine. Riverstone adds a minimum hop on floor skips (robot hitboxes start ~0.4 m up). Bee is inner class; bees inherit infusion, vine skips snares for bees. Vine burn overlay hides the green root overlay in Robot._status_overlay (engine order). DATA: riverstone dps 4.0; beehive 5 bees, dps 4.4; vine root 1.4 + burn 0.6x3, mult 0.9.
 - 2026-11-28 09:52 done REVIEW P1-P4: Area 14/14 pass, 0 engine errors. Fixed: seedbomb early burst (0.2 sphere on flat arc + gravity-before-move integrator + burst at tick start; now ray, burst at impact, on_throw lift: 0.00 m off) and dps 1.33->4.0 (blast hits direct target, dmg 0.6); leafrang 1.6/0.45 (3.56 dps); frost shatter 1.2 + 1 s thaw window (was 1.8x kunai and endless freeze); vine root regrow 1 s; storm chain = min(0.8, 0.6 x hit); bees tagged child. Infusion checks now pair with seedbomb/leafrang/beehive. 4 new BRIEF rules, 5 open items, 3 REQUESTS.
 - 2026-11-28 16:17 done FIX P1-P4: beehive: hit_radius 0.0 (bursts on the aimed floor point); thornspear: bosses pinned 0.6 s (normal 1.2 s), check extended; bamboo_darts: spread 7 -> 4 deg, two-scout check added; sunstar: description leads with fastest throw
@@ -56,3 +54,5 @@
 - 2026-11-30 08:34 done REVIEW P9-P13: All 21 checks pass, 0 FAIL/0 ENGINE, shutdown error gone. Fixed: magnet_bola check freed-scout guard; Magnetic hollow + lotus flower hide when Weapon Mastery is off; per-frame all-robot loops -> 0.1 s robots_near (caltrops, thorn line, chakram orbit); enemy-bolt guards in pulls/shoves/chase (anchor, coconut, gearsaw, chakram, wrench); sunstar/leafrang/mallet/seedbomb ring -> Surge rule. 5 BRIEF rules (ring, scan timers, is_projectile, mastery nodes, key exceptions incl. riverstone jump 1.25 per approved table). Open: prism rainbow area 5.2x vs 3x (LEAD/user), anchor no quake on direct hit, beehive swarm first-sting burst, P14 texts, kunai gold mastery-off assert; 2 REQUESTS (checker forces mastery_on, engine zero knockback on bolts).
 - 2026-11-30 08:40 claim P14
 - 2026-11-30 08:42 done WRITE P14: wrench (Overhaul 20 kills, Mechanic mastery, Strip Down every 3 plates when mastered), caltrops (Burr every 4th attack = 9 spikes, Golden Thistle on trips kept, Thistledown mastery). Both checks pass; see Writer's notes.
+- 2026-11-30 08:43 claim P15
+- 2026-11-30 08:53 done WRITE P15: swallow, comet, solar_spear. Reviewer: comet damage 4.3 (not 2.5) for the 3.5 dps floor; Flock/Migration extras at 50% and Shower comets at 60% damage for the 1.3x cycle rule; spear contact hits need 3 m/s and deal 35%, lunge knockback threshold 1.4; see Writer's notes.
