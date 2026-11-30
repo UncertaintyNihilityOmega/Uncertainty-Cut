@@ -9,7 +9,7 @@
 | P5 | turret_nest, sniper, fjord | written | 2026-11-30 08:17 |
 | P6 | urban | written | 2026-11-29 21:39 |
 | P7 | reef | written | 2026-11-30 08:22 |
-| P8 | foundry | open |  |
+| P8 | foundry | written | 2026-11-30 08:27 |
 | P9 | cherry, crimson | written | 2026-11-29 21:33 |
 
 ## Reviews
@@ -35,3 +35,5 @@
 - 2026-11-30 08:17 done WRITE P5: turret_nest (budget_mult 1.3), sniper (added 2.5 s hold on pillar tops), fjord (nodes up to ~3140 at level 31). See Writer's notes in packages/P5.md.
 - 2026-11-30 08:20 claim P7
 - 2026-11-30 08:22 done WRITE P7: reef (biome): check passes, DATA jelly 9, clouds 30, spires 24, spots 36, nodes ~3100 (max 3274 at level 31). Sun disc direction not visually verified.
+- 2026-11-30 08:23 claim P8
+- 2026-11-30 08:27 done WRITE P8: foundry: biome + check pass (levels 36/45, 0 FAIL). 4-station level ~3450 nodes (limit 3500). Reviewer: eyeball brightness/robot readability in a screenshot; the molten pit plane is emissive 0.9.
