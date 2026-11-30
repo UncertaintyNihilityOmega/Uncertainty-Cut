@@ -8,7 +8,7 @@
 | P4 | dunes, ambush | written | 2026-11-28 16:27 |
 | P5 | turret_nest, sniper, fjord | written | 2026-11-30 08:17 |
 | P6 | urban | written | 2026-11-29 21:39 |
-| P7 | reef | open |  |
+| P7 | reef | written | 2026-11-30 08:22 |
 | P8 | foundry | open |  |
 | P9 | cherry, crimson | written | 2026-11-29 21:33 |
 
@@ -33,3 +33,5 @@
 - 2026-11-29 21:39 done WRITE P6: urban: concrete rooftops + window grids, steel bridges, glass stub/scrapyard, broken robots, 38 backdrop towers, giant robot, dust. Nodes 2927 at L24, ~2580 at L31. Towers carry meta tower (names get renamed by Godot).
 - 2026-11-30 08:09 claim P5
 - 2026-11-30 08:17 done WRITE P5: turret_nest (budget_mult 1.3), sniper (added 2.5 s hold on pillar tops), fjord (nodes up to ~3140 at level 31). See Writer's notes in packages/P5.md.
+- 2026-11-30 08:20 claim P7
+- 2026-11-30 08:22 done WRITE P7: reef (biome): check passes, DATA jelly 9, clouds 30, spires 24, spots 36, nodes ~3100 (max 3274 at level 31). Sun disc direction not visually verified.
