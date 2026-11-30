@@ -159,9 +159,9 @@ func _pulse(p: Projectile) -> void:
 
 
 func _cut(p: Projectile, r: Robot, at: Vector3, dir: Vector3, dmg: float, kb: float) -> void:
-	var h := {"pos": at, "dir": dir, "normal": -dir, "damage": dmg, "knockback": kb,
+	var h := {"pos": at, "dir": dir, "normal": -dir, "damage": dmg, "knockback": 0.0 if r.is_projectile else kb,
 		"weakspot": false, "armor": 1.0, "part": null, "robot": r, "projectile": p,
-		"killed": false, "sharp": true, "weapon": id}
+		"killed": false, "sharp": true, "weapon": id}     # enemy bolts are cut, never pulled or pushed
 	if not r.is_projectile:
 		Skills.add(id, "hits")      # the engine only counts the first touch; pulses and orbits are hits too
 	r.take_hit(h)
@@ -184,7 +184,8 @@ func _return(p: Projectile, dt: float) -> void:
 
 # ---------------------------------------------------------------- skill
 
-var _near_frame := -1           # per-frame scratch shared by every orbiter (not per-projectile state)
+const NEAR_EVERY := 6           # physics frames (0.1 s): orbiters look robots up this often (BRIEF performance rule)
+var _near_ms := -1000           # physics frame of the last look-up; scratch shared by every orbiter
 var _near: Array = []
 
 
@@ -249,16 +250,12 @@ func _circle(kind: String) -> void:
 	Audio.play("charge", lvl.player_eye(), -4.0)
 
 
-## Robots near the player, listed once per physics frame for all orbiters.
+## Robots near the player, listed every 0.1 s for all orbiters (the reach test below uses live positions).
 func _near_robots(lvl: Level, centre: Vector3) -> Array:
-	var f := Engine.get_physics_frames()
-	if f != _near_frame:
-		_near_frame = f
-		_near = []
-		for r in lvl.robots():
-			var off := r.global_position - centre
-			if Vector2(off.x, off.z).length() <= RING_RADII[2] + ORBIT_TOUCH + 1.5 * r.scale_factor:
-				_near.append(r)
+	var now := Engine.get_physics_frames()
+	if now - _near_ms >= NEAR_EVERY or now < _near_ms:
+		_near_ms = now
+		_near = lvl.robots_near(centre, RING_RADII[2] + ORBIT_TOUCH + 3.0)
 	return _near
 
 
@@ -314,8 +311,14 @@ func mastery_tick(lvl: Level, dt: float) -> void:
 	flower.rotate_y(dt * 0.4)
 
 
+## The flower hides itself while "Weapon Mastery" is off (mastery_tick then stops moving it).
+class LotusFlower extends Node3D:
+	func _process(_dt: float) -> void:
+		visible = Skills.has_mastery("chakram")
+
+
 func _build_flower() -> Node3D:
-	var f := Node3D.new()
+	var f := LotusFlower.new()
 	f.name = "LotusFlower"
 	var pink := Color("f58ac0")
 	var white := Color("fff4f8")

@@ -86,6 +86,8 @@ func _kill(c, lvl: Level, st: Station, pos: Vector3) -> bool:
 	v.hp = 0.2
 	await c.frames(3)
 	for k in 3:
+		if not _alive(v):
+			return true      # scrapped (or freed) between throws, e.g. by a hollow
 		lvl.thrower._next_ok = 0.0
 		lvl.thrower.throw_toward(Projectile.chest(v))
 		await c.frames(40)

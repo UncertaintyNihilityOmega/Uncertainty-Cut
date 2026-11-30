@@ -157,9 +157,11 @@ func _turn_back(p: Projectile) -> void:
 
 # ---------------------------------------------------------------- skill
 
-## Purple ring: the Rhythm (0 -> 0.5 -> 1.0 over the attacks before the next multiple of 3; 1.0 = the next one is special).
+## Purple ring (BRIEF "Ring"): the Surge (hits toward Tailwind); full when the next attack is a Leaf Dance (every 3rd).
 func skill_progress() -> float:
-	return (Skills.count(id, "throws") % 3) / 2.0
+	if Skills.count(id, "throws") % 3 == 2:
+		return 1.0
+	return (Skills.count(id, "hits") % TAIL_EVERY) / float(TAIL_EVERY)
 
 
 func on_hit(_p: Projectile, h: Dictionary) -> void:

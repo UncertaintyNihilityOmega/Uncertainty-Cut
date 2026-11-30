@@ -51,6 +51,32 @@ Fixed directly (area check 17 pass, 0 FAIL, 0 ENGINE):
 - magnet_bola (LEAD, no Writer action): Overcharge fills from kills with ANY item (user design), so a bola kept in slot 2 behind a strong weapon is charged almost every time it is thrown (~3x damage per bola). If that plays too strong, the lever is CHARGE_NEEDED, not the design.
 
 ## Organizer notes for the next review (2026-11-30)
-- [ ] magnet_bola check: checks/magnet_bola.gd:90 `_kill` calls Projectile.chest on a robot that was already freed (SCRIPT ERROR at checker shutdown, after all tests passed). Guard with is_instance_valid.
-- [ ] chakram: Lotus mastery "no explosion off the flower" was checked, but confirm a robot killed INSIDE the flower explodes (6 m, 120% chakram damage) in the check.
-- [ ] leafrang: one 12th-attack spin line can trigger Tailwind alone (every blade touch is a hit). Decide if that is fine.
+- [x] magnet_bola check: checks/magnet_bola.gd:90 `_kill` calls Projectile.chest on a robot that was already freed (SCRIPT ERROR at checker shutdown, after all tests passed). Guard with is_instance_valid.
+  Fixed (REVIEW P9-P13): _kill returns before each throw when the scout is already gone; area check has no shutdown error now.
+- [x] chakram: Lotus mastery "no explosion off the flower" was checked, but confirm a robot killed INSIDE the flower explodes (6 m, 120% chakram damage) in the check.
+  Already proven: the check scraps a scout on the flower and a 99-hp scout 2 m away loses 1.08 (= 1.2 x 0.9), 0.00 off the flower.
+- [x] leafrang: one 12th-attack spin line can trigger Tailwind alone (every blade touch is a hit). Decide if that is fine.
+  Decided fine (REVIEW P9-P13): Tailwind is speed only (no damage), the line comes every 12th attack and needs a crowd round you to land 30 touches; a reward, not a balance problem.
+
+## REVIEW P9-P13 (2026-11-30)
+Read: every unit of P9 (chakram, coconut, wrench, caltrops), P10 (chakram, magnet_bola; kunai is the LEAD's gold), P11 (sunstar, leafrang, mallet, seedbomb), P12 (thornspear, gearsaw, bamboo_darts, riverstone), P13 (beehive, anchor, prism, coconut), the Writer's notes, plan.json skill table (user-approved today), core/skills.gd (mastery_on setting), robot.take_hit, level.robots_near.
+Mastery: every unit goes through `on_mastery()` + `Skills.add_mastery_buff` and reads `Skills.has_mastery(id)` where the layer runs; no unit touches Save.data. Texts match the table.
+Recomputed (kunai 5.77): chakram 6.0 one robot (1.04x); coconut 2.9/0.8 = 3.63 (0.63x), Bounce cycle 1.17x, Coconut Milk x1.2 damage up half the time = 1.10x (inside the Surge rule; a dps test is not needed, `Skills.mult("damage") == 1.2` is asserted); wrench 3.6; caltrops (0.8 + 2 inner spikes 2.4) / 0.7 = 4.57, spikes capped by the 0.4 s trip gap (≤ 3 dps); magnet_bola 3.67 (pairs and hollows crowd only, user design); gearsaw 3.56, Full Throttle x1.3 half the time = 1.15x; bamboo_darts Grove: 5 darts only on a crowd (8° extras miss one robot at 12 m), 1.33x crowd; thornspear 4.84; riverstone 4.0; beehive Swarm +2 dps to robots within 3 m of you, ~1.25x; prism melee 7.14 (1.24x); anchor 4.5.
+Fixed directly (area check 21 pass, 0 FAIL, 0 ENGINE; the shutdown SCRIPT ERROR is gone):
+- magnet_bola: the Magnetic hollow kept pulling/hurting at its last spot when "Weapon Mastery" is switched off mid-run (mastery_tick stops); it now hides itself while `Skills.has_mastery` is false. Check: freed-scout guard in `_kill` (line 90).
+- chakram: the lotus flower hides itself while the Mastery is off (inner class LotusFlower); orbiters listed every robot every physics frame -> `robots_near` every 6 frames; hover/orbit cuts give enemy bolts no pull/knockback.
+- caltrops: each field looped over every robot every frame (up to ~14 fields) -> `robots_near(centre)` every 0.1 s; enemy bolts skipped.
+- thornspear: ThornLine looped every robot every frame -> every 0.1 s; enemy bolts skipped.
+- coconut: splash shoved enemy bolts -> skipped; a hit on a bolt no longer cracks/splashes.
+- anchor: Undertow pulled enemy bolts -> skipped. gearsaw: the ricochet could chase an enemy bolt -> skipped. wrench: on_hit returns on enemy bolts.
+- sunstar, leafrang, mallet, seedbomb: the ring showed the Rhythm fill; now 1.0 when the next attack is special (or storm/Mainspring runs), else the Surge counter (BRIEF "Ring").
+Rules added to BRIEF (seen 2+ times): Ring formula, 0.1 s scan timers, is_projectile in moving/slowing loops, mastery nodes hide when the Mastery is off, mastery key exceptions (riverstone jump x1.25 is in the user-approved table, kept).
+REQUESTS: checker should force the mastery_on setting during checks; optional engine-side zero knockback on enemy bolts (Fx.explode still shoves them).
+
+### Open items (Writers / LEAD)
+- [ ] prism (LEAD): Rainbow Edge scales reach AND arc by 1.73, so the area is 1.73^3 = 5.2x, not the table's "3x area". For exactly 3x either reach x1.73 with the arc kept at 120°, or both x1.44 (3.46 m, 173°). User design: confirm with the user before changing RAINBOW_SCALE.
+- [ ] anchor: a direct robot hit makes no shockwave (on_world_hit returns when the anchor is already spent after the robot hit), while the description says it "shakes the floor under its neighbours". Make on_hit start the quake at the robot's feet (exclude the hit robot, as now) and add a check: anchor hits scout A, scout B 2 m away loses QUAKE_DAMAGE.
+- [ ] anchor (no action): with Deep Anchor the quake reaches 4.0 m because robots_near / Fx.explode add 0.5 m slack; nominal 3.5 m is inside the cap. Accepted.
+- [ ] wrench, caltrops (P14 Writer): skill_name / skill_text are still the old one-layer format; P14 adds Surge + Mastery, follow the new BRIEF Ring rule (wrench and caltrops rings show the Rhythm charge only today).
+- [ ] beehive: the 4 Swarm bees all sting at once when a robot first comes in range (their timers wait at 0.1 s), so the first second deals 2.0 instead of 0.5 per 0.25 s; stagger them again on first contact (set `_stings[i] = i * 0.25` when `best == null`) so the DATA line reads ~4.5 in 2.2 s, not 5.5.
+- [ ] kunai check (LEAD, gold): add one assert that with `Settings` mastery_on false `Skills.has_mastery("kunai")` is false and Ninja's buff is not in `Skills.all_buffs()`, so the gold shows Writers how to test the switch.

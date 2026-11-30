@@ -92,7 +92,7 @@ func _next_target(p: Projectile, h: Dictionary) -> Robot:
 	var best: Robot = null
 	var best_d: float = RICOCHET_RANGE
 	for r in lvl.robots():
-		if not is_instance_valid(r) or r.dead or r == h.robot or p.hit_robots.has(r):
+		if not is_instance_valid(r) or r.dead or r.is_projectile or r == h.robot or p.hit_robots.has(r):
 			continue
 		var d: float = r.global_position.distance_to(from)
 		if d < best_d:

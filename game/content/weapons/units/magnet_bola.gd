@@ -101,6 +101,7 @@ class BolaHollow extends Node3D:
 	var dir := Vector3.FORWARD
 	var speed := 0.0              # purple only
 	var range_left := 0.0
+	var mastery_of := ""          # the Magnetic hollow: hides itself while that Mastery is off (setting)
 	var _mi: MeshInstance3D
 	var _scan := 0.0
 	var _near: Array = []
@@ -138,6 +139,8 @@ class BolaHollow extends Node3D:
 		queue_free()
 
 	func _physics_process(dt: float) -> void:
+		if mastery_of != "" and enabled and not Skills.has_mastery(mastery_of):
+			set_enabled(false)      # mastery_tick stops when "Weapon Mastery" is turned off
 		if not enabled:
 			return
 		var lvl: Level = Game.level
@@ -475,6 +478,7 @@ func mastery_tick(lvl: Level, _dt: float) -> void:
 		hol.push = HOLLOW_PUSH
 		hol.stop = HOLLOW_STOP
 		hol.weapon_id = id
+		hol.mastery_of = id
 		hol.name = "MagneticHollow"
 		hol.set_enabled(false)
 		lvl.shots_root.add_child(hol)

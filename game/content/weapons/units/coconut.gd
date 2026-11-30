@@ -82,7 +82,10 @@ func build_mesh() -> Node3D:
 # ---------------------------------------------------------------- contacts
 
 func on_hit(p: Projectile, h: Dictionary) -> void:
-	var done := _contact(p, h.pos, h.get("robot", null))
+	var hr = h.get("robot", null)
+	if hr != null and is_instance_valid(hr) and hr.is_projectile:
+		return      # an enemy bolt is cut, no splash (BRIEF)
+	var done := _contact(p, h.pos, hr)
 	if done:
 		p.finish()
 	else:
@@ -149,8 +152,8 @@ func _splash(at: Vector3, radius: float, push: float, dmg: float, direct) -> voi
 	Fx.sparks(at, MILK, 8, 4.0)
 	Audio.play("splash", at, -2.0)
 	for r in lvl.robots():
-		if not is_instance_valid(r) or r.dead:
-			continue
+		if not is_instance_valid(r) or r.dead or r.is_projectile:
+			continue      # enemy bolts are never slowed or shoved
 		var off: Vector3 = r.global_position - at
 		if Vector2(off.x, off.z).length() > radius * maxf(1.0, r.scale_factor) or absf(r.global_position.y - floor_y) > 2.5:
 			continue

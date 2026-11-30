@@ -208,9 +208,11 @@ class Splash extends Node3D:
 
 # ---------------------------------------------------------------- skill
 
-## Purple ring: full when the next bomb is the 5th.
+## Purple ring (BRIEF "Ring"): the Surge (kills toward Bloom Season); full when the next bomb is the 5th (Brood).
 func skill_progress() -> float:
-	return (Skills.count(id, "throws") % BROOD_EVERY) / float(BROOD_EVERY - 1)
+	if Skills.count(id, "throws") % BROOD_EVERY == BROOD_EVERY - 1:
+		return 1.0
+	return (Skills.count(id, "kills") % BLOOM_EVERY) / float(BLOOM_EVERY)
 
 
 ## Surge: every 15 kills by this item (its splashes count).

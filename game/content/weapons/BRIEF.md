@@ -157,3 +157,18 @@ plan.json `units[].skill`). Infusions keep one effect, no skill, no mastery.
 - (REVIEW P5-P8) Lingering ground areas (splash, honey, caltrops, spores) do not stack damage: a robot
   takes an item's area damage at most once per tick time however many areas overlap (robot meta with
   `r.age`, see seedbomb `seed_splash_ready`). Statuses (slow) may refresh.
+- (REVIEW P9-P13) The ring is `1.0` when the next attack is the Rhythm special (or while a Surge state that
+  changes every attack runs), else the **Surge** counter `count % M / M`. Never the Rhythm's fill
+  (`throws % N / (N - 1)`). Sunstar, leafrang, mallet and seed bomb all showed the Rhythm fill.
+- (REVIEW P9-P13) Every node that looks for robots in `_process` / `_physics_process` (ground areas, lines,
+  orbiters, auras) keeps its own `_scan` timer of 0.1 s (or every 6 physics frames) and uses
+  `robots_near` around its centre. Caltrops fields, the thorn line and chakram orbiters looped over every
+  robot every frame.
+- (REVIEW P9-P13) Every loop over robots that pulls, pushes, shoves, slows or chases skips `r.is_projectile`
+  (anchor Undertow, coconut splash, gear saw ricochet target, chakram hover pull missed it). Damage alone
+  may hit enemy bolts.
+- (REVIEW P9-P13) Mastery nodes that live outside the weapon (lotus flower, Magnetic hollow) hide and stop
+  themselves while `Skills.has_mastery(id)` is false: with "Weapon Mastery" off the engine stops calling
+  `mastery_tick`, and a node left behind kept pulling robots (magnet bola) or stayed on the floor (chakram).
+- (REVIEW P9-P13) Mastery key exceptions from the user-approved table (2026-11-30): riverstone jump x1.25,
+  chakram projectile speed x1.2 and jump x2.0, kunai Ninja. Everything else stays at ≤ +15% per key.

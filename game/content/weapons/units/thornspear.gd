@@ -243,6 +243,7 @@ class ThornLine extends Node3D:
 	var tick_damage := 0.5
 	var spots: Array[Vector3] = []
 	var _age := 0.0
+	var _scan := 0.0
 	var _done := {}
 
 	func add_thorn(floor_pos: Vector3) -> void:
@@ -267,8 +268,12 @@ class ThornLine extends Node3D:
 		var lvl: Level = Game.level
 		if lvl == null or not is_instance_valid(lvl):
 			return
+		_scan -= dt
+		if _scan > 0.0:
+			return
+		_scan = 0.1               # BRIEF performance rule: robots looked up at most every 0.1 s
 		for r in lvl.robots():
-			if not is_instance_valid(r) or r.dead or _done.has(r.get_instance_id()):
+			if not is_instance_valid(r) or r.dead or r.is_projectile or _done.has(r.get_instance_id()):
 				continue
 			for s in spots:
 				var off: Vector3 = r.global_position - s

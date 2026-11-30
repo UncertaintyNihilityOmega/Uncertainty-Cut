@@ -135,8 +135,8 @@ func _pull(at: Vector3) -> void:
 	if lvl == null or not is_instance_valid(lvl):
 		return
 	for r in lvl.robots_near(at, PULL_RADIUS):
-		if not is_instance_valid(r) or r.dead or r.boss:
-			continue
+		if not is_instance_valid(r) or r.dead or r.boss or r.is_projectile:
+			continue      # enemy bolts are never pulled (BRIEF)
 		var to: Vector3 = at - r.global_position
 		to.y = 0.0
 		var dist: float = to.length()

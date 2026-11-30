@@ -86,11 +86,12 @@ func _storm_on() -> bool:
 	return until > now and until <= now + MASTERY_STORM_MS  # a stale value from an older session does not count
 
 
-## Purple ring: throws since the last storm out of 29 (full = the next star opens it); full while the storm runs.
+## Purple ring (BRIEF "Ring"): the Surge (hits toward Halo); full while the storm runs and when the
+## next star opens it (the Rhythm charges the next attack).
 func skill_progress() -> float:
-	if _storm_on():
+	if _storm_on() or Skills.count(id, "throws") % STORM_EVERY == STORM_EVERY - 1:
 		return 1.0
-	return minf(1.0, Skills.count(id, "throws") / float(STORM_EVERY - 1))   # full on the 29th: the next star opens the storm
+	return (Skills.count(id, "hits") % HALO_EVERY) / float(HALO_EVERY)
 
 
 ## The 30th star opens the storm. While it runs every star pierces 3 robots and the

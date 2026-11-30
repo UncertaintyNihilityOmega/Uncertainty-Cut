@@ -113,6 +113,8 @@ func _scatter(p: Projectile, at: Vector3) -> void:
 	field.trip_gap = TRIP_GAP
 	field.burst_radius = GOLD_BURST_RADIUS
 	field.burst_damage = GOLD_BURST_DAMAGE * p.damage_mult
+	field.centre = at
+	field.reach = SCATTER_RADIUS + TRIP_DIST + 1.5
 	lvl.shots_root.add_child(field)
 	var space := lvl.get_world_3d().direct_space_state
 	for off in layout(GOLD_SPIKES if golden else SPIKES):
@@ -140,6 +142,10 @@ class Field extends Node3D:
 	var burst_radius := 1.5
 	var burst_damage := 1.5
 	var spikes: Array = []          # {"pos": Vector3, "node": Node3D, "used": bool}
+	var centre := Vector3.ZERO      # landing spot; robots are looked up around it
+	var reach := 4.5                # look-up radius: the scatter ring + trip distance + robot size
+	const SCAN_EVERY := 0.1
+	var _scan := 0.0
 	var _t := 0.0
 
 	func _ready() -> void:
@@ -171,8 +177,12 @@ class Field extends Node3D:
 		var lvl: Level = Game.level
 		if lvl == null or not is_instance_valid(lvl):
 			return
-		for r in lvl.robots():
-			if not is_instance_valid(r) or r.dead or r.flying:
+		_scan -= dt
+		if _scan > 0.0:
+			return
+		_scan = SCAN_EVERY        # BRIEF performance rule: robots_near at most every 0.1 s
+		for r in lvl.robots_near(centre, reach):
+			if not is_instance_valid(r) or r.dead or r.flying or r.is_projectile:
 				continue
 			if r.age < float(r.get_meta("caltrop_ready", -1.0)):
 				continue

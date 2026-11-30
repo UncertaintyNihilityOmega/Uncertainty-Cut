@@ -108,12 +108,13 @@ func on_world_hit(p: Projectile, res: Dictionary) -> bool:
 
 # ---------------------------------------------------------------- skill
 
-## Purple ring: the Rhythm (1.0 = the next mallet is wound up); full while Mainspring runs.
+## Purple ring (BRIEF "Ring"): the Surge (hits toward Mainspring); full while Mainspring runs and
+## when the next mallet is wound up (Overwind).
 func skill_progress() -> float:
-	if Skills.has_buff("Mainspring"):
-		return 1.0
 	var every := _every()
-	return (Skills.count(id, "throws") % every) / float(every - 1)
+	if Skills.has_buff("Mainspring") or Skills.count(id, "throws") % every == every - 1:
+		return 1.0
+	return (Skills.count(id, "hits") % SPRING_EVERY) / float(SPRING_EVERY)
 
 
 func _every() -> int:

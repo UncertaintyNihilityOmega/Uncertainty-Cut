@@ -73,6 +73,8 @@ static func _has_shield(r: Robot) -> bool:
 
 func on_hit(p: Projectile, h: Dictionary) -> void:
 	var r = h.get("robot", null)
+	if r != null and is_instance_valid(r) and r.is_projectile:
+		return      # enemy bolts: no plates, no strip (BRIEF)
 	if r != null and is_instance_valid(r) and not r.dead:
 		var part = h.get("part", null)
 		var dir: Vector3 = h.get("dir", Vector3.FORWARD)
