@@ -2,6 +2,10 @@ extends WeaponDef
 ## Cannon Coconut: a brass-banded coconut lobbed in a heavy arc. It cracks on the first
 ## robot or floor it touches and the milk splashes: everything within 3 m is slowed and
 ## shoved back. Built to break up a rush and clear space, not for single targets.
+## Skills v0.6:
+##   Rhythm  "Bounce": every 3rd attack bounces twice more, each bounce a small splash
+##   Surge   "Coconut Milk": every 15 kills, 20 s of +20% damage and a milk splash that slows 60%
+##   Mastery "Palm Shade": -10% damage taken for good, and Bounce comes every 2nd attack
 
 const SPLASH_RADIUS := 3.0    # metres, under the 3.5 m cap
 const SPLASH_PUSH := 8.0      # knockback of the splash (robots shoved away from the crack)
@@ -16,6 +20,15 @@ const REBOUND_BACK := 2.0     # off a robot the coconut hops back and up
 const REBOUND_UP := 6.0
 const SKILL_GLOW := Color("a46bff")
 const MILK := Color("f4f1e6")
+const MASTERY_BOUNCE_EVERY := 2   # Bounce every 2nd coconut once mastered
+# surge: Coconut Milk
+const MILK_EVERY := 15            # kills
+const MILK_SECS := 20.0
+const MILK_MULTS := {"damage": 1.2}
+const MILK_COLOR := Color("f5f0e1")
+const MILK_SLOW_FACTOR := 0.4     # 60% slower while Coconut Milk is up (still SLOW_TIME)
+# mastery: Palm Shade
+const PALM_MULTS := {"damage_taken": 0.9}
 
 
 func _init() -> void:
@@ -40,8 +53,11 @@ func _init() -> void:
 	trail_color = Color(0.95, 0.9, 0.75, 0.55)
 	sound_throw = "throw_heavy"
 	sound_hit = "thud_heavy"
-	skill_name = "Bounce"
-	skill_text = "Every 3rd coconut does not crack at once: it bounces twice more, each bounce a small splash, and cracks on the 3rd contact."
+	skill_name = "Bounce + Coconut Milk"
+	skill_text = "Every 3rd attack: the coconut bounces twice more, each bounce a small splash. Every 15 kills: 20 s of Coconut Milk, +20% damage and the splash slows 60%."
+	mastery_kills = 200
+	mastery_name = "Palm Shade"
+	mastery_text = "-10% damage taken for good; every 2nd coconut bounces."
 
 
 func build_mesh() -> Node3D:
@@ -120,6 +136,7 @@ func _splash(at: Vector3, radius: float, push: float, dmg: float, direct) -> voi
 	var lvl: Level = Game.level
 	if lvl == null or not is_instance_valid(lvl) or lvl.shots_root == null:
 		return
+	var slow_factor: float = MILK_SLOW_FACTOR if Skills.has_buff("Coconut Milk") else SLOW_FACTOR
 	var floor_y := at.y
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 4.0, 1)
 	var hit := lvl.get_world_3d().direct_space_state.intersect_ray(q)
@@ -137,7 +154,7 @@ func _splash(at: Vector3, radius: float, push: float, dmg: float, direct) -> voi
 		var off: Vector3 = r.global_position - at
 		if Vector2(off.x, off.z).length() > radius * maxf(1.0, r.scale_factor) or absf(r.global_position.y - floor_y) > 2.5:
 			continue
-		r.add_status("slow", SLOW_TIME, {"factor": SLOW_FACTOR})
+		r.add_status("slow", SLOW_TIME, {"factor": slow_factor})
 		if r == direct:
 			continue
 		var dir := Vector3(off.x, 0.0, off.z)
@@ -188,13 +205,33 @@ class Ring extends Node3D:
 
 # ---------------------------------------------------------------- skill
 
-## Purple ring: full when the next coconut is the 3rd.
+func _cycle() -> int:
+	return MASTERY_BOUNCE_EVERY if Skills.has_mastery(id) else BOUNCE_EVERY
+
+
+## Purple ring: the Surge (kills toward Coconut Milk); full instead when the next coconut is a Bounce.
 func skill_progress() -> float:
-	return (Skills.count(id, "throws") % BOUNCE_EVERY) / float(BOUNCE_EVERY - 1)
+	var c: int = _cycle()
+	if Skills.count(id, "throws") % c == c - 1:
+		return 1.0
+	return (Skills.count(id, "kills") % MILK_EVERY) / float(MILK_EVERY)
+
+
+## Surge: every 15 kills (the coconut's own, splash victims included).
+func on_any_kill(r: Robot, by: String) -> void:
+	if by != id or not Skills.every(Skills.count(id, "kills"), MILK_EVERY):
+		return
+	Skills.add_buff("Coconut Milk", MILK_SECS, MILK_MULTS, MILK_COLOR)
+	Fx.sparks(r.global_position + Vector3.UP, MILK_COLOR, 12, 4.0)
+	Audio.play("splash", r.global_position, -4.0)
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, PALM_MULTS, MILK_COLOR)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if not Skills.every(Skills.count(id, "throws"), BOUNCE_EVERY):
+	if not Skills.every(Skills.count(id, "throws"), _cycle()):
 		return
 	for p in shots:
 		p.data["bouncy"] = true

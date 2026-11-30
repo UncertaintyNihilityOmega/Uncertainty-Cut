@@ -1,12 +1,37 @@
 extends RefCounted
 ## Cannon Coconut: a crack slows two scouts and shoves them; the 3rd coconut bounces
 ## and makes 3 splashes (a plain one only 1).
+## Surge "Coconut Milk": the 15th kill gives damage x1.2 for 20 s and the splash then slows x0.4.
+## Mastery "Palm Shade": the 200th kill gives damage_taken x0.9 for good and Bounce every 2nd coconut.
 
 
 func _park(lvl: Level) -> void:
 	for r in lvl.robots():
 		r.set_physics_process(false)
 		r.global_position += Vector3(0, 80, 0)
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+func _kill_with_coconut(c, lvl: Level, st: Station, at: Vector3) -> void:
+	var victim: Robot = st.spawn_robot("scout", at)
+	victim.active = false
+	victim.max_hp = 1.0
+	victim.hp = 1.0
+	await c.frames(3)
+	for i in 3:
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(victim))
+		await c.frames(70)
+		if not is_instance_valid(victim) or victim.dead:
+			break
 
 
 func _alive(r) -> bool:
@@ -123,6 +148,74 @@ func run(c) -> Array:
 	if w.gravity != 12.0 or w.hit_radius != 0.0:
 		errs.append("the shared def was changed at runtime")
 	slab.queue_free()
-	Save.data.skills = {}
+	await c.frames(5)
+
+	# ---- Surge: the 15th kill starts Coconut Milk, and the splash slows 60%
+	_park(lvl)
+	_clear(lvl)
+	Skills.put("coconut", "kills", 14)
+	var ring14: float = w.skill_progress()
+	await _kill_with_coconut(c, lvl, st, st.to_world(Vector3(0, 0, -3.5)))
+	var kills_now: int = Skills.count("coconut", "kills")
+	var dmg_mult: float = Skills.mult("damage")
+	var left_m: float = Skills.buff_left("Coconut Milk")
+	await c.frames(40)
+	var factor := 1.0
+	var milk_dur := 0.0
+	var target: Robot = st.spawn_robot("scout", spot)
+	target.active = false
+	target.max_hp = 99.0
+	target.hp = 99.0
+	await c.frames(10)
+	for k in 3:
+		Skills.put("coconut", "throws", 0)      # the next throw is a plain 1st coconut
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(spot)
+		for i in 70:
+			await c.frames(1)
+			if _alive(target) and target.has_status("slow"):
+				factor = minf(factor, float(target.statuses["slow"].get("factor", 1.0)))
+		if factor < 1.0:
+			break
+	print("DATA coconut surge: ring at 14 kills %.2f, kills %d, damage x%.2f, buff %.1f s, splash slow factor %.2f (plain %.2f) for %.0f s" % [ring14, kills_now, dmg_mult, left_m, factor, w.SLOW_FACTOR, w.SLOW_TIME])
+	if kills_now != 15:
+		errs.append("the test kill left %d kills (expected 15)" % kills_now)
+	if absf(dmg_mult - 1.2) > 0.01 or left_m > 20.0 or left_m < 15.0:
+		errs.append("the 15th kill gave damage x%.2f for %.1f s (expected 1.2 for 20)" % [dmg_mult, left_m])
+	if absf(factor - 0.4) > 0.01:
+		errs.append("with Coconut Milk the splash slows to x%.2f (expected 0.4)" % factor)
+	if is_instance_valid(target):
+		target.queue_free()
+
+	# ---- Mastery: the 200th kill gives Palm Shade, and every 2nd coconut bounces
+	await c.frames(3)
+	_clear(lvl)
+	var cyc_before: int = w._cycle()
+	Save.data["kills_total"] = {"coconut": w.mastery_kills - 1}
+	await _kill_with_coconut(c, lvl, st, st.to_world(Vector3(0, 0, -3.5)))
+	var mastered: bool = Skills.has_mastery("coconut")
+	var perm: float = Skills.buff_left("Palm Shade")
+	var taken: float = Skills.mult("damage_taken")
+	var cyc_after: int = w._cycle()
+	Skills.put("coconut", "throws", 0)
+	lvl.thrower._next_ok = 0.0
+	var second: Array = lvl.thrower.throw_toward(spot)       # throws 0 -> 1: plain
+	var first_bouncy: bool = second.size() > 0 and second[0].data.get("bouncy", false)
+	var ring1: float = w.skill_progress()
+	await c.frames(70)
+	lvl.thrower._next_ok = 0.0
+	var shots2: Array = lvl.thrower.throw_toward(spot)       # throws 1 -> 2: bounces
+	var second_bouncy: bool = shots2.size() > 0 and shots2[0].data.get("bouncy", false)
+	print("DATA coconut mastery: lifetime %d mastered %s, Palm Shade left %s damage_taken x%.2f, cycle %d -> %d, ring after a plain coconut %.2f, 1st bounces %s, 2nd bounces %s" % [Skills.lifetime_kills("coconut"), str(mastered), str(perm), taken, cyc_before, cyc_after, ring1, str(first_bouncy), str(second_bouncy)])
+	if not mastered or perm != INF:
+		errs.append("Mastery did not give a permanent Palm Shade (mastered %s, left %s)" % [str(mastered), str(perm)])
+	if absf(taken - 0.9) > 0.01:
+		errs.append("Palm Shade damage_taken is x%.2f (expected 0.9)" % taken)
+	if cyc_before != 3 or cyc_after != 2 or ring1 < 0.99:
+		errs.append("Bounce cycle %d -> %d, ring %.2f (expected 3 -> 2, ring 1.0)" % [cyc_before, cyc_after, ring1])
+	if first_bouncy or not second_bouncy:
+		errs.append("after Mastery the 1st coconut bounces %s and the 2nd %s (expected false / true)" % [str(first_bouncy), str(second_bouncy)])
+	await c.frames(100)
+	_clear(lvl)
 	await c.free_level(lvl)
 	return errs

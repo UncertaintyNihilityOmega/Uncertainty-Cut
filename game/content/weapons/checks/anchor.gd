@@ -1,11 +1,50 @@
 extends RefCounted
 ## An anchor dropped between three scouts: the floor crash must hurt at least two of them.
+## Surge "Deep Anchor": the 15th kill gives damage_taken x0.7 for 20 s and a 3.5 m shockwave (a scout
+## 3.7 m from the impact is hurt only with the buff; the engine adds 0.5 m slack to every radius).
+## Mastery "Moss Heart": the 200th kill gives damage_taken x0.9 for good and Undertow every 3rd anchor.
 
 
 func _park(lvl: Level) -> void:
 	for r in lvl.robots():
 		r.set_physics_process(false)
 		r.global_position += Vector3(0, 80, 0)
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+func _throw_at(c, lvl: Level, aim: Vector3) -> Vector3:
+	var spot: Array = [Vector3.INF]
+	lvl.thrower._next_ok = 0.0
+	var p: Projectile = lvl.thrower.throw_toward(aim)[0]
+	p.tree_exiting.connect(func(): spot[0] = p.global_position)
+	for i in 150:
+		if not is_instance_valid(p):
+			break
+		await c.frames(1)
+	await c.frames(10)
+	return spot[0]
+
+
+func _kill_with_anchor(c, lvl: Level, st: Station, at: Vector3) -> void:
+	var victim: Robot = st.spawn_robot("scout", at)
+	victim.active = false
+	victim.max_hp = 1.0
+	victim.hp = 1.0
+	await c.frames(3)
+	for i in 3:
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(victim))
+		await c.frames(70)
+		if not is_instance_valid(victim) or victim.dead:
+			break
 
 
 func run(c) -> Array:
@@ -87,6 +126,71 @@ func run(c) -> Array:
 		errs.append("the scouts were pulled only %.2f m closer before the shockwave (expected 1.5+)" % closer)
 	if hurt_at[0] < 0 or hurt_at[1] < 0:
 		errs.append("the shockwave did not hurt both pulled scouts (%d / %d)" % [hurt_at[0], hurt_at[1]])
-	Save.data.skills = {}
+	# ---- Surge: the 15th kill starts Deep Anchor
+	for r in [pa, pb]:
+		if is_instance_valid(r):
+			r.queue_free()
+	_clear(lvl)
+	Skills.put("anchor", "kills", 14)
+	var ring14: float = w.skill_progress()
+	await _kill_with_anchor(c, lvl, st, st.to_world(Vector3(0, 0, -3.0)))
+	var kills_now: int = Skills.count("anchor", "kills")
+	var taken: float = Skills.mult("damage_taken")
+	var left_d: float = Skills.buff_left("Deep Anchor")
+	# the anchor lands on the aimed floor point: put a scout 3.7 m from it (a first throw lets the floor settle)
+	var aim3: Vector3 = st.to_world(Vector3(0, 0, -2.5))
+	Skills.remove_buff("Deep Anchor")
+	await _throw_at(c, lvl, aim3)
+	var land: Vector3 = aim3
+	var edge: Robot = st.spawn_robot("scout", land + Vector3(3.7, 0, 0))
+	edge.active = false
+	edge.max_hp = 99.0
+	edge.hp = 99.0
+	edge.set_physics_process(false)
+	edge.global_position = Vector3(land.x + 3.7, land.y - 0.15, land.z)
+	await c.frames(3)
+	var d_edge: float = edge.global_position.distance_to(land)
+	await _throw_at(c, lvl, aim3)
+	var loss_plain: float = 99.0 - edge.hp
+	Skills.add_buff("Deep Anchor", w.DEEP_SECS, w.DEEP_MULTS, w.DEEP_COLOR)
+	await _throw_at(c, lvl, aim3)
+	var loss_deep: float = 99.0 - edge.hp
+	print("DATA anchor surge: ring at 14 kills %.2f, kills %d, damage_taken x%.2f, buff %.1f s, scout %.2f m from the impact lost %.2f without the buff and %.2f with it" % [ring14, kills_now, taken, left_d, d_edge, loss_plain, loss_deep])
+	if kills_now != 15:
+		errs.append("the test kill left %d kills (expected 15)" % kills_now)
+	if absf(taken - 0.7) > 0.01 or left_d > 20.0 or left_d < 15.0:
+		errs.append("the 15th kill gave damage_taken x%.2f for %.1f s (expected 0.7 for 20)" % [taken, left_d])
+	if loss_plain > 0.01:
+		errs.append("a scout %.2f m from the impact was hurt without Deep Anchor (%.2f)" % [d_edge, loss_plain])
+	if loss_deep <= 0.01:
+		errs.append("Deep Anchor's 3.5 m shockwave did not reach a scout %.2f m from the impact" % d_edge)
+	if is_instance_valid(edge):
+		edge.queue_free()
+
+	# ---- Mastery: the 200th kill gives Moss Heart and Undertow every 3rd anchor
+	_clear(lvl)
+	var cyc_before: int = w._cycle()
+	Save.data["kills_total"] = {"anchor": w.mastery_kills - 1}
+	await _kill_with_anchor(c, lvl, st, st.to_world(Vector3(0, 0, -3.0)))
+	var mastered: bool = Skills.has_mastery("anchor")
+	var perm: float = Skills.buff_left("Moss Heart")
+	var taken_m: float = Skills.mult("damage_taken")
+	var cyc_after: int = w._cycle()
+	Skills.put("anchor", "throws", 2)
+	var ring3: float = w.skill_progress()
+	lvl.thrower._next_ok = 0.0
+	var p3: Projectile = lvl.thrower.throw_toward(st.to_world(Vector3(0, 0, -2.5)))[0]
+	var third: bool = p3.data.get("undertow", false)
+	print("DATA anchor mastery: lifetime %d mastered %s, Moss Heart left %s damage_taken x%.2f, cycle %d -> %d, ring before the 3rd %.2f, 3rd anchor pulls %s" % [Skills.lifetime_kills("anchor"), str(mastered), str(perm), taken_m, cyc_before, cyc_after, ring3, str(third)])
+	if not mastered or perm != INF:
+		errs.append("Mastery did not give a permanent Moss Heart (mastered %s, left %s)" % [str(mastered), str(perm)])
+	if absf(taken_m - 0.9) > 0.01:
+		errs.append("Moss Heart damage_taken is x%.2f (expected 0.9)" % taken_m)
+	if cyc_before != 4 or cyc_after != 3 or ring3 < 0.99:
+		errs.append("Undertow cycle %d -> %d, ring %.2f (expected 4 -> 3, ring 1.0)" % [cyc_before, cyc_after, ring3])
+	if not third:
+		errs.append("the 3rd anchor after Mastery did not pull (Undertow)")
+	await c.frames(40)
+	_clear(lvl)
 	await c.free_level(lvl)
 	return errs

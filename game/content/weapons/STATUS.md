@@ -14,7 +14,7 @@
 | P10 | kunai, chakram, magnet_bola | written | 2026-11-29 21:38 |
 | P11 | sunstar, leafrang, mallet, seedbomb | written | 2026-11-29 21:44 |
 | P12 | thornspear, gearsaw, bamboo_darts, riverstone | written | 2026-11-29 21:56 |
-| P13 | beehive, anchor, prism, coconut | open |  |
+| P13 | beehive, anchor, prism, coconut | written | 2026-11-30 08:15 |
 | P14 | wrench, caltrops | open |  |
 | P15 | swallow, comet, solar_spear | open |  |
 | P16 | echo, tide, gale | open |  |
@@ -25,8 +25,6 @@
 - 2026-11-29 01:25: REVIEW P5-P8 — 12 units read; user designs match P6/P8; fixed sunstar storm 3->2 s (1.36x->1.28x, cooldown keeps mults, ring), seedbomb splash no longer stacks, leafrang spin reset per 120 deg + fan keeps aim pitch, flaky magnet_bola check; bamboo 1.33x crowd-only accepted; 4 open items; 3 BRIEF rules
 
 ## Log
-- 2026-11-28 09:20 claim P1
-- 2026-11-28 09:24 done WRITE P1: sunstar, leafrang, mallet. Leafrang deviates from the package: late curve, 0.5 s/15 m range, slow-start homing return (see Writer's notes). Mallet adds a small shockwave shove.
 - 2026-11-28 09:25 claim P2
 - 2026-11-28 09:30 done WRITE P2: seedbomb, thornspear, storm. Thornspear roots every robot hit (not only the last) so a single hit roots; see Writer's notes. Seedbomb bursts ~2 m before the aimed floor point because of hit_radius 0.2 and the descending arc.
 - 2026-11-28 09:34 claim P3
@@ -55,3 +53,5 @@
 - 2026-11-29 21:44 done WRITE P11: sunstar, leafrang, mallet, seedbomb: Surge + Mastery added, checks pass. Review: leafrang Tailwind can be reached by one 12th-attack spin line (each blade touch is a hit); Gardener Brood angles 20/35 deg (50 left the platform); Mainspring has no mults (name only); Halo aura check waits wall-clock.
 - 2026-11-29 21:48 claim P12
 - 2026-11-29 21:56 done WRITE P12: thornspear (Thorn Rain, Briar), gearsaw (Full Throttle, Gearhead), bamboo_darts (Bamboo Grove, Hawk Eye), riverstone (Flood, Stepping Stones). Stepping Stones jump 1.25 exceeds +15% rule (package number). Bamboo extras fix double projectile_speed. See packages/P12.md notes.
+- 2026-11-30 08:09 claim P13
+- 2026-11-30 08:15 done WRITE P13: beehive (Swarm helper + Beekeeper aura), anchor (Deep Anchor radius 3.5, Moss Heart), prism (120 deg / 2.4 m swipe, Glint, Spectrum), coconut (Coconut Milk slow 0.4, Palm Shade). Reviewer: anchor check uses 3.7 m not 3.2/2.8 m because the engine adds 0.5 m slack to blast radii; see Writer's notes.

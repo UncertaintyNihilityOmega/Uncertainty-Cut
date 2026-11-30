@@ -3,12 +3,38 @@ extends RefCounted
 ## together take at least 2 hp off scouts standing apart from the burst.
 ## Skill "Queen's Brood": the 6th hive makes 6 bees + a Queen Bee (3x life) and a honey pool
 ## that slows a scout inside it to 0.55x or less; the 7th hive is a normal one again.
+## Surge "Swarm": the 20th kill starts the buff and ONE helper with 4 bees that sting a robot near
+## the player (0.5 each, 1 s apart); it is freed when the buff ends.
+## Mastery "Beekeeper": the 200th kill gives the bee aura for good and Queen's Brood every 5th hive.
 
 
 func _park(lvl: Level) -> void:
 	for r in lvl.robots():
 		r.set_physics_process(false)
 		r.global_position += Vector3(0, 80, 0)
+
+
+func _clear(lvl: Level) -> void:
+	Save.data.skills = {}
+	Save.data["kills_total"] = {}
+	Save.data["mastered"] = {}
+	Save.data["mastery_buffs"] = {}
+	if lvl != null:
+		lvl.run_buffs.clear()
+
+
+func _kill_with_hive(c, lvl: Level, st: Station, at: Vector3) -> void:
+	var victim: Robot = st.spawn_robot("scout", at)
+	victim.active = false
+	victim.max_hp = 1.0
+	victim.hp = 1.0
+	await c.frames(3)
+	for i in 3:
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(victim))
+		await c.frames(50)
+		if not is_instance_valid(victim) or victim.dead:
+			break
 
 
 func _count(lvl: Level) -> Dictionary:
@@ -141,6 +167,93 @@ func run(c) -> Array:
 		n_q = maxi(n_q, cnt2.queens)
 	if n_b != 5 or n_q != 0:
 		errs.append("the 7th hive made %d bees and %d queens (expected a normal 5 and 0)" % [n_b, n_q])
-	Save.data.skills = {}
+	# ---- Surge: the 20th kill starts Swarm
+	for q in lvl.get_tree().get_nodes_in_group("projectiles"):
+		q.queue_free()
+	_clear(lvl)
+	Skills.put("beehive", "kills", 19)
+	var prog_s: float = w.skill_progress()
+	await _kill_with_hive(c, lvl, st, st.to_world(Vector3(0, 0, -3.0)))
+	var kills_now: int = Skills.count("beehive", "kills")
+	var swarms: Array = lvl.get_tree().get_nodes_in_group("beehive_swarm")
+	var has_swarm: bool = Skills.has_buff("Swarm")
+	var swarm_bees: int = swarms[0].bees.size() if swarms.size() > 0 else 0
+	var left_s: float = Skills.buff_left("Swarm")
+	await c.frames(60)
+	var swarms2: Array = lvl.get_tree().get_nodes_in_group("beehive_swarm")
+	var kids: int = swarms2[0].get_child_count() if swarms2.size() > 0 else 0
+	# a scout 2 m from the player is stung; one 6 m away is not
+	var feet: Vector3 = lvl.player_feet()
+	var near_r: Robot = st.spawn_robot("scout", feet + Vector3(2.0, 0, 0))
+	var far_r: Robot = st.spawn_robot("scout", feet + Vector3(0, 0, -6.0))
+	for r in [near_r, far_r]:
+		r.active = false
+		r.max_hp = 99.0
+		r.hp = 99.0
+		r.set_physics_process(false)
+	near_r.global_position = feet + Vector3(2.0, 0, 0)
+	far_r.global_position = feet + Vector3(0, 0, -6.0)
+	await c.frames(132)
+	var stung: float = 99.0 - near_r.hp
+	var far_loss: float = 99.0 - far_r.hp
+	print("DATA beehive swarm: ring at 19 kills %.2f, kills %d, swarm %s, nodes %d, bees %d (children after 60 frames %d), buff %.1f s, scout 2 m away lost %.2f in 2.2 s, scout 6 m away lost %.2f" % [prog_s, kills_now, str(has_swarm), swarms.size(), swarm_bees, kids, left_s, stung, far_loss])
+	if kills_now != 20:
+		errs.append("the test kill left %d kills (expected 20)" % kills_now)
+	if not has_swarm or left_s > 20.0 or left_s < 15.0:
+		errs.append("the 20th kill did not start a 20 s Swarm (has %s, left %.1f)" % [str(has_swarm), left_s])
+	if swarms.size() != 1 or swarm_bees != 4:
+		errs.append("Swarm made %d helpers with %d bees (expected 1 with 4)" % [swarms.size(), swarm_bees])
+	if swarms2.size() != 1 or kids != 4:
+		errs.append("after 60 frames the Swarm has %d helpers and %d bee nodes (expected 1 and 4)" % [swarms2.size(), kids])
+	if stung < 1.0:
+		errs.append("a scout 2 m from the player lost only %.2f in 2.2 s (expected 1.0+)" % stung)
+	if far_loss > 0.01:
+		errs.append("a scout 6 m away was stung for %.2f" % far_loss)
+	Skills.remove_buff("Swarm")
+	await c.frames(4)
+	if lvl.get_tree().get_nodes_in_group("beehive_swarm").size() > 0:
+		errs.append("the Swarm helper is still there after the buff ended")
+	for r in [near_r, far_r]:
+		if is_instance_valid(r):
+			r.queue_free()
+
+	# ---- Mastery: the 200th kill gives Beekeeper and a 5th-hive Queen's Brood
+	for q in lvl.get_tree().get_nodes_in_group("projectiles"):
+		q.queue_free()
+	_clear(lvl)
+	var cyc_before: int = w._cycle()
+	Save.data["kills_total"] = {"beehive": w.mastery_kills - 1}
+	await _kill_with_hive(c, lvl, st, st.to_world(Vector3(0, 0, -3.0)))
+	var mastered: bool = Skills.has_mastery("beehive")
+	var perm: float = Skills.buff_left("Beekeeper")
+	var aura := 0.0
+	var rad := 0.0
+	var every := 0.0
+	for b in Skills.all_buffs():
+		if b.name == "Beekeeper":
+			aura = float(b.mults.get("aura_damage", 0.0))
+			rad = float(b.mults.get("aura_radius", 0.0))
+			every = float(b.mults.get("aura_every", 0.0))
+	var cyc_after: int = w._cycle()
+	for q in lvl.get_tree().get_nodes_in_group("projectiles"):
+		q.queue_free()
+	await c.frames(3)
+	Skills.put("beehive", "throws", 4)
+	var ring5: float = w.skill_progress()
+	lvl.thrower._next_ok = 0.0
+	var shots: Array = lvl.thrower.throw_toward(st.to_world(Vector3(0, 0, -2.0)))
+	var queen5: bool = shots.size() > 0 and shots[0].data.get("queen", false)
+	print("DATA beehive mastery: lifetime %d mastered %s, Beekeeper left %s aura %.2f radius %.1f every %.1f, cycle %d -> %d, ring before the 5th hive %.2f, 5th hive is a Queen's Brood %s" % [Skills.lifetime_kills("beehive"), str(mastered), str(perm), aura, rad, every, cyc_before, cyc_after, ring5, str(queen5)])
+	if not mastered or perm != INF:
+		errs.append("Mastery did not give a permanent Beekeeper (mastered %s, left %s)" % [str(mastered), str(perm)])
+	if absf(aura - 0.5) > 0.01 or absf(rad - 4.0) > 0.01 or absf(every - 1.5) > 0.01:
+		errs.append("Beekeeper aura wrong: %.2f / %.1f m / %.1f s (expected 0.5 / 4 / 1.5)" % [aura, rad, every])
+	if cyc_before != 6 or cyc_after != 5:
+		errs.append("Queen's Brood cycle %d before and %d after Mastery (expected 6 and 5)" % [cyc_before, cyc_after])
+	if ring5 < 0.99:
+		errs.append("the ring before the 5th (mastered) hive is %.2f (expected 1.0)" % ring5)
+	if not queen5:
+		errs.append("the 5th hive after Mastery was not a Queen's Brood")
+	_clear(lvl)
 	await c.free_level(lvl)
 	return errs

@@ -2,8 +2,10 @@ extends WeaponDef
 ## Prism Shard: a cut-glass sword on a brass hilt (v0.6: it is swung, not thrown). Every
 ## robot a swing cuts shoots three coloured beams at robots near it, and while it sits in
 ## any slot it gives the player one shield heart.
-## Skill "Rainbow Edge": after 6 robots scrapped with it the next swing is a rainbow slash
-## with three times the area and double damage.
+## Skills v0.6:
+##   Rhythm  "Glint": every 10 hits a broken shield heart comes back at once
+##   Surge   "Rainbow Edge" (the user's design): after 6 kills the next swing has 3x area and 2x damage
+##   Mastery "Spectrum": -15% damage taken for good, and Rainbow Edge needs only 4 kills
 
 const BEAM_TARGETS := 3
 const BEAM_RANGE := 9.0       # metres from the robot that was cut
@@ -12,8 +14,15 @@ const BEAM_SECONDS := 0.15
 const BEAM_COLORS := [Color("ff5a5a"), Color("6dff7a"), Color("5aa8ff")]
 # skill: Rainbow Edge
 const CHARGE_NEEDED := 6
+const MASTERY_NEEDED := 4     # kills for Rainbow Edge once mastered
 const RAINBOW_SCALE := 1.73   # reach and arc x1.73 = 3x the area
 const RAINBOW_DAMAGE := 2.0
+# rhythm: Glint
+const GLINT_EVERY := 10       # hits
+const GLINT_COLOR := Color("9be8ff")
+# mastery: Spectrum
+const SPECTRUM_MULTS := {"damage_taken": 0.85}
+const SPECTRUM_COLOR := Color("b48cff")
 const RAINBOW_COLORS := [Color("ff5a5a"), Color("ffb13b"), Color("ffe94d"), Color("6dff7a"), Color("5aa8ff"), Color("b48cff")]
 
 
@@ -26,8 +35,8 @@ func _init() -> void:
 	category = "blade"
 	sharp = 1                   # cut glass
 	melee = true
-	reach = 2.2
-	arc_deg = 100.0
+	reach = 2.4                 # sword reach
+	arc_deg = 120.0             # v0.6 swipe rule
 	swing_time = 0.22
 	slot_shield = 1             # one shield heart while it is in any of the 3 slots
 	shield_regen = 60.0
@@ -44,16 +53,28 @@ func _init() -> void:
 	trail_color = Color(0.7, 0.95, 1.0, 0.6)
 	sound_throw = "whoosh_big"
 	sound_hit = "crystal"
-	skill_name = "Rainbow Edge"
-	skill_text = "After scrapping 6 robots with it, the next swing shines rainbow: three times the area and double damage."
+	skill_name = "Glint + Rainbow Edge"
+	skill_text = "Every 10 hits: a broken shield heart returns at once. After 6 kills: the next swing is Rainbow Edge, three times the area and double damage."
+	mastery_kills = 200
+	mastery_name = "Spectrum"
+	mastery_text = "-15% damage taken for good; Rainbow Edge after 4 kills."
 
 
 # ---------------------------------------------------------------- skill
 
-## The purple ring: scrapped robots out of 6 (full = the next swing is the rainbow one).
+## Kills needed for Rainbow Edge: 6, or 4 once Spectrum is mastered.
+func _needed() -> int:
+	return MASTERY_NEEDED if Skills.has_mastery(id) else CHARGE_NEEDED
+
+
+## The purple ring (the Surge): scrapped robots toward Rainbow Edge (full = the next swing is the rainbow one).
 func skill_progress() -> float:
 	_ensure_look()
-	return minf(1.0, Skills.count(id, "charge") / float(CHARGE_NEEDED))
+	return minf(1.0, Skills.count(id, "charge") / float(_needed()))
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, SPECTRUM_MULTS, SPECTRUM_COLOR)
 
 
 ## Robots scrapped by this sword (or its beams) charge the edge, up to 6.
@@ -61,10 +82,10 @@ func on_any_kill(_r: Robot, by: String) -> void:
 	if by != id:
 		return
 	var n: int = Skills.count(id, "charge")
-	if n >= CHARGE_NEEDED:
+	if n >= _needed():
 		return
 	Skills.put(id, "charge", n + 1)
-	if n + 1 >= CHARGE_NEEDED:
+	if n + 1 >= _needed():
 		Audio.play("charge", Vector3.ZERO, -4.0)
 		_ensure_look()
 
@@ -72,7 +93,7 @@ func on_any_kill(_r: Robot, by: String) -> void:
 ## Thrower.swing() asks for the shape once per swing, before any robot is hit: a full charge
 ## is spent here (so robots scrapped by the rainbow swing count toward the next charge).
 func swing_shape() -> Dictionary:
-	if Skills.count(id, "charge") >= CHARGE_NEEDED:
+	if Skills.count(id, "charge") >= _needed():
 		Skills.put(id, "charge", 0)
 		Skills.put(id, "rainbow", 1)
 		return {"reach": reach * RAINBOW_SCALE, "arc_deg": arc_deg * RAINBOW_SCALE, "damage_mult": RAINBOW_DAMAGE}
@@ -93,10 +114,30 @@ func on_swing(t: Thrower, hits: Array) -> void:
 			Fx.sparks(eye + fwd.rotated(Vector3.UP, a) * reach * RAINBOW_SCALE * 0.8 + Vector3.DOWN * 0.3, RAINBOW_COLORS[k], 8, 4.0)
 		Audio.play("charge", eye, -4.0)
 	var struck: Array = []
+	var added := 0            # hits this swing (enemy bolts never count)
 	for h in hits:
 		struck.append(h.robot)
+		if is_instance_valid(h.robot) and not h.robot.is_projectile:
+			added += 1
+	# Glint: a swing can add several hits at once, so test the crossing of a multiple of 10
+	var n_hits: int = Skills.count(id, "hits")
+	if added > 0 and floori(n_hits / float(GLINT_EVERY)) > floori((n_hits - added) / float(GLINT_EVERY)):
+		_glint(t)
 	for h in hits:
 		_beams(h, struck)
+
+
+## Glint: a broken shield heart comes back at once (nothing happens with the shield full).
+func _glint(t: Thrower) -> void:
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl) or lvl.shield >= lvl.shield_max:
+		return
+	lvl.shield += 1
+	lvl.shield_t = shield_regen
+	var at: Vector3 = lvl.player_eye() + t.facing() * 0.6
+	Fx.popup(at, "+shield", GLINT_COLOR)
+	Fx.sparks(at, GLINT_COLOR, 10, 3.0)
+	Audio.play("crystal", at, -2.0)
 
 
 ## Three beams from one cut robot to the nearest robots this swing did not already hit.
@@ -107,7 +148,7 @@ func _beams(h: Dictionary, struck: Array) -> void:
 	var from: Vector3 = h.pos
 	var found: Array = []
 	for r in lvl.robots_near(from, BEAM_RANGE):
-		if r in struck or not is_instance_valid(r) or r.dead:
+		if r in struck or not is_instance_valid(r) or r.dead or r.is_projectile:
 			continue
 		found.append([r.global_position.distance_to(from), r])
 	if found.is_empty():
@@ -132,7 +173,7 @@ func _beams(h: Dictionary, struck: Array) -> void:
 
 ## While charged and held, the blade in the hand cycles through the rainbow.
 func _ensure_look() -> void:
-	if Skills.count(id, "charge") < CHARGE_NEEDED:
+	if Skills.count(id, "charge") < _needed():
 		return
 	var lvl: Level = Game.level
 	if lvl == null or not is_instance_valid(lvl) or lvl.thrower == null or lvl.thrower.weapon() != self:

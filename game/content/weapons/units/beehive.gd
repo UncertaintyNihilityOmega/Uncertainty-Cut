@@ -2,7 +2,10 @@ extends WeaponDef
 ## Beehive: a woven straw skep. Lobbed in an arc, it bursts the moment it touches
 ## anything and lets out five bees that each hunt the nearest robot. Throw it at
 ## the floor between robots and let the swarm sort them out.
-## Skill "Queen's Brood": every 6th hive also leaves a honey pool and a Queen Bee.
+## Skills v0.6:
+##   Rhythm  "Queen's Brood": every 6th attack also leaves a honey pool and a Queen Bee (the user's design)
+##   Surge   "Swarm": every 20 kills, 20 s with four bees circling you that sting nearby robots
+##   Mastery "Beekeeper": a bee aura for good, and Queen's Brood comes every 5th attack
 
 const BEE_COUNT := 5              # under the 6-child cap
 const BEE_SPEED := 14.0
@@ -22,6 +25,21 @@ const HONEY_RADIUS := 3.0
 const HONEY_SECONDS := 6.0
 const HONEY_SLOW := 0.5           # speed factor of robots standing in the honey
 const SKILL_GLOW := Color("a46bff")
+const MASTERY_CYCLE := 5          # Queen's Brood every 5th hive once mastered
+# surge: Swarm
+const SWARM_EVERY := 20           # kills
+const SWARM_SECS := 20.0
+const SWARM_BEES := 4
+const SWARM_COLOR := Color("ffb13b")
+const SWARM_ORBIT := 1.5          # m around the player
+const SWARM_HEIGHT := 1.2         # m above the player's feet
+const SWARM_RANGE := 3.0          # a bee stings robots this close to the player
+const SWARM_STING := 0.5
+const SWARM_STING_EVERY := 1.0
+const SWARM_LOOK_EVERY := 0.1
+# mastery: Beekeeper
+const BEEKEEPER_MULTS := {"aura_damage": 0.5, "aura_radius": 4.0, "aura_every": 1.5}
+const BEEKEEPER_COLOR := Color("ffd34d")
 
 var bee_def: Bee = Bee.new()      # one shared def for every bee (state lives in p.data)
 var queen_def: QueenBee = QueenBee.new()
@@ -49,22 +67,50 @@ func _init() -> void:
 	color = Color("e0b04a")
 	trail_color = Color(1.0, 0.85, 0.35, 0.55)
 	sound_throw = "throw_heavy"
-	skill_name = "Queen's Brood"
-	skill_text = "Every 6th hive leaves a honey pool that slows robots by half for 6 s and frees 6 bees plus a giant Queen Bee that stings for triple damage and lives three times as long."
+	skill_name = "Queen's Brood + Swarm"
+	skill_text = "Every 6th attack: a honey pool and a giant Queen Bee. Every 20 kills: 20 s of Swarm, four bees circle you and sting robots that get close."
+	mastery_kills = 200
+	mastery_name = "Beekeeper"
+	mastery_text = "A bee aura stings robots near you; Queen's Brood every 5th hive."
 
 
 # ---------------------------------------------------------------- skill
 
-## Fills with every hive; full on the 5th, because the next (6th) hive is the special one.
+func _cycle() -> int:
+	return MASTERY_CYCLE if Skills.has_mastery(id) else CYCLE
+
+
+## The ring shows the Surge (kills toward the next Swarm); when the next hive is a Queen's
+## Brood it shows the Rhythm instead (full).
 func skill_progress() -> float:
-	var n: int = Skills.count(id, "throws") % CYCLE
-	if n == CYCLE - 1:
+	var c: int = _cycle()
+	if Skills.count(id, "throws") % c == c - 1:
 		return 1.0
-	return n / float(CYCLE)
+	return (Skills.count(id, "kills") % SWARM_EVERY) / float(SWARM_EVERY)
+
+
+## Surge: every 20 kills (the hive's own and its bees') the Swarm starts.
+func on_any_kill(_r: Robot, by: String) -> void:
+	if by != id or not Skills.every(Skills.count(id, "kills"), SWARM_EVERY):
+		return
+	Skills.add_buff("Swarm", SWARM_SECS, {}, SWARM_COLOR)
+	var lvl: Level = Game.level
+	if lvl == null or not is_instance_valid(lvl) or lvl.shots_root == null:
+		return
+	Audio.play("bee_buzz", lvl.player_feet(), -2.0)
+	if lvl.get_tree().get_nodes_in_group("beehive_swarm").size() > 0:
+		return        # already circling: the buff timer was refreshed
+	var swarm := Swarm.new()
+	lvl.shots_root.add_child(swarm)
+	swarm.global_position = lvl.player_feet()
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, BEEKEEPER_MULTS, BEEKEEPER_COLOR)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if not Skills.every(Skills.count(id, "throws"), CYCLE):
+	if not Skills.every(Skills.count(id, "throws"), _cycle()):
 		return
 	for p in shots:
 		p.data["queen"] = true
@@ -148,6 +194,66 @@ func _pour_honey(near: Vector3) -> void:
 	lvl.shots_root.add_child(honey)
 	honey.global_position = floor_at + Vector3.UP * 0.03
 	Fx.burst(floor_at, Color("ffb13b"), HONEY_RADIUS * 0.6, 0.3)
+
+
+## The Swarm helper: one node, four little bees circling the player. Built once, moved every
+## frame, freed when the Swarm buff ends. Each bee stings the nearest robot near the player.
+class Swarm extends Node3D:
+	var bees: Array = []
+	var _stings: Array = []
+	var _near: Array = []
+	var _look := 0.0
+	var _age := 0.0
+
+	func _ready() -> void:
+		add_to_group("beehive_swarm")
+		for i in SWARM_BEES:
+			var bee := Node3D.new()
+			bee.add_child(Mk.sphere(0.055, Color("ffd24a"), Vector3.ZERO, 8, 0.3, 0.6))
+			bee.add_child(Mk.torus(0.05, 0.062, Color("2b2216"), Vector3.ZERO, Vector3(90, 0, 0), 0.0, 0.8))
+			bee.add_child(Mk.glowing(Mk.box(Vector3(0.11, 0.008, 0.06), Color("dff8ff"), Vector3(0.07, 0.05, 0.01), Vector3(0, 0, -20)), Color(0.85, 0.97, 1.0, 0.7), 1.5))
+			bee.add_child(Mk.glowing(Mk.box(Vector3(0.11, 0.008, 0.06), Color("dff8ff"), Vector3(-0.07, 0.05, 0.01), Vector3(0, 0, 20)), Color(0.85, 0.97, 1.0, 0.7), 1.5))
+			add_child(bee)
+			bees.append(bee)
+			_stings.append(float(i) * SWARM_STING_EVERY / float(SWARM_BEES))
+
+	func _physics_process(dt: float) -> void:
+		var lvl: Level = Game.level
+		if lvl == null or not is_instance_valid(lvl) or not Skills.has_buff("Swarm"):
+			queue_free()
+			return
+		_age += dt
+		var feet: Vector3 = lvl.player_feet()
+		var centre: Vector3 = feet + Vector3.UP * SWARM_HEIGHT
+		for i in bees.size():
+			var a: float = _age * 2.6 + float(i) * TAU / float(bees.size())
+			var bee: Node3D = bees[i]
+			bee.global_position = centre + Vector3(cos(a) * SWARM_ORBIT, sin(_age * 4.0 + float(i)) * 0.12, sin(a) * SWARM_ORBIT)
+			bee.rotation.y = -a
+		_look -= dt
+		if _look <= 0.0:
+			_look = SWARM_LOOK_EVERY
+			_near = lvl.robots_near(feet, SWARM_RANGE)
+		for i in bees.size():
+			_stings[i] = float(_stings[i]) - dt
+			if _stings[i] > 0.0:
+				continue
+			var best: Robot = null
+			var best_d := SWARM_RANGE
+			for r in _near:
+				if not is_instance_valid(r) or r.dead or r.is_projectile:
+					continue
+				var d: float = r.global_position.distance_to(feet)
+				if d <= best_d:
+					best_d = d
+					best = r
+			if best == null:
+				_stings[i] = SWARM_LOOK_EVERY      # nothing near: look again soon
+				continue
+			_stings[i] = SWARM_STING_EVERY
+			best.take_hit({"pos": best.global_position + Vector3.UP, "dir": (best.global_position - feet).normalized(),
+				"normal": Vector3.UP, "damage": SWARM_STING, "knockback": 0.0, "weakspot": false, "armor": 1.0,
+				"part": null, "robot": best, "projectile": null, "killed": false, "sharp": false, "weapon": "beehive"})
 
 
 ## A honey pool on the floor: slows every robot standing in it, then dries up.

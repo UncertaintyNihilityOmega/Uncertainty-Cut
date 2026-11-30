@@ -2,6 +2,10 @@ extends WeaponDef
 ## Moss Anchor: a mossy iron ship anchor. Slow to throw and heavy in the air, it
 ## flattens whatever it lands on and sends a shockwave through the floor that
 ## shoves and bruises every robot standing near the crash.
+## Skills v0.6:
+##   Rhythm  "Undertow": every 4th attack drags robots within 5 m in before the shockwave
+##   Surge   "Deep Anchor": every 15 kills, 20 s of -30% damage taken and a wider shockwave
+##   Mastery "Moss Heart": -10% damage taken for good, and Undertow comes every 3rd attack
 
 const QUAKE_RADIUS := 2.8     # metres, under the 3.5 m cap
 const QUAKE_DAMAGE := 1.5     # to every robot in range except the one the anchor hit
@@ -13,6 +17,15 @@ const PULL_RADIUS := 5.0      # robots this close to the impact are dragged in
 const PULL_SPEED := 6.0       # m/s, the most any robot is yanked
 const PULL_LEAD := 0.45      # seconds between the pull and the shockwave (6 m/s needs this long to close 1.5 m)
 const SKILL_GLOW := Color("a46bff")
+const MASTERY_CYCLE := 3      # Undertow every 3rd anchor once mastered
+# surge: Deep Anchor
+const DEEP_EVERY := 15        # kills
+const DEEP_SECS := 20.0
+const DEEP_MULTS := {"damage_taken": 0.7}
+const DEEP_COLOR := Color("7f9a4a")
+const DEEP_RADIUS := 3.5      # min(3.5, QUAKE_RADIUS x 1.5)
+# mastery: Moss Heart
+const MOSS_MULTS := {"damage_taken": 0.9}
 
 
 func _init() -> void:
@@ -38,8 +51,11 @@ func _init() -> void:
 	trail_color = Color(0.75, 0.9, 0.55, 0.5)
 	sound_throw = "throw_heavy"
 	sound_hit = "metal_heavy"
-	skill_name = "Undertow"
-	skill_text = "Every 4th anchor drags every robot within 5 m toward its impact just before the shockwave, so they all get hit together."
+	skill_name = "Undertow + Deep Anchor"
+	skill_text = "Every 4th attack: robots within 5 m are dragged in before the shockwave. Every 15 kills: 20 s of Deep Anchor, -30% damage taken and a wider shockwave."
+	mastery_kills = 200
+	mastery_name = "Moss Heart"
+	mastery_text = "-10% damage taken for good; Undertow every 3rd anchor."
 
 
 func build_mesh() -> Node3D:
@@ -73,13 +89,36 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 
 # ---------------------------------------------------------------- skill
 
-## Fills with every anchor; full on the 3rd, because the next (4th) one is the special one.
+func _cycle() -> int:
+	return MASTERY_CYCLE if Skills.has_mastery(id) else CYCLE
+
+
+## The ring shows the Surge (kills toward Deep Anchor); when the next anchor is an Undertow
+## it shows the Rhythm instead (full).
 func skill_progress() -> float:
-	return (Skills.count(id, "throws") % CYCLE) / float(CYCLE - 1)
+	var c: int = _cycle()
+	if Skills.count(id, "throws") % c == c - 1:
+		return 1.0
+	return (Skills.count(id, "kills") % DEEP_EVERY) / float(DEEP_EVERY)
+
+
+## Surge: every 15 kills (the anchor's own, crash victims included).
+func on_any_kill(r: Robot, by: String) -> void:
+	if by != id or not Skills.every(Skills.count(id, "kills"), DEEP_EVERY):
+		return
+	Skills.add_buff("Deep Anchor", DEEP_SECS, DEEP_MULTS, DEEP_COLOR)
+	var lvl: Level = Game.level
+	var at: Vector3 = lvl.player_feet() + Vector3.UP * 0.4 if lvl != null and is_instance_valid(lvl) else r.global_position
+	Fx.burst(at, DEEP_COLOR, 1.6, 0.4)
+	Audio.play("rumble", at, -4.0)
+
+
+func on_mastery() -> void:
+	Skills.add_mastery_buff(mastery_name, MOSS_MULTS, DEEP_COLOR)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
-	if not Skills.every(Skills.count(id, "throws"), CYCLE):
+	if not Skills.every(Skills.count(id, "throws"), _cycle()):
 		return
 	for p in shots:
 		p.data["undertow"] = true
@@ -111,12 +150,12 @@ func _pull(at: Vector3) -> void:
 	Audio.play("rumble", at, -4.0)
 
 
-func _quake(at: Vector3, dmg: float, exclude: Array) -> void:
+func _quake(at: Vector3, dmg: float, exclude: Array, radius: float) -> void:
 	var lvl: Level = Game.level
 	if lvl == null or not is_instance_valid(lvl):
 		return
 	Fx.source_weapon = id
-	Fx.explode(at, QUAKE_RADIUS, dmg, QUAKE_KNOCKBACK, QUAKE_COLOR, exclude)
+	Fx.explode(at, radius, dmg, QUAKE_KNOCKBACK, QUAKE_COLOR, exclude)
 	Fx.source_weapon = ""
 	Audio.play("metal_heavy", at, -1.0)
 	Fx.shake(0.4)
@@ -129,10 +168,11 @@ func on_world_hit(p: Projectile, res: Dictionary) -> bool:
 	p.data["quake"] = true
 	var at: Vector3 = Vector3(res.position) + Vector3(res.normal) * 0.15
 	var dmg: float = QUAKE_DAMAGE * p.damage_mult
+	var radius: float = DEEP_RADIUS if Skills.has_buff("Deep Anchor") else QUAKE_RADIUS
 	if p.data.get("undertow", false) and Game.level != null:
 		_pull(at)
 		var ex: Array = p.hit_robots
-		Game.level.get_tree().create_timer(PULL_LEAD, false).timeout.connect(func(): _quake(at, dmg, ex))
+		Game.level.get_tree().create_timer(PULL_LEAD, false).timeout.connect(func(): _quake(at, dmg, ex, radius))
 	else:
-		_quake(at, dmg, p.hit_robots)
+		_quake(at, dmg, p.hit_robots, radius)
 	return false
