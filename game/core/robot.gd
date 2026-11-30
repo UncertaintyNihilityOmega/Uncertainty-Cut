@@ -52,6 +52,11 @@ var _flash_t := 0.0
 var _home_y := 0.0
 var _on_ground := true
 var _lod_dt := 0.0           # far robots: time saved up between their updates (see _physics_process)
+var _anim_dt := 0.0
+var _anim_n := 0
+var _edge_n := 0
+var _edge_turn := 0.0
+var _edge_mult := 1.0        # 0 = no ground ahead in any direction tried (stand still)
 
 
 func _ready() -> void:
@@ -157,6 +162,15 @@ const LOD_FAR := 60.0
 
 ## Slow-mo runs physics at up to 240 ticks/s for smooth flight; robots still update only ~60 times
 ## per real second (every 4th tick at 240), which cut their cost 4x while the player throws.
+## In front of the camera (a wide cone; robots right beside or behind the camera are not drawn).
+func _in_view() -> bool:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam == null:
+		return true
+	var to := global_position - cam.global_position
+	return to.length_squared() < 9.0 or (-cam.global_basis.z).dot(to.normalized()) > 0.2
+
+
 func _lod_every() -> int:
 	var base := maxi(1, Engine.physics_ticks_per_second / 60)
 	if boss or is_projectile or level == null or not is_inside_tree():
@@ -182,7 +196,14 @@ func _physics_process(frame_dt: float) -> void:
 	_tick_statuses(dt)
 	if dead:
 		return
-	_animate(dt)
+	# limbs (run 6 crowd profile: ~30 µs a robot): only for robots in front of the camera, and at
+	# most every 2nd update; the saved-up time keeps the walk cycle speed right
+	_anim_dt += dt
+	_anim_n += 1
+	if _anim_n % 2 == 0 or _flash_t > 0.0 or state == "windup":
+		if _in_view():
+			_animate(_anim_dt)
+		_anim_dt = 0.0
 	var move := Vector3.ZERO
 	if active and level != null:
 		move = think(dt)
@@ -281,11 +302,20 @@ func _avoid_edge(space: PhysicsDirectSpaceState3D, move: Vector3) -> Vector3:
 	if spd < 0.01:
 		return move
 	var dir := Vector3(move.x, 0.0, move.z) / spd
+	# the probes run every 3rd update (a robot walks under 0.2 m in between, the probe reaches
+	# 0.8 m ahead); the turn found is reused in between (run 6 crowd cost)
+	_edge_n += 1
+	if _edge_n % 3 != 0:
+		return dir.rotated(Vector3.UP, _edge_turn) * spd * _edge_mult
 	var reach := 0.45 * scale_factor + 0.35
 	for turn in [0.0, 0.6, -0.6, 1.2, -1.2]:
 		var d := dir.rotated(Vector3.UP, turn)
 		if _ground_at(space, global_position + d * reach):
-			return d * spd * (1.0 if turn == 0.0 else 0.7)
+			_edge_turn = turn
+			_edge_mult = 1.0 if turn == 0.0 else 0.7
+			return d * spd * _edge_mult
+	_edge_turn = 0.0
+	_edge_mult = 0.0
 	return Vector3.ZERO
 
 
@@ -414,7 +444,7 @@ func take_hit(h: Dictionary) -> void:
 	hp -= dmg
 	h["dealt"] = dmg
 	var dir: Vector3 = h.get("dir", Vector3.FORWARD)
-	var kb: float = float(h.get("knockback", 0.0)) / mass
+	var kb: float = 0.0 if is_projectile else float(h.get("knockback", 0.0)) / mass   # enemy bolts are never pushed
 	vel += Vector3(dir.x, 0, dir.z).normalized() * kb + Vector3.UP * kb * 0.25
 	_flash_t = 0.07
 	set_overlay(Mk.glow(Color(1, 1, 1, 0.55), 1.5))
