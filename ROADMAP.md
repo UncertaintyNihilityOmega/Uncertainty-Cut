@@ -6,9 +6,9 @@
 - Built in run 6 (see v0.6 / v0.7 ticks below, CHANGELOG v0.6 "Playtest fixes (2026-11-30, run 6)", git log):
   the user's bug list, every kill counts for Mastery, crowd cost halved (perf tour place `crowd`; instancing
   measured and not worth it), weapons P13 + REVIEW P9–P13, worlds P5, P7, P8. Engine check `--unit memory`.
-- Last launch: weapons WRITE P14 (wrench, caltrops). If it is not committed, check `git status` in
+- P14 (wrench, caltrops) committed. Last launch: weapons WRITE P15 (swallow, comet, solar_spear). If it is not committed, check `git status` in
   game/content/weapons and the kit status, then run `node engine/check.mjs --area weapons` and commit it.
-- Next run, in order: weapons P15–P17 → FIX P9–P13 + REVIEW P14–P17 → worlds REVIEW P5–P9 (Opus; Crimson lava
+- Next run, in order: weapons P16–P17 → FIX P9–P13 + REVIEW P14–P17 → worlds REVIEW P5–P9 (Opus; Crimson lava
   streaks, Foundry brightness/readability) → encounter pictures → enemies LEAD (v0.7 robots + bosses) → v0.8.
 - For the user: playtest (many Islands levels in a row, pause > Restart / Main Menu, Open World after Islands,
   big fights, Settings > Gameplay > Weapon Mastery). Prism Rainbow Edge covers 5.2x the area instead of the
@@ -55,7 +55,8 @@
 - [x] P12 thornspear, gearsaw, bamboo_darts, riverstone (Stepping Stones jump 1.25 is over BRIEF's +15% key cap: review).
 - [x] P13 beehive, anchor, prism (120°), coconut; REVIEW P9–P13 (open items in weapons/REVIEW.md:
       prism Rainbow Edge area 5.2x vs "3x", anchor direct hit no shockwave, beehive Swarm first sting).
-- [ ] P14 wrench, caltrops · P15 swallow, comet, solar_spear ·
+- [x] P14 wrench, caltrops (run 6).
+- [ ] P15 swallow, comet, solar_spear ·
       P16 echo, tide, gale · P17 spore, bloom, rust.
 - [ ] FIX P9–P13, REVIEW P14–P17, READER, REVIEW FINAL;
       the user tries kunai, chakram, magnet, spear.

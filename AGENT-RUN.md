@@ -109,3 +109,5 @@ Reply in at most 8 lines.
 - 2026-11-30 | worlds P8 done (sonnet, 123k tokens, 4.4 min) | foundry check passes
 - 2026-11-30 | weapons REVIEW P9-P13 done (opus, 249k tokens, 15 min) |
 - 2026-11-30 09:50 | weapons WRITE P14 | sonnet | 5h 44% wk 96% | none before (last launch: weekly gate 97)
+- 2026-11-30 | weapons P14 done (sonnet, 115k tokens, 2.6 min) | 21 weapons checks pass
+- 2026-11-30 10:00 | weapons WRITE P15 | sonnet | 5h 48% wk 97% | none before (last launch of run 6)
