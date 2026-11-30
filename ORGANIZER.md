@@ -46,6 +46,11 @@ look, names and content. Never copy a specific existing game's name, characters 
   One sorted buff bar.
 - The user sleeps during run 5: the Organizer plans and builds alone (with agents) within the usage gate.
 
+## User decisions (2026-11-30)
+- v0.5 closed. The weapon skill table (weapons/plan.json units[].skill) is approved ("looks okay").
+- Weekly usage may go up to 99% (gate in AGENT-RUN.md); the 5-hour rule is unchanged.
+- Robot instancing (drawing many robots in one go) only if measurement shows it raises the frame rate.
+
 ## Roles here
 | Role | Model | Where | Does |
 |---|---|---|---|

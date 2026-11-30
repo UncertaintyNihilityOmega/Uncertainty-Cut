@@ -13,7 +13,8 @@ launches background agents with the Agent tool and handles their reports.
   - Launch only if projected ≤ 92 (keeps an 8-point margin below 100 for the Organizer's own
     checks, commits and the end-of-run save).
   - At meter ≥ 90: launch nothing, finish what is running, save state (ROADMAP Now + commit), stop.
-  - Nothing at all if the weekly window is ≥ 95.
+  - Weekly window (USER RULE 2026-11-30: "you can stop it at 99%"): launch only if the weekly meter is ≤ 97
+    (an agent adds ~1–2 weekly points); at weekly ≥ 98 launch nothing, save state and stop before 99.
   - When the gate blocks: write "waiting for the reset at <time>" in ROADMAP Now and end the run cleanly.
 - Reviews: the kit refuses `claim` when 8 packages wait for review; the Organizer starts a REVIEW after
   every 4 written packages of an area.
@@ -100,3 +101,11 @@ Reply in at most 8 lines.
 - 2026-11-30 | weapons P12 done (sonnet, 180k tokens, 8.5 min) | run 5 ended at the usage gate
 - 2026-11-30 08:20 | run 6: Organizer playtest fixes (save, hand, seed, blue screen, Mk leak, robot LOD) | opus | 5h 2%→7% wk 91% | none
 - 2026-11-30 08:25 | weapons WRITE P13 + worlds WRITE P5 | sonnet x2 | 5h 7% wk 91% | none before
+- 2026-11-30 | weapons P13 done (sonnet, 168k tokens, 6.2 min) | 21 weapons checks pass
+- 2026-11-30 | worlds P5 done (sonnet, 165k tokens, 8.3 min) | 17 worlds checks pass
+- 2026-11-30 08:50 | weapons REVIEW P9-P13 (opus) + worlds WRITE P7 (sonnet) | 5h 20% wk 93% | none before (weekly gate now 97/99, user)
+- 2026-11-30 | worlds P7 done (sonnet, 114k tokens, 2.7 min) | reef check passes
+- 2026-11-30 09:05 | worlds WRITE P8 | sonnet | 5h 30% wk 94% | weapons REVIEW running
+- 2026-11-30 | worlds P8 done (sonnet, 123k tokens, 4.4 min) | foundry check passes
+- 2026-11-30 | weapons REVIEW P9-P13 done (opus, 249k tokens, 15 min) |
+- 2026-11-30 09:50 | weapons WRITE P14 | sonnet | 5h 44% wk 96% | none before (last launch: weekly gate 97)

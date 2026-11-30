@@ -30,8 +30,16 @@ GitHub.
     off while paused), so the next level ran but only the sky colour showed.
   - Lag and broken graphics after many levels fixed: meshes and materials of finished levels and unloaded
     Open World chunks are now released (they stayed in video memory until the game was restarted).
-  - Robots far away update less often (every 2nd frame beyond 30 m, every 4th beyond 60 m; bosses always),
-    so big crowds cost less.
+  - Every robot kill counts toward a weapon's Mastery: falls, burns, poison, pushes and chain effects count for
+    the item that last touched the robot (or the item in your hand when nothing did).
+  - **Big crowds** (measured with 60 robots): robots far away update less often (every 2nd frame beyond 30 m,
+    every 4th beyond 60 m; bosses always); limbs only animate for robots in front of the camera; edge checks
+    run every 3rd update; in slow-mo robots think 60 times a second instead of 240; after a slow frame the
+    game catches up at most 3 frames of physics instead of 8. Robot cost per physics step about halved
+    (headless, ~70 robots: 15 → 7.7 ms). Drawing many robots in one go (instancing) was measured and
+    left out: with 60 robots on screen the GPU time did not change (22 ms) and drawing cost ~2.5 ms CPU.
+- Content: weapons P13 (beehive, anchor, prism, coconut: Surge + Mastery), review of P9–P13; new Islands
+  encounters Turret Nest and Sniper Pillars, new biomes Frostglass Fjord, Sky Reef and Mossy Foundry.
 
 ## v0.5 — Open World biomes, menu and fixes (closed 2026-11-30 by the user)
 - **Performance update (2026-11-29 night):** the game uses far less GPU and memory. On the test PC (Intel

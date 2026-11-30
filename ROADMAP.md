@@ -1,19 +1,18 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 6 (2026-11-30, user awake, weekly window at 91% at the start: short run). v0.5 closed by the user.
-  Fixed from the user's list (commit "v0.6: run 6 playtest fixes"): Mastery kills saved across restarts (the
-  loader dropped keys missing from defaults()), Settings > Gameplay "Weapon Mastery" switch (Settings
-  mastery_on; Skills._live), hand mesh follows the slot item, seed box never pre-filled, blue screen (pause
-  turned 3D off and RESTART/MAIN MENU never turned it back on), Mk mesh/material cache leak (~1000 resources
-  per level kept forever; Mk.prune after each level and every 4000 new entries), far-robot update LOD
-  (robot.gd _lod_every). New engine check: --unit memory.
-- Launched: weapons WRITE P13, worlds WRITE P5 (Sonnet). See AGENT-RUN log for their state.
-- Next run, in order: weapons REVIEW P10–P13 (Opus) → P14–P17 → worlds P7/P8 + REVIEW P5–P9 → encounter
-  pictures → enemies LEAD for the v0.7 robots and bosses → v0.8 (PLAN 5).
-- For the user: playtest the fixes (many Islands levels in a row, pause > Restart, Open World after Islands);
-  the weapon skill table (game/content/weapons/plan.json units[].skill) is still waiting for your comments.
-  Never run the checker with --import while the user has the Godot editor open.
+- Run 6 (2026-11-30, user awake). v0.5 closed by the user; the weapon skill table is approved; the weekly
+  window may go to 99% (AGENT-RUN gate: launch ≤ 97, stop at 98).
+- Built in run 6 (see v0.6 / v0.7 ticks below, CHANGELOG v0.6 "Playtest fixes (2026-11-30, run 6)", git log):
+  the user's bug list, every kill counts for Mastery, crowd cost halved (perf tour place `crowd`; instancing
+  measured and not worth it), weapons P13 + REVIEW P9–P13, worlds P5, P7, P8. Engine check `--unit memory`.
+- Last launch: weapons WRITE P14 (wrench, caltrops). If it is not committed, check `git status` in
+  game/content/weapons and the kit status, then run `node engine/check.mjs --area weapons` and commit it.
+- Next run, in order: weapons P15–P17 → FIX P9–P13 + REVIEW P14–P17 → worlds REVIEW P5–P9 (Opus; Crimson lava
+  streaks, Foundry brightness/readability) → encounter pictures → enemies LEAD (v0.7 robots + bosses) → v0.8.
+- For the user: playtest (many Islands levels in a row, pause > Restart / Main Menu, Open World after Islands,
+  big fights, Settings > Gameplay > Weapon Mastery). Prism Rainbow Edge covers 5.2x the area instead of the
+  table's "3x": say which you want. Never run the checker with --import while the Godot editor is open.
 
 ## Rules
 - After each step: run `node engine/check.mjs` (0 errors), commit only that step's files, update "Now".
@@ -43,7 +42,8 @@
 ### v0.6 — Weapon skills: 3 layers (Rhythm / Surge / Mastery) for every weapon (PLAN 3) (current)
 - [x] Run 6 playtest fixes (user list 2026-11-30): Mastery kills saved across restarts, Weapon Mastery switch,
       hand follows the slot item, empty seed box, blue screen after pause-menu Restart/Main Menu, mesh/material
-      leak across levels (lag + broken graphics), far-robot update LOD.
+      leak across levels (lag + broken graphics), far-robot update LOD, every kill counts for Mastery,
+      crowd cost halved (measured: instancing would not help, see CHANGELOG v0.6).
 - [x] Engine: skill counters (reset per Open World run, kept in Islands), purple skill text, slot passives,
       melee swing, player buffs (attack speed capped), bonus hearts, facing-relative angles.
 - [x] weapons P6–P9: first skills for the 13 old weapons; chakram, coconut, wrench, caltrops.
@@ -53,9 +53,11 @@
       packages P10–P17, kunai rebuilt (user design), Solar Spear at 50, scythe → v0.8 exclusives.
 - [x] P10 kunai, chakram, magnet_bola (user designs); P11 sunstar, leafrang, mallet, seedbomb.
 - [x] P12 thornspear, gearsaw, bamboo_darts, riverstone (Stepping Stones jump 1.25 is over BRIEF's +15% key cap: review).
-- [ ] P13 beehive, anchor, prism (120°), coconut · P14 wrench, caltrops · P15 swallow, comet, solar_spear ·
+- [x] P13 beehive, anchor, prism (120°), coconut; REVIEW P9–P13 (open items in weapons/REVIEW.md:
+      prism Rainbow Edge area 5.2x vs "3x", anchor direct hit no shockwave, beehive Swarm first sting).
+- [ ] P14 wrench, caltrops · P15 swallow, comet, solar_spear ·
       P16 echo, tide, gale · P17 spore, bloom, rust.
-- [ ] REVIEW P10–P13 (Opus; Organizer notes in weapons/REVIEW.md), FIX, REVIEW P14–P17, READER, REVIEW FINAL;
+- [ ] FIX P9–P13, REVIEW P14–P17, READER, REVIEW FINAL;
       the user tries kunai, chakram, magnet, spear.
 
 ### v0.7 — World: buff plants, new biomes, structures (PLAN 4) + bigger islands, bosses, robots, achievements
@@ -65,7 +67,8 @@
 - [x] Menu pictures for all biomes (8 Open World + 6 Islands).
 - [ ] Encounter pictures in the Library (still a flag icon) and on the map (PLAN 4.3).
 - [ ] Creative toggle: exclusive weapons as stars on the compass (PLAN 4.4; with v0.8 spots).
-- [ ] worlds P5 (turret_nest, sniper, fjord), P7 reef, P8 foundry; REVIEW P5–P9 (Crimson lava streaks look
+- [x] worlds P5 (turret_nest, sniper, fjord), P7 reef, P8 foundry (run 6).
+- [ ] worlds REVIEW P5–P9 (Crimson lava streaks look
       like big diagonal lines near the camera in level 27: check in the review).
 - [ ] Islands: 4–8 islands of 12–15 m, robots in 2–3 groups; fps measured again (≥ 30).
 - [ ] Every level ends on a boss island: Champions for levels 1–9, real bosses from 10.
