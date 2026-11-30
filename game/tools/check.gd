@@ -112,6 +112,9 @@ func _run() -> void:
 		"plants":
 			_fresh_save()
 			await check_plants()
+		"memory":
+			_fresh_save()
+			await check_memory()
 	if unit.begins_with("level") and unit.substr(5).is_valid_int():
 		_fresh_save()
 		await smoke_level(int(unit.substr(5)))
@@ -133,6 +136,51 @@ func _run() -> void:
 		await check_open_world()
 		_fresh_save()
 		await check_plants()
+		_fresh_save()
+		await check_memory()
+
+
+## Run 6 (user bugs 2026-11-30): Mastery kills survive a save + load; levels one after another do
+## not keep their meshes/materials (Mk cache) alive; far robots update less often.
+func check_memory() -> void:
+	var tmp := "user://check_save_tmp.cfg"
+	Save.data["kills_total"] = {"kunai": 37}
+	Save.data["mastered"] = {"kunai": true}
+	Save.save_to(tmp)
+	var back := Save.load_from(tmp)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp))
+	if int((back.get("kills_total", {}) as Dictionary).get("kunai", 0)) != 37 or not (back.get("mastered", {}) as Dictionary).has("kunai"):
+		fail("memory", "Mastery kill counts are not loaded back from the save: %s" % back.get("kills_total"))
+	else:
+		ok("memory", "Mastery kills saved and loaded")
+	var counts: Array[int] = []
+	var grown: Array[int] = []
+	for n in [24, 25, 26, 27, 28, 29]:
+		var lvl := make_level(n)
+		await frames(3)
+		await free_level(lvl)
+		grown.append(Mk.cached_count())
+		Mk.prune()
+		counts.append(Mk.cached_count())
+	print("DATA memory: Mk cache before prune %s, after %s" % [grown, counts])
+	if counts[-1] > counts[1] + counts[1] / 3 + 50:
+		fail("memory", "mesh/material cache keeps growing level after level: %s" % [counts])
+	else:
+		ok("memory", "cache stays flat over 6 levels")
+	# entity LOD: a robot 80 m away updates every 4th physics frame, one near the player every frame
+	var lvl2 := make_level(4)
+	await frames(2)
+	var near: Robot = Registry.make_enemy("scout")
+	var far: Robot = Registry.make_enemy("scout")
+	lvl2.add_robot(near)
+	lvl2.add_robot(far)
+	near.global_position = lvl2.player_feet() + Vector3(3, 0, 0)
+	far.global_position = lvl2.player_feet() + Vector3(80, 0, 0)
+	if near._lod_every() != 1 or far._lod_every() != 4:
+		fail("memory", "robot LOD: near %d far %d (want 1 and 4)" % [near._lod_every(), far._lod_every()])
+	else:
+		ok("memory", "robot LOD tiers")
+	await free_level(lvl2)
 
 
 ## Buff plants (v0.7): placed on 1-2 islands, broken by a throw, buff arrives; Echo Glowcap makes

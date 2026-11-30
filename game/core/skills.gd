@@ -97,7 +97,7 @@ static func on_kill(r: Robot, weapon_id: String) -> void:
 	add("_any", "kills")
 	for w in slotted():
 		w.on_any_kill(r, weapon_id)
-	for wid in _sd("mastered"):
+	for wid in _live("mastered"):
 		var mw: WeaponDef = Registry.weapons.get(wid)
 		if mw:
 			mw.on_mastery_kill(r, weapon_id)
@@ -115,25 +115,37 @@ static func _sd(key: String) -> Dictionary:
 	return Save.data[key]
 
 
+## Settings > Gameplay "Weapon Mastery" off (user 2026-11-30): mastered weapons and their buffs stay
+## saved but do nothing; kills still count toward Mastery.
+static func mastery_on() -> bool:
+	return bool(Settings.v("mastery_on"))
+
+
+static func _live(key: String) -> Dictionary:
+	return _sd(key) if mastery_on() else {}
+
+
 static func lifetime_kills(wid: String) -> int:
 	return int(_sd("kills_total").get(wid, 0))
 
 
 static func has_mastery(wid: String) -> bool:
-	return _sd("mastered").has(wid)
+	return _live("mastered").has(wid)
 
 
 static func _count_mastery(wid: String) -> void:
 	var total := lifetime_kills(wid) + 1
 	_sd("kills_total")[wid] = total
 	var w: WeaponDef = Registry.weapons.get(wid)
-	if w == null or w.mastery_kills <= 0 or has_mastery(wid) or total < w.mastery_kills:
+	if w == null or w.mastery_kills <= 0 or _sd("mastered").has(wid) or total < w.mastery_kills:
 		return
 	_sd("mastered")[wid] = true
 	w.on_mastery()
+	Save.save()
+	if not mastery_on():
+		return
 	Game.banner("MASTERY: %s" % (w.mastery_name if w.mastery_name != "" else w.display_name).to_upper())
 	Audio.play("unlock")
-	Save.save()
 
 
 static func add_mastery_buff(buff: String, mults := {}, color := Color.WHITE) -> void:
@@ -197,11 +209,11 @@ static func add_buff(buff: String, seconds: float, mults := {}, color := Color.W
 
 
 static func has_buff(buff: String) -> bool:
-	return _timed().has(buff) or _perm().has(buff) or _sd("mastery_buffs").has(buff)
+	return _timed().has(buff) or _perm().has(buff) or _live("mastery_buffs").has(buff)
 
 
 static func buff_left(buff: String) -> float:
-	if _perm().has(buff) or _sd("mastery_buffs").has(buff):
+	if _perm().has(buff) or _live("mastery_buffs").has(buff):
 		return INF
 	return float(_timed().get(buff, {}).get("left", 0.0))
 
@@ -214,7 +226,7 @@ static func remove_buff(buff: String) -> void:
 ## Every active buff: {name, left (INF = permanent), color, mults}.
 static func all_buffs() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	var ms := _sd("mastery_buffs")
+	var ms := _live("mastery_buffs")
 	for b in ms:
 		out.append({"name": b, "left": INF, "color": ms[b].color, "mults": ms[b].mults, "mastery": true})
 	for b in _perm():
@@ -246,7 +258,7 @@ static func mult(key: String) -> float:
 
 ## Runs once per frame from the Thrower (real seconds): timers, auras, shield regen, mastery ticks.
 static func tick(lvl: Level, real_dt: float) -> void:
-	for wid in _sd("mastered"):
+	for wid in _live("mastered"):
 		var mw: WeaponDef = Registry.weapons.get(wid)
 		if mw:
 			mw.mastery_tick(lvl, real_dt)

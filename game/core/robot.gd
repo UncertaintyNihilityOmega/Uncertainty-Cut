@@ -51,6 +51,7 @@ var _walk_phase := 0.0
 var _flash_t := 0.0
 var _home_y := 0.0
 var _on_ground := true
+var _lod_dt := 0.0           # far robots: time saved up between their updates (see _physics_process)
 
 
 func _ready() -> void:
@@ -139,9 +140,33 @@ func speed_mult() -> float:
 	return 1.0
 
 
-func _physics_process(dt: float) -> void:
+## Entity LOD (run 6): robots far from the player think, animate and raycast only every
+## 2nd (over 30 m) or 4th (over 60 m) physics frame, with the saved-up time, staggered by
+## instance id so the work is spread over the frames. Bosses and projectiles always update.
+const LOD_NEAR := 30.0
+const LOD_FAR := 60.0
+
+
+func _lod_every() -> int:
+	if boss or is_projectile or level == null or not is_inside_tree():
+		return 1
+	var d2 := global_position.distance_squared_to(level.player_feet())
+	if d2 > LOD_FAR * LOD_FAR:
+		return 4
+	if d2 > LOD_NEAR * LOD_NEAR:
+		return 2
+	return 1
+
+
+func _physics_process(frame_dt: float) -> void:
 	if dead:
 		return
+	var every := _lod_every()
+	_lod_dt += frame_dt
+	if every > 1 and (Engine.get_physics_frames() + get_instance_id()) % every != 0:
+		return
+	var dt := minf(_lod_dt, 0.1)
+	_lod_dt = 0.0
 	age += dt
 	_tick_statuses(dt)
 	if dead:

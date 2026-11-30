@@ -33,6 +33,7 @@ const DEFAULTS := {
 	"show_fps": false,
 	"crosshair": 0,          # 0 leaf, 1 dot, 2 cross
 	"damage_numbers": true,
+	"mastery_on": true,      # weapon Mastery effects + buffs (user 2026-11-30: a switch to turn them off)
 	"aim_line": false,       # dotted line showing where the weapon will go (user: off by default)
 	"mouse_sens": 1.0,       # mouse look speed multiplier
 	"invert_y": false,

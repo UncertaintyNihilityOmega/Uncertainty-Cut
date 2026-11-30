@@ -38,27 +38,12 @@
 
 ### v0.4 — Open World (core) (done 2026-11-28; notes in CHANGELOG.md)
 
-### v0.5 — Open World biomes and menu (current)
-Done so far (2026-11-28): start-up crash fix (D3D12), dash/sprint on E, compass strip, new-robot cards,
-landmarks with seed pods, daily seed, glow off (moving bars on Intel); five blended biomes with their own props, robot mix and music; Islands biome picker;
-menu background follows the last mode; frame rate measured: render distance 5 → 29–31 fps, 8 → 30 fps
-(289 chunks, full ring in 7.7 s), 12 → 31 fps (625 chunks, 15.6 s) on this PC at 1600x900.
-- [x] USER: play Open World and Islands and say what feels wrong (feedback 2026-11-29 → PLAN.md).
-- [x] 1 Icon: user picks a Solar hex variant; new file name (cache), BMP small sizes, re-made shortcut.
-- [x] 2 No centre banner when entering a biome (HUD corner only).
-- [x] 3 Centre banners → small top-line popups under the compass (centre text only for level end).
-- [x] 4 Compass as a semi-transparent semicircle.
-- [x] 5 Library > Maps: biome preview follows the Glow setting (the sliding-bars bug).
-- [x] 6 Z-highlight limited to 35 m in Islands, no limit in Open World.
-- [x] 7 Drones climb at 1.2 m/s (was 3), dive capped vertically.
-- [x] 8 Robots go to the bridge mouth before crossing (none fall from corners; check with 50 robots).
-- [x] 9 Settings > Gameplay: weapon direction line (off by default).
-- [x] 10 Performance update (PLAN 1, all steps; results in PLAN 1.4): Open World 33 → 61 fps at Medium.
-- [x] 11 Fixes (PLAN 2): Tab closes the inventory, item details scroll, slot-first equip, "Weapons" title,
-      F3 first/third person, drones follow the ground + climb to a flying player, Open Ocean biome name/music/sky.
-- [ ] README and CHANGELOG for v0.1–v0.5 checked against the game by the user, then this snapshot closes.
+### v0.5 — Open World biomes and menu (closed 2026-11-30 by the user; notes in CHANGELOG.md)
 
-### v0.6 — Weapon skills: 3 layers (Rhythm / Surge / Mastery) for every weapon (PLAN 3)
+### v0.6 — Weapon skills: 3 layers (Rhythm / Surge / Mastery) for every weapon (PLAN 3) (current)
+- [x] Run 6 playtest fixes (user list 2026-11-30): Mastery kills saved across restarts, Weapon Mastery switch,
+      hand follows the slot item, empty seed box, blue screen after pause-menu Restart/Main Menu, mesh/material
+      leak across levels (lag + broken graphics), far-robot update LOD.
 - [x] Engine: skill counters (reset per Open World run, kept in Islands), purple skill text, slot passives,
       melee swing, player buffs (attack speed capped), bonus hearts, facing-relative angles.
 - [x] weapons P6–P9: first skills for the 13 old weapons; chakram, coconut, wrench, caltrops.
@@ -119,11 +104,7 @@ menu background follows the last mode; frame rate measured: render distance 5 �
    GitHub release with the exe.
 
 ## Done (current snapshot only)
-- Five Open World biomes blended by temperature/moisture noise, props, robot bias and music per biome.
-- Islands: biome picker in the Play menu (Save.island_biome → LevelGen.forced_biome).
-- Main menu background: islands orbit, or an Open World fly-over when the last mode was Open World.
-- Measured on this PC at 1600x900: islands 31 fps, Open World render distance 5 (121 chunks) 29–31 fps, the
-  full ring loads in 1.6–2.3 s after the first 3x3 chunks.
+- See the ticked lines under v0.6 above.
 
 ## For the user
 - **Play the gold level (item 2).** Double-click `Uncertainty Cut.lnk` in the project folder. Tell the

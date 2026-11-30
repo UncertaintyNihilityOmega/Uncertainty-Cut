@@ -33,11 +33,18 @@ func _set_state(s: String) -> void:
 
 
 func _clear_level() -> void:
+	if level and is_instance_valid(level) and not level.preview:
+		Save.save()   # Mastery kill counts of a level left early
 	get_tree().paused = false
+	_freeze_world(false)   # RESTART / MAIN MENU from the pause menu left 3D drawing off (blue screen, user 2026-11-30)
+	if main and main.ui and main.ui.hud:
+		main.ui.hud.visible = true
 	TimeCtl.reset()
 	Fx.clear()
 	if level and is_instance_valid(level):
 		level.queue_free()
+		# once the old level is really freed, drop the meshes/materials only it used
+		get_tree().create_timer(0.5, true, false, true).timeout.connect(Mk.prune)
 	level = null
 	if main and main.backdrop:
 		main.backdrop.stop()

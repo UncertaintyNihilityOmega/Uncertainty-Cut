@@ -27,25 +27,47 @@ func defaults() -> Dictionary:
 		"open_best": {"time": 0.0, "kills": 0, "distance": 0.0},
 		"skills": {},             # Islands weapon-skill counters (never reset; Open World counts per run)
 		"perm_buffs": {},         # Islands permanent buffs (SolarAegis, SolarPlasma…)
+		"kills_total": {},        # Mastery: lifetime kills per weapon (kept for good)
+		"mastered": {},           # Mastery: weapon ids that reached their Mastery
+		"mastery_buffs": {},      # Mastery: buffs those weapons gave
 	}
 
 
 func _ready() -> void:
-	data = defaults()
+	data = load_from(PATH)
+
+
+func load_from(path: String) -> Dictionary:
+	var out := defaults()
 	var cf := ConfigFile.new()
-	if cf.load(PATH) == OK:
-		for k in data:
-			if cf.has_section_key("p", k):
-				data[k] = cf.get_value("p", k)
+	if cf.load(path) == OK and cf.has_section("p"):
+		# every saved key is read back, also keys added later than defaults() (run 6: Mastery kill
+		# counts were written but dropped on the next start because only default keys were loaded)
+		for k in cf.get_section_keys("p"):
+			var v = cf.get_value("p", k)
+			if out.has(k) and typeof(out[k]) != typeof(v):
+				continue
+			out[k] = v
+	return out
+
+
+## Quitting the game window saves too (Mastery kills made since the last level end).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save()
 
 
 func save() -> void:
 	if disabled:
 		return
+	save_to(PATH)
+
+
+func save_to(path: String) -> void:
 	var cf := ConfigFile.new()
 	for k in data:
 		cf.set_value("p", k, data[k])
-	cf.save(PATH)
+	cf.save(path)
 
 
 func wipe() -> void:

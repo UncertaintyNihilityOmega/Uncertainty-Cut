@@ -49,6 +49,7 @@ func _ready() -> void:
 	_toggle(play, "Slow-mo switch starts ON", "slowmo_start_on")
 	_choice(play, "Crosshair", "crosshair", ["Leaf ring", "Dot", "Cross"])
 	_toggle(play, "Weapon direction line", "aim_line")
+	_toggle(play, "Weapon Mastery (off: Mastery skills and buffs do nothing; kills still count)", "mastery_on")
 	_slider(play, "Mouse sensitivity", "mouse_sens", 0.2, 3.0, 0.05, false, "%.2fx")
 	_toggle(play, "Invert mouse Y", "invert_y")
 	play.add_child(UiKit.spacer(6))

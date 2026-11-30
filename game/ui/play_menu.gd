@@ -47,7 +47,7 @@ func _ready() -> void:
 	srow.add_child(UiKit.label("Seed:", 18))
 	_seed = LineEdit.new()
 	_seed.placeholder_text = "empty = random"
-	_seed.text = String(Save.data.get("seed_text", ""))
+	_seed.text = ""   # never pre-filled (user 2026-11-30): an empty box = a new random world
 	_seed.custom_minimum_size = Vector2(250, 40)
 	_seed.add_theme_font_size_override("font_size", 18)
 	srow.add_child(_seed)

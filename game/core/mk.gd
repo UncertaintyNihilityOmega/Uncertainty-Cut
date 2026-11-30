@@ -7,6 +7,34 @@ extends RefCounted
 
 static var _mats := {}
 static var _meshes := {}
+static var _new := 0    # cache entries added since the last prune
+
+
+## Drops cached meshes/materials nothing uses any more. Sizes and colours are often random
+## (Mk.vary, randf sizes), so without this every level and Open World chunk kept adding GPU
+## resources until the game was restarted (run 6: lag + broken graphics after many levels).
+static func prune() -> int:
+	_new = 0
+	var dropped := 0
+	for cache: Dictionary in [_mats, _meshes]:
+		for k in cache.keys():
+			var r: RefCounted = cache[k]
+			# 1 reference from the dictionary + 1 from the local variable: nobody else holds it
+			if r.get_reference_count() <= 2:
+				cache.erase(k)
+				dropped += 1
+			r = null
+	return dropped
+
+
+static func cached_count() -> int:
+	return _mats.size() + _meshes.size()
+
+
+static func _added() -> void:
+	_new += 1
+	if _new >= 4000:
+		prune()
 
 
 static func mat(color: Color, emission := 0.0, rough := 0.75, metal := 0.0) -> StandardMaterial3D:
@@ -24,6 +52,7 @@ static func mat(color: Color, emission := 0.0, rough := 0.75, metal := 0.0) -> S
 	if color.a < 0.999:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mats[key] = m
+	_added()
 	return m
 
 
@@ -42,6 +71,7 @@ static func glow(color: Color, energy := 2.0) -> StandardMaterial3D:
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_mats[key] = m
+	_added()
 	return m
 
 
@@ -60,6 +90,7 @@ static func box_mesh(size: Vector3) -> BoxMesh:
 		var m := BoxMesh.new()
 		m.size = size
 		_meshes[key] = m
+		_added()
 	return _meshes[key]
 
 
@@ -74,6 +105,7 @@ static func cyl_mesh(radius: float, height: float, top_radius := -1.0, sides := 
 		m.radial_segments = sides
 		m.rings = 1
 		_meshes[key] = m
+		_added()
 	return _meshes[key]
 
 
@@ -86,6 +118,7 @@ static func sphere_mesh(radius: float, segments := 12) -> SphereMesh:
 		m.radial_segments = segments
 		m.rings = maxi(4, segments / 2)
 		_meshes[key] = m
+		_added()
 	return _meshes[key]
 
 
@@ -95,6 +128,7 @@ static func prism_mesh(size: Vector3) -> PrismMesh:
 		var m := PrismMesh.new()
 		m.size = size
 		_meshes[key] = m
+		_added()
 	return _meshes[key]
 
 
@@ -107,6 +141,7 @@ static func torus_mesh(inner: float, outer: float, sides := 16) -> TorusMesh:
 		m.rings = sides
 		m.ring_segments = 8
 		_meshes[key] = m
+		_added()
 	return _meshes[key]
 
 

@@ -20,8 +20,20 @@ GitHub.
 - Robots (review): every robot attack can be dodged by stepping back during its warning; drone dives can be
   sidestepped; seed bolts stop at cover; the Harvester's plates break off as scrap.
 - Islands (review): Enemy Rush waves capped, the lift holds robots 4 s and they wake when hit, lighter Mistwood fog.
+- **Playtest fixes (2026-11-30, run 6):**
+  - Weapon Mastery kill counts (and reached Masteries) survive quitting the game. They were written to the
+    save but dropped on the next start; the game now also saves when you leave a level early or close the window.
+  - Settings > Gameplay > **Weapon Mastery** switch: off = Mastery skills and buffs do nothing (kills still count).
+  - The item in your hand changes as soon as the item in the current slot (or the infusion) changes in the Satchel.
+  - The Open World seed box starts empty every time (empty = a new random world).
+  - Blue screen fixed: RESTART or MAIN MENU from the pause menu left the 3D world switched off (it is switched
+    off while paused), so the next level ran but only the sky colour showed.
+  - Lag and broken graphics after many levels fixed: meshes and materials of finished levels and unloaded
+    Open World chunks are now released (they stayed in video memory until the game was restarted).
+  - Robots far away update less often (every 2nd frame beyond 30 m, every 4th beyond 60 m; bosses always),
+    so big crowds cost less.
 
-## v0.5 — Open World biomes, menu and fixes (in progress)
+## v0.5 — Open World biomes, menu and fixes (closed 2026-11-30 by the user)
 - **Performance update (2026-11-29 night):** the game uses far less GPU and memory. On the test PC (Intel
   UHD) the Open World runs at about 60 fps instead of 30, and menus cost almost nothing.
   - Item, robot and map pictures in the HUD, Satchel, Library and cards are drawn once and kept, instead of

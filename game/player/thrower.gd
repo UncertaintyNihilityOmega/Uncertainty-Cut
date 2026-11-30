@@ -12,6 +12,7 @@ var _hand_mesh: Node3D
 var _next_ok := 0.0
 var _bob := 0.0
 var _pop := 1.0
+var _shown := ""   # "<weapon id>|<infusion id>" of the mesh in hand
 
 
 func _ready() -> void:
@@ -45,6 +46,7 @@ func select_slot(i: int) -> void:
 
 
 func _refresh_hand() -> void:
+	_shown = _hand_key()
 	if _hand_mesh:
 		_hand_mesh.queue_free()
 	_hand_mesh = weapon().build_mesh()
@@ -55,6 +57,10 @@ func _refresh_hand() -> void:
 	hand.add_child(_hand_mesh)
 	_set_no_shadow(_hand_mesh)
 	_pop = 0.0
+
+
+func _hand_key() -> String:
+	return "%s|%s" % [weapon().id, String(Save.data.infusion)]
 
 
 func _set_no_shadow(nd: Node) -> void:
@@ -97,6 +103,10 @@ func _process(dt: float) -> void:
 	if level and not level.preview and not level.finished:
 		Skills.tick(level, real_dt)
 		weapon().on_held(self, real_dt)
+	# the inventory can change the item in the current slot (or the infusion) without select_slot:
+	# rebuild the mesh in hand whenever it no longer matches (user bug 2026-11-30)
+	if _hand_key() != _shown:
+		_refresh_hand()
 	_bob += real_dt
 	_pop = minf(1.0, _pop + real_dt * 7.0)
 	hand.position = Vector3(0.3, -0.27 + sin(_bob * 2.0) * 0.01, -0.75)
