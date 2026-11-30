@@ -394,7 +394,12 @@ func _on_robot_died(_r: Robot, how: String) -> void:
 	if not _r.counts_as_kill:
 		return
 	stats.kills += 1
-	Skills.on_kill(_r, _r.last_weapon_id)
+	# every kill counts for a weapon (user 2026-11-30): falls, statuses, pushes, chain effects… go to
+	# the item that last touched the robot, else to the item in hand
+	var wid := _r.last_weapon_id
+	if wid == "" and thrower != null and is_instance_valid(thrower):
+		wid = thrower.weapon().id
+	Skills.on_kill(_r, wid)
 	Game.note("kills")
 	if how == "fall":
 		stats.falls += 1

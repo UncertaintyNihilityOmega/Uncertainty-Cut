@@ -125,6 +125,14 @@ func add_status(s: String, seconds: float, extra := {}) -> void:
 		return
 	if is_projectile and s in ["freeze", "slow", "shock", "root", "burn", "poison", "wet"]:
 		return
+	# a robot finished by a status (burn, poison…) or a fall after one counts for the weapon that
+	# gave it (user 2026-11-30: every kill a weapon causes counts toward its Mastery)
+	var wid := str(extra.get("weapon", Fx.source_weapon))
+	if wid == "" and last_weapon_id == "":
+		var w := Skills.held()
+		wid = w.id if w != null else ""
+	if wid != "":
+		last_weapon_id = wid
 	var cur: Dictionary = statuses.get(s, {"t": 0.0})
 	cur["t"] = maxf(float(cur["t"]), seconds)
 	cur.merge(extra, true)

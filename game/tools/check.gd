@@ -180,6 +180,20 @@ func check_memory() -> void:
 		fail("memory", "robot LOD: near %d far %d (want 1 and 4)" % [near._lod_every(), far._lod_every()])
 	else:
 		ok("memory", "robot LOD tiers")
+	# kills that are not a direct hit count for a weapon: a fall with no hit at all -> the item in hand;
+	# a burn given by an item -> that item
+	var held := lvl2.thrower.weapon().id
+	var k0 := Skills.lifetime_kills(held)
+	near.die(Vector3.ZERO, "fall", near.global_position)
+	var k1 := Skills.lifetime_kills(held)
+	far.add_status("burn", 3.0, {"weapon": "anchor", "dps": 50.0})
+	var a0 := Skills.lifetime_kills("anchor")
+	await frames(40)
+	var a1 := Skills.lifetime_kills("anchor")
+	if k1 != k0 + 1 or a1 != a0 + 1:
+		fail("memory", "non-direct kills: fall gave %s %d (want +1), burn gave anchor %d (want +1)" % [held, k1 - k0, a1 - a0])
+	else:
+		ok("memory", "falls and status kills count toward weapon Mastery")
 	await free_level(lvl2)
 
 
