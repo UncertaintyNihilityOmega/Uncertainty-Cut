@@ -6,7 +6,7 @@
 | P2 | canopy, scrap_tower | written | 2026-11-28 09:37 |
 | P3 | barrels, boss, lift | written | 2026-11-28 10:03 |
 | P4 | dunes, ambush | written | 2026-11-28 16:27 |
-| P5 | turret_nest, sniper, fjord | open |  |
+| P5 | turret_nest, sniper, fjord | written | 2026-11-30 08:17 |
 | P6 | urban | written | 2026-11-29 21:39 |
 | P7 | reef | open |  |
 | P8 | foundry | open |  |
@@ -31,3 +31,5 @@
 - 2026-11-29 21:33 done WRITE P9: cherry + crimson biomes (units, checks); notes in packages/P9.md. Reviewer: both checks pass; not seen in-game: lava streak and gate rotation maths.
 - 2026-11-29 21:35 claim P6
 - 2026-11-29 21:39 done WRITE P6: urban: concrete rooftops + window grids, steel bridges, glass stub/scrapyard, broken robots, 38 backdrop towers, giant robot, dust. Nodes 2927 at L24, ~2580 at L31. Towers carry meta tower (names get renamed by Godot).
+- 2026-11-30 08:09 claim P5
+- 2026-11-30 08:17 done WRITE P5: turret_nest (budget_mult 1.3), sniper (added 2.5 s hold on pillar tops), fjord (nodes up to ~3140 at level 31). See Writer's notes in packages/P5.md.
