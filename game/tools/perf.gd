@@ -84,6 +84,33 @@ func _tour() -> void:
 		if _want("scrap"):
 			await _make_scrap(lvl, 100)
 			await measure("scrap_100")
+	# crowd (run 6): Open World (ground everywhere, so nobody falls): 0 robots, then 60 robots in view,
+	# then 60 robots 35-80 m away (entity LOD)
+	if _want("crowd"):
+		Save.data.seen_robots = Registry.enemies.keys()   # no new-robot cards
+		for n in [0, 60, -60]:
+			Game.start_open_world("perf")
+			var ow: OpenWorld = Game.level
+			ow.god = true
+			ow._spawn_t = 1.0e9   # no natural spawns
+			await wait(4.0)
+			for r in ow.robots():
+				r.queue_free()
+			await wait(0.2)
+			var feet := ow.player_feet()
+			var fwd := -ow.player.global_basis.z
+			fwd.y = 0.0
+			fwd = fwd.normalized()
+			var kinds := ["scout", "drone", "spitter", "shieldbot"]
+			for i in absi(n):
+				var r: Robot = Registry.make_enemy(kinds[i % kinds.size()])
+				var d := randf_range(35.0, 80.0) if n < 0 else randf_range(8.0, 24.0)
+				var p := feet + fwd.rotated(Vector3.UP, randf_range(-0.6, 0.6)) * d
+				p.y = ow.wg.height_at(p.x, p.z) + 0.2
+				ow.add_robot(r)
+				r.global_position = p
+				r.activate()
+			await measure("crowd_%s" % ("none" if n == 0 else ("far60" if n < 0 else "near60")), {"robots": ow.robots().size()})
 	# 6-7 Open World at render distance 5 and 8
 	for rd in [5, 8]:
 		var place := "open_rd%d" % rd
@@ -172,8 +199,10 @@ func measure(place: String, extra := {}) -> void:
 	var secs := (Time.get_ticks_usec() - t0) / 1000000.0
 	var f := maxf(frames, 1)
 	var mb := 1.0 / (1024.0 * 1024.0)
-	var line := "PERF %s fps=%.1f gpu_ms=%.2f cpu_ms=%.2f draws=%d prims=%d objs=%d vmem=%.0f tex=%.0f buf=%.0f static=%.0f nodes=%d subviewports=%d" % [
-		place, frames / secs, gpu / f, cpu / f, int(draws / f), int(prims / f), int(objs / f),
+	var line := "PERF %s fps=%.1f gpu_ms=%.2f cpu_ms=%.2f proc_ms=%.2f phys_ms=%.2f draws=%d prims=%d objs=%d vmem=%.0f tex=%.0f buf=%.0f static=%.0f nodes=%d subviewports=%d" % [
+		place, frames / secs, gpu / f, cpu / f,
+		Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0,
+		int(draws / f), int(prims / f), int(objs / f),
 		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) * mb,
 		Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) * mb,
 		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) * mb,

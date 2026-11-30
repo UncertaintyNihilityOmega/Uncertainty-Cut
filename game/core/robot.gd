@@ -155,15 +155,18 @@ const LOD_NEAR := 30.0
 const LOD_FAR := 60.0
 
 
+## Slow-mo runs physics at up to 240 ticks/s for smooth flight; robots still update only ~60 times
+## per real second (every 4th tick at 240), which cut their cost 4x while the player throws.
 func _lod_every() -> int:
+	var base := maxi(1, Engine.physics_ticks_per_second / 60)
 	if boss or is_projectile or level == null or not is_inside_tree():
-		return 1
+		return base
 	var d2 := global_position.distance_squared_to(level.player_feet())
 	if d2 > LOD_FAR * LOD_FAR:
-		return 4
+		return base * 4
 	if d2 > LOD_NEAR * LOD_NEAR:
-		return 2
-	return 1
+		return base * 2
+	return base
 
 
 func _physics_process(frame_dt: float) -> void:
@@ -173,7 +176,7 @@ func _physics_process(frame_dt: float) -> void:
 	_lod_dt += frame_dt
 	if every > 1 and (Engine.get_physics_frames() + get_instance_id()) % every != 0:
 		return
-	var dt := minf(_lod_dt, 0.1)
+	var dt := minf(_lod_dt, 0.1 * Engine.time_scale + 0.0001)
 	_lod_dt = 0.0
 	age += dt
 	_tick_statuses(dt)

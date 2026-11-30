@@ -25,7 +25,7 @@ for (const l of lines) {
   const kv = Object.fromEntries(m[2].split(" ").map((p) => p.split("=")));
   rows.push([m[1], kv]);
 }
-const cols = ["fps", "gpu_ms", "cpu_ms", "draws", "prims", "objs", "vmem", "tex", "buf", "static", "nodes", "subviewports", "chunks", "load_s"];
+const cols = ["fps", "gpu_ms", "cpu_ms", "proc_ms", "phys_ms", "draws", "prims", "objs", "vmem", "tex", "buf", "static", "nodes", "subviewports", "chunks", "load_s", "robots"];
 let md = `\n## ${label} (${new Date().toISOString().slice(0, 16).replace("T", " ")})\n\n| place | ${cols.join(" | ")} |\n|---|${cols.map(() => "---").join("|")}|\n`;
 for (const [p, kv] of rows) md += `| ${p} | ${cols.map((c) => kv[c] ?? "").join(" | ")} |\n`;
 appendFileSync(join(ROOT, "shots", "perf.md"), md);

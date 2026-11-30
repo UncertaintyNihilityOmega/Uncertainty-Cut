@@ -85,3 +85,6 @@ func _process(_delta: float) -> void:
 func _apply(scale: float) -> void:
 	Engine.time_scale = scale
 	Engine.physics_ticks_per_second = clampi(int(round(60.0 / maxf(scale, 0.01))), 60, 240)
+	# catch-up steps after a slow frame: at most ~3 frames' worth (was 8), so a heavy frame cannot
+	# snowball into ever more physics work (run 6: big crowds); the game slows a little instead
+	Engine.max_physics_steps_per_frame = 3 * maxi(1, Engine.physics_ticks_per_second / 60)
