@@ -111,3 +111,4 @@ Reply in at most 8 lines.
 - 2026-11-30 09:50 | weapons WRITE P14 | sonnet | 5h 44% wk 96% | none before (last launch: weekly gate 97)
 - 2026-11-30 | weapons P14 done (sonnet, 115k tokens, 2.6 min) | 21 weapons checks pass
 - 2026-11-30 10:00 | weapons WRITE P15 | sonnet | 5h 48% wk 97% | none before (last launch of run 6)
+- 2026-11-30 | weapons P15 done (sonnet, 215k tokens, 9.9 min) | 24 weapons checks pass | run 6 ended (weekly gate)
