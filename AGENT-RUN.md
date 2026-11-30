@@ -98,3 +98,5 @@ Reply in at most 8 lines.
 - 2026-11-30 | weapons P11 done (sonnet, 151k tokens, 6.3 min) |
 - 2026-11-30 01:55 | weapons WRITE P12 | sonnet | 5h 81% wk 89% | none (last launch: 81+8 = 89)
 - 2026-11-30 | weapons P12 done (sonnet, 180k tokens, 8.5 min) | run 5 ended at the usage gate
+- 2026-11-30 08:20 | run 6: Organizer playtest fixes (save, hand, seed, blue screen, Mk leak, robot LOD) | opus | 5h 2%→7% wk 91% | none
+- 2026-11-30 08:25 | weapons WRITE P13 + worlds WRITE P5 | sonnet x2 | 5h 7% wk 91% | none before

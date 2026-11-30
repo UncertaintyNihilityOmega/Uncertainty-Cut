@@ -1,18 +1,18 @@
 # ROADMAP: build queue and current state
 
 ## Now
-- Run 5 ended 2026-11-30 ~02:10 (user asleep the whole run; usage gate: 5h ~89%, week ~90%). Lock released.
-  Everything is committed, nothing pushed (push only with the user's yes). Decisions: ORGANIZER.md
-  "User decisions (2026-11-29 evening)"; the one plan file is PLAN.md; results of the performance update in
-  PLAN 1.4 (its budget applies to every package).
-- Built in run 5: see the ticked lines under v0.5, v0.6, v0.7 below, CHANGELOG v0.5, and git log.
-- Last launch: weapons WRITE P12, done and committed (54 checks pass). Nothing is running.
-- Next run, in order: weapons REVIEW P10–P13 needs P13 first: WRITE P13, then REVIEW
-  (Opus) → P14–P17 → worlds P5/P7/P8 + REVIEW → encounter pictures → enemies LEAD for the old v0.7 robots and
-  bosses → v0.8 (exclusive weapons + allies: PLAN 5).
-- For the user: playtest (Medium preset was picked once for this PC: Settings > Video > Graphics quality);
-  check README/CHANGELOG to close v0.5; the weapon skill table (game/content/weapons/plan.json units[].skill)
-  was approved by the Organizer while you slept: say what to change.
+- Run 6 (2026-11-30, user awake, weekly window at 91% at the start: short run). v0.5 closed by the user.
+  Fixed from the user's list (commit "v0.6: run 6 playtest fixes"): Mastery kills saved across restarts (the
+  loader dropped keys missing from defaults()), Settings > Gameplay "Weapon Mastery" switch (Settings
+  mastery_on; Skills._live), hand mesh follows the slot item, seed box never pre-filled, blue screen (pause
+  turned 3D off and RESTART/MAIN MENU never turned it back on), Mk mesh/material cache leak (~1000 resources
+  per level kept forever; Mk.prune after each level and every 4000 new entries), far-robot update LOD
+  (robot.gd _lod_every). New engine check: --unit memory.
+- Launched: weapons WRITE P13, worlds WRITE P5 (Sonnet). See AGENT-RUN log for their state.
+- Next run, in order: weapons REVIEW P10–P13 (Opus) → P14–P17 → worlds P7/P8 + REVIEW P5–P9 → encounter
+  pictures → enemies LEAD for the v0.7 robots and bosses → v0.8 (PLAN 5).
+- For the user: playtest the fixes (many Islands levels in a row, pause > Restart, Open World after Islands);
+  the weapon skill table (game/content/weapons/plan.json units[].skill) is still waiting for your comments.
   Never run the checker with --import while the user has the Godot editor open.
 
 ## Rules
