@@ -45,10 +45,10 @@ func on_hit(p: Projectile, h: Dictionary) -> void:
 		var old: Node = alive.pop_front()
 		old.queue_free()
 	var cloud := Cloud.new()
-	cloud.radius = CLOUD_RADIUS
+	cloud.radius = CLOUD_RADIUS * Skills.mult("area_size")         # engine buff keys: area size ...
 	cloud.life = CLOUD_SECONDS
 	cloud.every = TICK_EVERY
-	cloud.tick_damage = TICK_DAMAGE
+	cloud.tick_damage = TICK_DAMAGE * Skills.mult("poison_damage")  # ... and poison damage
 	cloud.weapon_id = owner_id
 	cloud.tint = color
 	cloud.tint2 = SPORE_PURPLE

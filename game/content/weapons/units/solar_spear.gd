@@ -36,7 +36,7 @@ const TRAIL_RANGE := 1.0         # m from a segment
 # Surge: Solar Wind
 const WIND_EVERY := 40           # kills
 const WIND_SECS := 20.0
-const WIND_MULTS := {"move_speed": 1.3}
+const WIND_MULTS := {"move_speed": 1.3, "weapon_size": 2.0}   # engine key: the Thrower doubles swing reach
 const WIND_COLOR := Color("ffd34d")
 # Mastery: Corona
 const CORONA_COLOR := Color("ffb13b")
@@ -105,8 +105,9 @@ static func speed_factor(lvl: Level) -> float:
 	return clampf(player_speed(lvl) / PlayerBody.WALK, SPEED_MIN, SPEED_MAX)
 
 
+## Contact reach follows the weapon_size key like the swing (Solar Wind = weapon_size 2.0).
 func _wind() -> float:
-	return 2.0 if Skills.has_buff("Solar Wind") else 1.0
+	return Skills.mult("weapon_size")
 
 
 ## Asked once per swing before anyone is hit: damage x speed, reach x2 in Solar Wind. A fast swing
@@ -117,7 +118,7 @@ func swing_shape() -> Dictionary:
 	knockback = LUNGE_KNOCKBACK if f >= LUNGE_FACTOR else BASE_KNOCKBACK
 	if lvl != null and is_instance_valid(lvl):
 		lvl.set_meta("spear_factor", f)
-	return {"reach": reach * _wind(), "arc_deg": arc_deg, "damage_mult": f}
+	return {"reach": reach, "arc_deg": arc_deg, "damage_mult": f}   # the Thrower applies weapon_size
 
 
 ## After the swing: the lunge, the Flare count and a pause for contact hits on the robots just cut.
@@ -133,7 +134,7 @@ func on_swing(t: Thrower, hits: Array) -> void:
 		var r: Robot = h.get("robot")
 		if r == null or not is_instance_valid(r):
 			continue
-		r.set_meta("spear_ready", r.age + CONTACT_GAP)
+		r.set_meta("spear_ready", r.age + maxf(CONTACT_GAP, cooldown + 0.05))   # no contact prick between swings (dps cap)
 		if not r.is_projectile:
 			added += 1
 	_after_hits(added)

@@ -102,7 +102,8 @@ func _arm(p: Projectile, target: Vector3, delay: float) -> void:
 	var q := PhysicsRayQueryParameters3D.create(target + Vector3.UP * 0.6, target + Vector3.DOWN * 6.0, 1)
 	var hit := space.intersect_ray(q)
 	var floor_pos: Vector3 = hit.position if not hit.is_empty() else target
-	var ring := Mk.torus(BLAST_RADIUS - 0.12, BLAST_RADIUS, RING_COLOR, floor_pos + Vector3.UP * 0.07, Vector3.ZERO, 2.0, 0.6)
+	var ring_r: float = BLAST_RADIUS * Skills.mult("area_size")
+	var ring := Mk.torus(ring_r - 0.12, ring_r, RING_COLOR, floor_pos + Vector3.UP * 0.07, Vector3.ZERO, 2.0, 0.6)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lvl.add_child(ring)
 	p.data["ring"] = ring
@@ -124,7 +125,7 @@ func on_tick(p: Projectile, dt: float) -> void:
 
 func on_hit(p: Projectile, h: Dictionary) -> void:
 	var r: Robot = h.get("robot")
-	if r != null and not r.is_projectile:
+	if r != null and not r.is_projectile and not p.data.get("child", false):
 		_crossed(1)
 	_boom(p, h.pos)
 
@@ -142,28 +143,30 @@ func _boom(p: Projectile, at: Vector3) -> void:
 	p.data["boomed"] = true
 	var lvl: Level = Game.level
 	if lvl != null and is_instance_valid(lvl):
-		Fx.burst(at, STARFALL_COLOR, BLAST_RADIUS, 0.4)
+		var rad: float = BLAST_RADIUS * Skills.mult("area_size")      # engine area keys, like Fx.explode
+		var area_dmg: float = Skills.mult("area_damage")
+		Fx.burst(at, STARFALL_COLOR, rad, 0.4)
 		Fx.sparks(at, Color("ffb13b"), 22, 9.0)
 		Audio.play("explode", at)
 		Fx.shake(SHAKE)
 		var added := 0
-		for r in lvl.robots_near(at, BLAST_RADIUS):
+		for r in lvl.robots_near(at, rad):
 			if not is_instance_valid(r) or r.dead or r in p.hit_robots:
 				continue
 			var dir: Vector3 = r.global_position + Vector3.UP - at
-			var falloff: float = clampf(1.0 - dir.length() / (BLAST_RADIUS + 0.5), 0.3, 1.0)
+			var falloff: float = clampf(1.0 - dir.length() / (rad + 0.5), 0.3, 1.0)
 			dir = dir.normalized() if dir.length() > 0.01 else Vector3.UP
 			if not r.is_projectile:
 				Skills.add(id, "hits")
 				added += 1
 			r.take_hit({"pos": r.global_position + Vector3.UP, "dir": dir, "normal": -dir,
-				"damage": damage * p.damage_mult * falloff, "knockback": knockback * Skills.mult("knockback") * falloff,
+				"damage": damage * p.damage_mult * area_dmg * falloff, "knockback": knockback * Skills.mult("knockback") * falloff,
 				"weakspot": false, "armor": 1.0, "part": null, "robot": r, "projectile": p, "killed": false,
 				"sharp": false, "weapon": id})
 		for b in lvl.get_tree().get_nodes_in_group("breakables"):
-			if b is Node3D and (b as Node3D).global_position.distance_to(at) < BLAST_RADIUS + 0.5 and b.has_method("shatter"):
+			if b is Node3D and (b as Node3D).global_position.distance_to(at) < rad + 0.5 and b.has_method("shatter"):
 				b.shatter(at, ((b as Node3D).global_position - at).normalized() * 8.0)
-		if added > 0:
+		if added > 0 and not p.data.get("child", false):   # shower comets never recharge the shower (no endless showers)
 			_crossed(added)
 	p.finish()
 

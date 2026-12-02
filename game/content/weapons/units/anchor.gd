@@ -4,8 +4,8 @@ extends WeaponDef
 ## shoves and bruises every robot standing near the crash.
 ## Skills v0.6:
 ##   Rhythm  "Undertow": every 4th attack drags robots within 5 m in before the shockwave
-##   Surge   "Deep Anchor": every 15 kills, 20 s of -30% damage taken and a wider shockwave
-##   Mastery "Moss Heart": -10% damage taken for good, and Undertow comes every 3rd attack
+##   Surge   "Deep Anchor": every 15 kills, 20 s of +30% miss chance and a wider shockwave
+##   Mastery "Moss Heart": +10% miss chance for good, and Undertow comes every 3rd attack
 
 const QUAKE_RADIUS := 2.8     # metres, under the 3.5 m cap
 const QUAKE_DAMAGE := 1.5     # to every robot in range except the one the anchor hit
@@ -52,10 +52,10 @@ func _init() -> void:
 	sound_throw = "throw_heavy"
 	sound_hit = "metal_heavy"
 	skill_name = "Undertow + Deep Anchor"
-	skill_text = "Every 4th attack: robots within 5 m are dragged in before the shockwave. Every 15 kills: 20 s of Deep Anchor, -30% damage taken and a wider shockwave."
+	skill_text = "Every 4th attack: robots within 5 m are dragged in before the shockwave. Every 15 kills: 20 s of Deep Anchor, +30% miss chance and a wider shockwave."
 	mastery_kills = 200
 	mastery_name = "Moss Heart"
-	mastery_text = "-10% damage taken for good; Undertow every 3rd anchor."
+	mastery_text = "+10% miss chance for good; Undertow every 3rd anchor."
 
 
 func build_mesh() -> Node3D:

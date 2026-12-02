@@ -499,6 +499,18 @@ func mastery_tick(lvl: Level, _dt: float) -> void:
 
 
 ## Every 100 kills with any weapon: a hollow purple flies straight ahead from the player's eye.
+## The Hollow Purple bar (user 2026-12-02): kills toward the next purple.
+func event_bars() -> Array:
+	if not Skills.has_mastery(id):
+		return []
+	var n := Skills.count("_any", "kills")
+	var last := Skills.count(id, "purple_at")
+	if not Skills.store().get(id, {}).has("purple_at"):
+		last = n - n % PURPLE_EVERY
+	var k := clampi(n - last, 0, PURPLE_EVERY)
+	return [{"name": "Hollow Purple", "icon": "◉", "color": PURPLE, "value": k / float(PURPLE_EVERY), "text": "%d/%d" % [k, PURPLE_EVERY]}]
+
+
 ## Counted as kills since the last purple (not count % 100): the Echo Glowcap's "2 fewer" changed the
 ## modulo while it ran, so a purple came at 98 and again at 100 (user bug report, 2026-12-02).
 func on_mastery_kill(_r: Robot, _by: String) -> void:

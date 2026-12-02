@@ -120,6 +120,17 @@
         "P12",
         "P13"
       ]
+    },
+    {
+      "when": "2026-12-02 05:57",
+      "step": "REVIEW P14-P17",
+      "summary": "11 units read, 30/30 checks passed before fixes. Fixed: comet endless self-charging showers + area_size/area_damage; solar_spear Solar Wind -> weapon_size key, no contact pricks between swings (1.87x -> 1.38x); swallow child 0.45 (1.30x); spore area_size/poison_damage; gale knockback key; anchor/coconut/prism texts damage taken -> miss chance. 5 BRIEF rules (additive buffs, engine buff keys, mastery auras permanent, extras never recharge own layer, melee extras). 6 open items in REVIEW.md; re-check pending: engine broken by in-progress Difficulty class.",
+      "packages": [
+        "P14",
+        "P15",
+        "P16",
+        "P17"
+      ]
     }
   ],
   "log": [
@@ -164,6 +175,7 @@
     "2026-12-02 05:21 claim P16",
     "2026-12-02 05:26 done WRITE P16: echo, tide, gale written with checks; storm.gd one-line change (wet x2 chain); gale kick halved on bosses (my addition); storm effects text not updated",
     "2026-12-02 05:26 claim P17",
-    "2026-12-02 05:36 done WRITE P17: spore, bloom, rust: see Writer's notes. Review: bloom petal waits at full hearts; bloom drops only on direct kills; rust armour hits use extra take_hit calls (3 shield hits per hit); spore uses take_hit damage instead of the poison status."
+    "2026-12-02 05:36 done WRITE P17: spore, bloom, rust: see Writer's notes. Review: bloom petal waits at full hearts; bloom drops only on direct kills; rust armour hits use extra take_hit calls (3 shield hits per hit); spore uses take_hit damage instead of the poison status.",
+    "2026-12-02 05:57 done REVIEW P14-P17: 11 units read, 30/30 checks passed before fixes. Fixed: comet endless self-charging showers + area_size/area_damage; solar_spear Solar Wind -> weapon_size key, no contact pricks between swings (1.87x -> 1.38x); swallow child 0.45 (1.30x); spore area_size/poison_damage; gale knockback key; anchor/coconut/prism texts damage taken -> miss chance. 5 BRIEF rules (additive buffs, engine buff keys, mastery auras permanent, extras never recharge own layer, melee extras). 6 open items in REVIEW.md; re-check pending: engine broken by in-progress Difficulty class."
   ]
 }

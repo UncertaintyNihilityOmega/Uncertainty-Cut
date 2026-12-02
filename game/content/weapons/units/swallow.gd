@@ -7,7 +7,7 @@ extends WeaponDef
 ##   Surge   "Migration": every 20 kills, 20 s of +20% projectile speed in which every throw
 ##           adds a second swallow aimed at a different robot
 ##   Mastery "Skylark": +10% projectile speed for good; Flock every 4th attack
-## The extra swallows are children (they hit at half strength), so a flock on ONE robot stays
+## The extra swallows are children (they hit at 45% strength), so a flock on ONE robot stays
 ## under the 1.3x cycle rule; on a crowd it is worth more, which is the point of a flock.
 
 const HOMING_DELAY := 0.15       # s of straight flight before it turns
@@ -20,7 +20,7 @@ const FLOCK_EVERY := 6           # attacks
 const FLOCK_EVERY_MASTERED := 4
 const FLOCK_ANGLES := [-15.0, 15.0, -30.0, 30.0]   # degrees from where the player faces
 const FLOCK_COLOR := Color("a46bff")
-const CHILD_DAMAGE := 0.5        # extra swallows hit at half strength
+const CHILD_DAMAGE := 0.45       # extra swallows hit at 45%: a Flock all on ONE robot = (5 + 4 x 0.45) / 6 = 1.30x
 # Surge: Migration
 const MIGRATION_EVERY := 20      # kills
 const MIGRATION_SECS := 20.0

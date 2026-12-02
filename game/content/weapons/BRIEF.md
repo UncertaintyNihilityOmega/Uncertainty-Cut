@@ -60,7 +60,7 @@ plan.json `units[].skill`). Infusions keep one effect, no skill, no mastery.
   name and the kill count). Purple text stays short: numbers yes, explanations no.
 - **Ring**: `skill_progress()` shows the Surge's progress (kunai: hits % 20 / 20); when a Rhythm charges the
   NEXT attack, show the Rhythm instead (1.0 = the next attack is special).
-- Buff mult keys: attack_speed, damage, move_speed, damage_taken (<1 = less), projectile_speed, jump (height
+- Buff mult keys (they ADD, see "Rules from review"): attack_speed, damage, move_speed, miss_physical/miss_projectile (sums; old damage_taken <1 = miss chance), projectile_speed, jump (height
   x), homing (> 1 = every projectile chases robots), crit_chance (adds up; a crit is x2), aura_damage +
   aura_radius + aura_every. Buffs are global (every weapon, kept when you switch). Buff names = the layer's
   name exactly as in skill_text (the buff bar shows them). Prefer a buff key over custom code.
@@ -172,3 +172,27 @@ plan.json `units[].skill`). Infusions keep one effect, no skill, no mastery.
   `mastery_tick`, and a node left behind kept pulling robots (magnet bola) or stayed on the floor (chakram).
 - (REVIEW P9-P13) Mastery key exceptions from the user-approved table (2026-11-30): riverstone jump x1.25,
   chakram projectile speed x1.2 and jump x2.0, kunai Ninja. Everything else stays at ≤ +15% per key.
+- (REVIEW P14-P17) **Buffs ADD on the base** (engine 2026-12-02): `Skills.mult(key) = 1 + sum of (m - 1)`, so a buff
+  written `{"damage": 1.2}` is +20% and stacks with others by adding (+20% and x2 make x2.2). A buff written x20 is
+  +1900% (intended). Write mults as before (1.2 = +20%); texts say "+20%", never "x1.2 on top of".
+- (REVIEW P14-P17) **Use the engine buff keys, never a private copy of the same effect**: attack_speed, damage,
+  move_speed, projectile_speed, jump, knockback, weapon_size (melee reach; the Thrower applies it to swings, your
+  own reach/contact code multiplies by it too), area_size + area_damage (Fx.explode applies them; every OWN blast,
+  splash, cloud or burst loop multiplies its radius by `Skills.mult("area_size")` and its damage by
+  `Skills.mult("area_damage")`), poison_damage (poison status; own poison ticks multiply by it), splash_duration
+  (own lingering areas multiply their life), homing; sums: crit_chance, miss_physical, miss_projectile, bounces,
+  shield_bonus. "Less damage taken" does not exist (every hit costs a heart): write miss chance
+  (`{"miss_physical": 0.1, "miss_projectile": 0.1}` = "+10% miss chance"), not `damage_taken`. Seen twice: Solar
+  Wind doubled reach privately, the comet blast and spore cloud ignored area_size; anchor/coconut/prism texts
+  said "damage taken".
+- (REVIEW P14-P17) **Mastery auras are permanent without the weapon** (docs/PLAN.md Part 1 section 5): anything a
+  Mastery adds that lives outside the throw (aura, ghost, flower, hollow, halo) runs from `mastery_tick` /
+  `on_mastery_kill` whatever the loadout (held, slotted or not), and hides when `Skills.has_mastery(id)` is false.
+  PLAN: kills by an aura count for the weapon in your hand and its Mastery (LEAD to confirm per unit).
+- (REVIEW P14-P17) **Skill extras never recharge the layer that made them**: shower comets, flock swallows and
+  other skill children may count as hits for stats, but the Rhythm crossing that spawned them ignores their hits
+  (`p.data["child"]`), or a crowd keeps the special running forever (comet: a 5-comet shower on 5 robots = 25
+  hits = the next shower at once).
+- (REVIEW P14-P17) Melee items with extra damage outside the swing (contact pricks, trails) block that extra on a
+  robot until the next swing could land (`r.age + cooldown`), so swing-spam + extra stays inside the melee dps
+  range (solar spear: sprint swings 8.0 + pricks 2.8 = 1.87x, now 1.38x).

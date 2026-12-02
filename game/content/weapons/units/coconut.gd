@@ -5,7 +5,7 @@ extends WeaponDef
 ## Skills v0.6:
 ##   Rhythm  "Bounce": every 3rd attack bounces twice more, each bounce a small splash
 ##   Surge   "Coconut Milk": every 15 kills, 20 s of +20% damage and a milk splash that slows 60%
-##   Mastery "Palm Shade": -10% damage taken for good, and Bounce comes every 2nd attack
+##   Mastery "Palm Shade": +10% miss chance for good, and Bounce comes every 2nd attack
 
 const SPLASH_RADIUS := 3.0    # metres, under the 3.5 m cap
 const SPLASH_PUSH := 8.0      # knockback of the splash (robots shoved away from the crack)
@@ -57,7 +57,7 @@ func _init() -> void:
 	skill_text = "Every 3rd attack: the coconut bounces twice more, each bounce a small splash. Every 15 kills: 20 s of Coconut Milk, +20% damage and the splash slows 60%."
 	mastery_kills = 200
 	mastery_name = "Palm Shade"
-	mastery_text = "-10% damage taken for good; every 2nd coconut bounces."
+	mastery_text = "+10% miss chance for good; every 2nd coconut bounces."
 
 
 func build_mesh() -> Node3D:

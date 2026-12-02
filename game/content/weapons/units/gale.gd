@@ -40,7 +40,7 @@ func on_hit(p: Projectile, h: Dictionary) -> void:
 	if away.length() < 0.05:
 		away = -lvl.thrower.facing()
 		away.y = 0.0
-	var kick: float = KICK / maxf(r.mass, 0.5)
+	var kick: float = KICK * Skills.mult("knockback") / maxf(r.mass, 0.5)   # engine knockback buff key
 	if r.boss:
 		kick *= 0.5
 	r.vel += away.normalized() * kick
