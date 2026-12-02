@@ -6,14 +6,17 @@ the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: d
 ## Now
 - Run 8 (2026-12-02, from 13:15) in progress. Done: --import check 72/72; engine hooks for the Mastery additions
   (WeaponDef.on_attack, PlayerBody.dash(dir, dist, speed), projectile_damage key, weapon_size scales thrown items);
-  weapons packages P18-P21 (Paper Dragon left for the v0.8 ally engine). Running: weapons WRITE P18, enemies WRITE
-  P5, worlds REVIEW P10 + LEAD (packages P11 volcano, P12 clockwork). If the run was cut off: run
-  `node engine/status.mjs` and `git status`; keep finished agent work that passes its area check, release claims.
+  weapons packages P18-P22 written; weapons P18, P19 and enemies P5 done; worlds REVIEW P10 + LEAD (P11 volcano,
+  P12 clockwork). Engine: ally engine (Robot.ally / foe / strike / ally_think, Level.add_ally / make_ally /
+  ally buffs, Islands carry, X boxes; test "allies"), Projectile Control for every weapon (test "homing"),
+  BiomeDef islands flag + Open World hook defaults, checker keeps stdout/stderr in order (see Known problems).
+  Running: weapons WRITE P20, worlds WRITE P11. If the run was cut off: run `node engine/status.mjs` and
+  `git status`; keep finished agent work that passes its area check, release claims.
 - Not yet seen in a window: the Open World urban rework (`node engine/perf.mjs --only open_rd5 --label
-  urban_rework`, budget >= 50 fps Medium) and the cursor themes (screenshots do not show the OS cursor: ask the user).
-- Next: weapons P19 → P20 → P21 → REVIEW P18-P21 → weapons FIX P9-P13 → worlds P11/P12 (+ their engine REQUESTS)
-  → enemies P6-P8 → ally engine (X boxes, allies kept between levels) → Rust Wrench rework, Paper Dragon → bigger
-  islands + boss island → bosses (9 new) → achievements (infusion unlocks).
+  urban_rework`, budget >= 50 fps Medium), the cursor themes (ask the user), allies in play (needs P22).
+- Next: weapons P21 → REVIEW P18-P21 (Opus) → P22 (wrench Hacked Bots, Paper Dragon) → weapons FIX P9-P13 →
+  Open World hook wiring + lava + Amber Glowcap (worlds REQUESTS, engine) → worlds P12 → enemies P6-P8 (+ the
+  target_feet / strike request) → bigger islands + boss island → bosses (9 new) → achievements.
 
 ## For the user
 - Try kunai, chakram, magnet, spear; play many Islands levels in a row; Open World after Islands.
