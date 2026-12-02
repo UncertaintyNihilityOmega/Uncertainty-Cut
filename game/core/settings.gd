@@ -20,6 +20,13 @@ const DEFAULTS := {
 	"shadows": 2,            # 0 off, 1 sun only, 2 everything
 	"glow": false,           # off by default: on Intel UHD it smears moving bars at the screen edge
 	"ssao": false,
+	"brightness": 0.92,      # user 2026-12-02: the game felt too bright; 1.0 = old look
+	"fog": 0.55,
+	"cursor_theme": -1,      # -1 = a random cursor + tail theme every start (user 2026-12-02), 0..5 = that one
+	# Stats page challenge (user 2026-12-02): debuffs for you / allies (negative), buffs for robots
+	"ch_damage": 0.0, "ch_attack_speed": 0.0, "ch_move_speed": 0.0, "ch_jump": 0.0,
+	"ch_ally_damage": 0.0, "ch_ally_hp": 0.0,
+	"ch_robot_hp": 0.0, "ch_robot_speed": 0.0, "ch_robot_attack": 0.0, "ch_robot_damage": 0.0,             # x the biome / render-distance fog; 1.0 = old look, 0 = no fog
 	"render_scale": 1.0,
 	"render_distance": 5,    # Open World: chunks (32 m) loaded around the player
 	"sim_distance": 4,       # Open World: chunks with full detail + physics (the rest: coarse, no physics)
@@ -47,6 +54,7 @@ const DEFAULTS := {
 	"key_down": KEY_SHIFT,
 	"key_dash": KEY_E,
 	"key_highlight": KEY_Z,
+	"key_allies": KEY_X,
 	"key_library": KEY_L,
 	"key_slowmo": KEY_Q,
 	"key_slot_1": KEY_1,
@@ -67,6 +75,7 @@ const REBINDABLE := {
 	"dash": "Dash (tap) / sprint (hold)",
 	"down": "Fly down (Creative)",
 	"highlight": "Highlight robots",
+	"allies": "Highlight allies",
 	"library": "Library (new robot)",
 	"slowmo": "Slow-mo toggle",
 	"slot_1": "Item slot 1",
@@ -202,7 +211,7 @@ func _apply(key: String) -> void:
 		"sim_distance":
 			if Game.level is OpenWorld:
 				(Game.level as OpenWorld).set_sim_distance(int(values[key]))
-		"glow", "ssao", "shadows", "fov":
+		"glow", "ssao", "shadows", "fov", "brightness", "fog":
 			_apply_to_level()
 		"render_distance":
 			if Game.level is OpenWorld:
@@ -279,11 +288,10 @@ func _apply_to_level() -> void:
 	var lvl: Level = Game.level if Game.level else null
 	if lvl == null:
 		return
-	for c in lvl.get_children():
-		if c is WorldEnvironment:
-			apply_environment(c.environment)
-		if c is DirectionalLight3D:
-			apply_sun(c)
+	for c in lvl.find_children("*", "WorldEnvironment", true, false):
+		apply_environment((c as WorldEnvironment).environment)
+	for c in lvl.find_children("*", "DirectionalLight3D", true, false):
+		apply_sun(c)
 	if lvl.cam:
 		lvl.cam.fov = float(v("fov"))
 
@@ -304,6 +312,17 @@ func apply_environment(env: Environment) -> void:
 		return
 	env.glow_enabled = bool(v("glow"))
 	env.ssao_enabled = bool(v("ssao"))
+	# Brightness and fog (user 2026-12-02 "the game feels so bright and foggy"): the fog was real
+	# exponential fog (Open World rd 5: ~50% at 50 m) taking the bright sky colour; the light came from a
+	# bright sky ambient under a soft filmic tonemap. The base fog of the biome is kept in meta "fog_base".
+	if not env.has_meta("fog_base"):
+		env.set_meta("fog_base", env.fog_density)
+	var fog := float(v("fog"))
+	env.fog_enabled = fog > 0.01
+	env.fog_density = float(env.get_meta("fog_base")) * fog
+	env.adjustment_enabled = true
+	env.adjustment_brightness = float(v("brightness"))
+	env.adjustment_contrast = 1.06
 
 
 func _setup_input() -> void:

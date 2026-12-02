@@ -61,9 +61,11 @@ func start_level(n: int) -> void:
 		main.ui.show_hud()
 
 
-func start_open_world(seed_text: String) -> void:
+## resume = a saved world (Save.data.ow_save: seed, pos, kills, time) or {} for a new run.
+func start_open_world(seed_text: String, resume := {}) -> void:
 	_clear_level()
 	level = OpenWorld.new(seed_text)
+	(level as OpenWorld).resume = resume
 	level.won.connect(_on_won)
 	level.lost.connect(_on_lost)
 	main.world.add_child(level)
@@ -80,7 +82,7 @@ func restart() -> void:
 
 
 func next_level() -> void:
-	start_level(int(Save.data.level))
+	start_level(level.n + 1 if level and is_instance_valid(level) and not (level is OpenWorld) else int(Save.data.level))
 
 
 func show_menu() -> void:
@@ -143,6 +145,10 @@ func _on_won(stats: Dictionary) -> void:
 func _on_lost(stats: Dictionary) -> void:
 	if stats.get("mode", "") == "open":
 		stats["daily_new_best"] = Save.record_open(stats)
+		# dying loses the world (user 2026-12-02): a saved copy of this world is deleted
+		if String((Save.data.get("ow_save", {}) as Dictionary).get("seed", "")) == String(stats.get("seed", "")):
+			Save.data.erase("ow_save")
+			Save.save()
 	else:
 		Save.record(stats)
 	_set_state("result")

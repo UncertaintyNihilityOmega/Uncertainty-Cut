@@ -37,6 +37,9 @@ var guarded := {}              # landmark id -> true once its guards came
 var named := {}                # landmark id -> true once its name banner showed
 var _lm_t := 0.0
 var _sky_blend := 0.0          # seconds of sky blending left after a biome change
+var resume := {}               # a saved world to continue (set by Game before _ready): seed, pos, kills, time
+var _elite_due := 300.0        # Difficulty: one Elite every 5 minutes, one boss every 10 (run time, s)
+var _boss_due := 600.0
 
 
 func _init(text := "", is_preview := false) -> void:
@@ -68,6 +71,14 @@ func _ready() -> void:
 	_make_water()
 	_shared = WorldGen.shared_props()
 	var spawn := wg.find_land(Vector2.ZERO)
+	if resume.has("pos"):
+		var rp: Array = resume.pos
+		spawn = Vector3(float(rp[0]), 0.0, float(rp[2]))
+		spawn.y = maxf(wg.height_at(spawn.x, spawn.z), float(rp[1]) - 0.5)
+		stats.kills = int(resume.get("kills", 0))
+		stats.time = float(resume.get("time", 0.0))
+		_elite_due = (floorf(stats.time / 300.0) + 1.0) * 300.0
+		_boss_due = (floorf(stats.time / 600.0) + 1.0) * 600.0
 	# build the chunks under the spawn point at once, so the player lands on ground
 	var c0 := chunk_of(spawn)
 	for dz in range(-1, 2):
@@ -143,6 +154,7 @@ func _physics_process(dt: float) -> void:
 	if _spawn_t <= 0.0:
 		_spawn_t = 1.1
 		_try_spawn()
+	_tick_specials()
 	for r in robots():
 		if r.global_position.distance_to(player.global_position) > DESPAWN:
 			r.counts_as_kill = false
@@ -294,7 +306,8 @@ func _make_sky() -> void:
 func _update_fog() -> void:
 	if _env:
 		# fog thickens so the edge of the loaded world fades out
-		_env.fog_density = 2.2 / (render_chunks * WorldGen.CHUNK)
+		_env.set_meta("fog_base", 2.2 / (render_chunks * WorldGen.CHUNK))
+		Settings.apply_environment(_env)
 
 
 func _apply_biome_look(b: Dictionary, k: float) -> void:
@@ -412,9 +425,25 @@ func robot_cap() -> int:
 	return mini(4 + int(float(stats.time) / 30.0), 16)
 
 
-func _try_spawn() -> void:
-	if robots().size() >= robot_cap():
-		return
+## The timed specials of the difficulty rules (Difficulty): an Elite every 5 minutes, a boss every 10.
+func _tick_specials() -> void:
+	if float(stats.time) >= _boss_due:
+		_boss_due += 600.0
+		var bosses := Registry.enemies.keys().filter(func(id): return bool(Registry.enemies[id].boss))
+		if not bosses.is_empty():
+			var r := _try_spawn(bosses[randi() % bosses.size()], true)
+			if r:
+				Fx.popup(player_eye() + Vector3.FORWARD, "BOSS INCOMING", Color("ff4a4a"), 48)
+	if float(stats.time) >= _elite_due:
+		_elite_due += 300.0
+		_try_spawn("", true, true)
+
+
+## A robot in a ring around the player. force_id: that robot (bosses too); special: ignore the cap;
+## elite: spawn it as an Elite. Returns the robot or null.
+func _try_spawn(force_id := "", special := false, elite := false) -> Robot:
+	if not special and robots().size() >= robot_cap():
+		return null
 	var p := player.global_position
 	var fwd := -player.global_basis.z
 	for attempt in 6:
@@ -430,16 +459,21 @@ func _try_spawn() -> void:
 		if h < WorldGen.SEA + 0.6:
 			continue
 		at.y = h
-		var id := _pick_enemy(wg.biome_at(at.x, at.z))
+		var id := force_id if force_id != "" else _pick_enemy(wg.biome_at(at.x, at.z))
 		if id == "":
-			return
+			return null
 		var r := Registry.make_enemy(id)
+		if r.boss and force_id != "":
+			r.set_meta("diff_time", maxf(0.0, float(stats.time) - 1.0))
+		if elite:
+			r.set_meta("elite", true)
 		r.position = at
 		r.rotation.y = atan2(-(p.x - at.x), -(p.z - at.z))
 		add_robot(r)
 		r.activate()
 		spawn_dists.append(Vector2(at.x - p.x, at.z - p.z).length())
-		return
+		return r
+	return null
 
 
 func _pick_enemy(biome_i: int) -> String:
@@ -447,9 +481,10 @@ func _pick_enemy(biome_i: int) -> String:
 	var bias: Dictionary = WorldGen.BIOMES[biome_i].bias
 	var pool := []
 	var total := 0.0
+	var all_bosses := float(stats.time) >= 14400.0   # after 4 hours every robot is a boss
 	for id in Registry.enemies:
 		var info: Dictionary = Registry.enemies[id]
-		if info.boss or int(info.min_level) > lvl:
+		if bool(info.boss) != all_bosses or (not all_bosses and int(info.min_level) > lvl):
 			continue
 		var w := float(bias.get(id, 1.0))
 		pool.append([id, w])
@@ -469,6 +504,14 @@ func hurt_player(dmg: int, source: Node) -> void:
 	super.hurt_player(dmg, source)
 	if hearts < before:
 		_regen_t = 0.0
+
+
+## Pause menu > SAVE WORLD (user 2026-12-02): one slot with the seed, where you stand, robots scrapped
+## and time. Dying in this world deletes it (Game._on_lost).
+func save_world() -> void:
+	var p := player_feet()
+	Save.data.ow_save = {"seed": seed_text, "pos": [p.x, p.y + 0.3, p.z], "kills": int(stats.kills), "time": float(stats.time)}
+	Save.save()
 
 
 func _final_stats(did_win: bool) -> Dictionary:

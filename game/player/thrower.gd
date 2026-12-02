@@ -209,7 +209,7 @@ func swing() -> Array:
 		var dir := flat.normalized() if flat.length() > 0.01 else fwd
 		var h := {"pos": c, "dir": dir, "normal": -dir,
 			"damage": w.damage * float(shape.get("damage_mult", 1.0)) * Skills.mult("damage") * (e.damage_mult if e else 1.0) * Skills.crit_roll(),
-			"knockback": w.knockback, "weakspot": false, "armor": 1.0, "part": null, "robot": r,
+			"knockback": w.knockback * Skills.mult("knockback"), "weakspot": false, "armor": 1.0, "part": null, "robot": r,
 			"projectile": null, "killed": false, "sharp": w.is_sharp(), "weapon": w.id}
 		if e:
 			# infusions act through a projectile: one parked, invisible stand-in per swing

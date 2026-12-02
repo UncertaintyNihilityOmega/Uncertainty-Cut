@@ -1,5 +1,6 @@
 class_name ResultScreen
 extends Control
+const Difficulty := preload("res://core/difficulty.gd")  # no class_name: works before an editor import
 ## Level Complete / Wilted screen with stars, stats and newly unlocked items.
 
 var stats := {}
@@ -41,7 +42,7 @@ func _ready() -> void:
 	v.add_child(UiKit.label("Attacks: %d" % stats.get("throws", 0), 20))
 	v.add_child(UiKit.label("Time: %.1f s    Hearts left: %d" % [float(stats.get("time", 0.0)), int(stats.get("hearts", 0))], 20))
 	if won:
-		v.add_child(UiKit.label("+%d ✿ seeds" % (int(stats.get("kills", 0)) + int(stats.stars) * 5), 20, UiKit.LEAF))
+		v.add_child(UiKit.label("+%d ✿ seeds" % int(round((int(stats.get("kills", 0)) + int(stats.stars) * 5) * Difficulty.seeds_mult(int(stats.get("level", 1))))), 20, UiKit.LEAF))
 	for id in newly:
 		var row := UiKit.hbox(12)
 		row.add_child(ItemPreview.new(id, 80))

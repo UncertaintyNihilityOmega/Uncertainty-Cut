@@ -11,7 +11,7 @@ const KINDS := {
 	"green": {"name": "Green Glowcap", "color": Color("6dff8a"),
 		"text": "Heals one heart. At full health: 1 minute of invincibility.", "where": "Every biome."},
 	"blue": {"name": "Frost Glowcap", "color": Color("5ab8ff"),
-		"text": "1 minute: you take 50% less damage.", "where": "Cold biomes (at least one in each)."},
+		"text": "1 minute: robots miss you 50% of the time.", "where": "Cold biomes (at least one in each)."},
 	"red": {"name": "Ember Glowcap", "color": Color("ff4a3d"),
 		"text": "3 minutes: 1.5x damage.", "where": "Crimson Forest (at least one in each)."},
 	"purple": {"name": "Echo Glowcap", "color": Color("b06bff"),

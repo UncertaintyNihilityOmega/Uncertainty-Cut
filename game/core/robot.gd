@@ -27,6 +27,8 @@ var scale_factor := 1.0
 var accent := Color("ff8a3d")  # eye / spark colour
 var boss := false
 var counts_as_kill := true   # false for spawned bullets/minions that should not count
+var elite := false           # an Elite (Difficulty.make_elite): purple Z box
+var dmg_mult := 1.0          # difficulty / Elite damage (against allies; the player always loses 1 heart a hit)
 
 # --- runtime (read by encounters, weapons and the HUD) ---
 var hp := 3.0

@@ -777,12 +777,15 @@ func check_skills() -> void:
 	lvl.hurt_player(1, null)
 	if lvl.hearts != h0 or lvl.bonus_hearts != 0:
 		fail(id, "the bonus heart did not go first (hearts %d, bonus %d)" % [lvl.hearts, lvl.bonus_hearts])
-	Skills.add_buff("Test Aegis", 60.0, {"damage_taken": 0.7}, Color.CYAN)
-	for i in 3:
-		lvl._hurt_cd = 0.0
-		lvl.hurt_player(1, null)
-	if h0 - lvl.hearts != 2:
-		fail(id, "with 30%% damage reduction 3 hits cost %d hearts (expected 2)" % (h0 - lvl.hearts))
+	# miss chance (user rule 2026-12-02): an old "damage_taken 0.7" buff = 30% miss of both kinds;
+	# miss_projectile adds only to bolts; capped at 90%
+	Skills.add_buff("Test Aegis", 60.0, {"damage_taken": 0.7, "miss_projectile": 0.5}, Color.CYAN)
+	if absf(Skills.miss_chance(false) - 0.3) > 0.01 or absf(Skills.miss_chance(true) - 0.8) > 0.01:
+		fail(id, "miss chance physical %.2f / projectile %.2f (expected 0.30 / 0.80)" % [Skills.miss_chance(false), Skills.miss_chance(true)])
+	Skills.add_buff("Test Wall", 60.0, {"miss_physical": 2.0}, Color.CYAN)
+	if absf(Skills.miss_chance(false) - 0.9) > 0.01:
+		fail(id, "miss chance is not capped at 90%% (%.2f)" % Skills.miss_chance(false))
+	Skills.remove_buff("Test Wall")
 	Skills.remove_buff("Test Aegis")
 	lvl.god = true
 	# melee: a test sword in slot 1 scraps a scout in front, and counts for the sword

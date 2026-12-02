@@ -1,5 +1,6 @@
 class_name Level
 extends Node3D
+const Difficulty := preload("res://core/difficulty.gd")  # no class_name: works before an editor import
 ## A running level: builds itself with LevelGen, puts the player on the start pad,
 ## wakes each station when the player walks up to it, tracks hearts and reports
 ## win/loss to Game. The level is won when every station is cleared.
@@ -363,6 +364,8 @@ func current_station() -> Station:
 
 func add_robot(r: Robot) -> void:
 	r.level = self
+	if not preview:
+		Difficulty.apply(r, self)
 	robots_root.add_child(r)
 	r.died.connect(_on_robot_died)
 

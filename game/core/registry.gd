@@ -34,6 +34,17 @@ func scan() -> void:
 			var file := f.trim_suffix(".remap")
 			if file.ends_with(".gd"):
 				_register(dir + "/" + file)
+	_boss_unlocks()
+
+
+## Islands unlock rule (user 2026-12-02): one new weapon per boss, every 10 levels. The weapons keep the
+## order of their own unlock_level; the k-th one (k = 0: the Reed Kunai) is in the satchel after level 10k.
+## Infusions keep their level until achievements unlock them (docs/PLAN.md Part 1 section 2).
+func _boss_unlocks() -> void:
+	var l: Array = weapons.values()
+	l.sort_custom(func(a, b): return a.unlock_level < b.unlock_level or (a.unlock_level == b.unlock_level and a.id < b.id))
+	for i in l.size():
+		l[i].unlock_level = 1 if i == 0 else 10 * i + 1
 
 
 func _register(path: String) -> void:

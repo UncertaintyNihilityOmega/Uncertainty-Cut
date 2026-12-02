@@ -72,3 +72,5 @@ session for <Pn>. Follow CLAUDE.md." (FIX, REVIEW <Pa>-<Pd>, REVIEW FINAL, READE
 - 2026-12-02 | Open World urban + footings (sonnet, game/world) | 5h ~50% | worlds P10, weapons REVIEW running
 - 2026-12-02 | weapons REVIEW P14-P17 done (opus, 176k tokens, 14 min) | partly re-checked (engine broke mid-review)
 - 2026-12-02 06:00 | gate: 5h 81% wk 11% | 2 agents running (worlds P10, OW urban); no more launches this window
+- 2026-12-02 | worlds P10 done (sonnet, 179k tokens, 23 min) | urban check passes
+- 2026-12-02 | Open World urban + footings done (sonnet, 217k tokens, 32 min) | full check 73/73 after Organizer fixes

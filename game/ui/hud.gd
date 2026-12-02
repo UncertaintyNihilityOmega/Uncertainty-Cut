@@ -21,6 +21,7 @@ var _pips: Label
 var _hearts: Label
 var _extra: RichTextLabel     # bonus hearts (gold) and shield hearts (cyan)
 var _buffs: RichTextLabel     # active buffs with time left
+var _events: VBoxContainer    # Mastery event bars (WeaponDef.event_bars)
 var _rings: Array[SkillRing] = []
 var _slow_switch: CheckButton
 var _slow_panel: PanelContainer
@@ -81,6 +82,8 @@ func _ready() -> void:
 	tl.add_child(_extra)
 	_buffs = _rich(19)
 	tl.add_child(_buffs)
+	_events = UiKit.vbox(4)
+	tl.add_child(_events)
 
 	# top-right: slow-mo switch + pause
 	_slow_panel = UiKit.panel()
@@ -96,8 +99,6 @@ func _ready() -> void:
 	_slow_switch.add_theme_font_size_override("font_size", 22)
 	_slow_switch.toggled.connect(_on_switch)
 	sr.add_child(_slow_switch)
-	var hint := UiKit.label("slows time while you throw", 13, Color(UiKit.MOSS, 0.7))
-	sr.add_child(hint)
 	TimeCtl.toggled.connect(_on_slow_toggled)
 
 	var pause_btn := UiKit.small_button("II", func(): Game.pause(true), UiKit.MOSS)
@@ -236,11 +237,12 @@ func _process(_dt: float) -> void:
 			var left: float = b.left
 			bt += "[color=#%s]%s %d:%02d[/color]   " % [Color(b.color).to_html(false), b.name, int(left) / 60, int(left) % 60]
 		if perm.size() > 4:
-			bt += "[color=#f2b33d]★ x %d[/color]" % perm.size()
+			bt += "[color=#a05cff]★ x %d[/color]" % perm.size()
 		else:
 			for b in perm:
 				bt += "[color=#%s]★ %s[/color]   " % [Color(b.color).to_html(false), b.name]
 		_buffs.text = bt
+		_update_events()
 		if lvl is OpenWorld:
 			var ow := lvl as OpenWorld
 			_pips.text = "%s  ·  seed %s  ·  %d scrapped  ·  %d:%02d" % [ow.biome_name(), ow.seed_text, int(lvl.stats.kills), int(lvl.stats.time) / 60, int(lvl.stats.time) % 60]
@@ -320,3 +322,51 @@ func _on_hurt() -> void:
 	var tw := create_tween()
 	tw.set_ignore_time_scale(true)
 	tw.tween_property(_flash, "color:a", 0.0, 0.45)
+
+
+## Mastery event bars: an icon, a thin bar in the event's colour and a count (user 2026-12-02).
+## Rows are reused; only the values change each frame.
+func _update_events() -> void:
+	var bars: Array = []
+	var seen := {}
+	for w in Skills.slotted():
+		seen[w.id] = true
+		bars.append_array(w.event_bars())
+	for wid in Skills._live("mastered"):
+		if not seen.has(wid) and Registry.weapons.has(wid):
+			bars.append_array(Registry.weapons[wid].event_bars())
+	while _events.get_child_count() < bars.size():
+		var row := UiKit.hbox(6)
+		var ic := UiKit.label("", 18)
+		ic.name = "Icon"
+		row.add_child(ic)
+		var pb := ProgressBar.new()
+		pb.name = "Bar"
+		pb.show_percentage = false
+		pb.max_value = 1.0
+		pb.custom_minimum_size = Vector2(150, 10)
+		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(pb)
+		var tx := UiKit.label("", 15)
+		tx.name = "Text"
+		row.add_child(tx)
+		_events.add_child(row)
+	for i in _events.get_child_count():
+		var row := _events.get_child(i)
+		row.visible = i < bars.size()
+		if not row.visible:
+			continue
+		var b: Dictionary = bars[i]
+		var c: Color = b.get("color", Color.WHITE)
+		var ic := row.get_node("Icon") as Label
+		ic.text = String(b.get("icon", "●"))
+		ic.add_theme_color_override("font_color", c)
+		var pb := row.get_node("Bar") as ProgressBar
+		pb.value = clampf(float(b.get("value", 0.0)), 0.0, 1.0)
+		if pb.get_meta("col", Color.BLACK) != c:
+			pb.set_meta("col", c)
+			pb.add_theme_stylebox_override("fill", UiKit.box(c, 4, Color(0, 0, 0, 0), 0, 0))
+			pb.add_theme_stylebox_override("background", UiKit.box(Color(0, 0, 0, 0.35), 4, Color(0, 0, 0, 0), 0, 0))
+		var tx := row.get_node("Text") as Label
+		tx.text = "%s  %s" % [String(b.get("name", "")), String(b.get("text", ""))]
+		tx.add_theme_color_override("font_color", c)

@@ -1,5 +1,7 @@
 class_name UiRoot
 extends Control
+const HintsMenu := preload("res://ui/hints_menu.gd")
+const StatsMenu := preload("res://ui/stats_menu.gd")
 ## Holds the HUD and a stack of menu screens. Game calls show_*().
 
 var hud: Hud
@@ -18,12 +20,7 @@ func _ready() -> void:
 	_screen_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_screen_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_screen_layer)
-	add_child(MouseTrail.new())
-	if not Game.headless:
-		var cur := load("res://ui/cursor.png") as Texture2D
-		if cur:
-			Input.set_custom_mouse_cursor(cur, Input.CURSOR_ARROW, Vector2(2, 2))
-			Input.set_custom_mouse_cursor(cur, Input.CURSOR_POINTING_HAND, Vector2(2, 2))
+	add_child(MouseTrail.new())   # also sets the cursor of the theme (ui/cursor_themes.gd)
 
 
 func _clear() -> void:
@@ -84,6 +81,20 @@ func show_inventory() -> void:
 		if s is InventoryMenu:
 			return
 	push(InventoryMenu.new())
+
+
+func show_stats() -> void:
+	for s in _stack:
+		if s is StatsMenu:
+			return
+	push(StatsMenu.new())
+
+
+func show_hints() -> void:
+	for s in _stack:
+		if s is HintsMenu:
+			return
+	push(HintsMenu.new())
 
 
 func show_play() -> void:

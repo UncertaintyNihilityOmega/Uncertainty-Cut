@@ -1,4 +1,5 @@
 extends Node
+const Difficulty := preload("res://core/difficulty.gd")  # no class_name: works before an editor import
 ## Progress (user://save.cfg): level reached, stars, seeds, loadout, unlocks.
 ## Items unlock by level: an item is owned when its unlock_level <= best + 1.
 
@@ -117,8 +118,8 @@ func record(stats: Dictionary) -> Array[String]:
 		var key := str(n)
 		data.stars[key] = maxi(int(data.stars.get(key, 0)), int(stats.stars))
 		data.best = maxi(before, n)
-		data.level = n + 1
-		data.seeds = int(data.seeds) + int(stats.kills) + int(stats.stars) * 5
+		data.level = maxi(int(data.level), n + 1)   # "Play LV N" never lowers the highest level
+		data.seeds = int(data.seeds) + int(round((int(stats.kills) + int(stats.stars) * 5) * Difficulty.seeds_mult(n)))
 		data.stats.levels = int(data.stats.levels) + 1
 	var newly: Array[String] = []
 	for id in Registry.all_item_ids():

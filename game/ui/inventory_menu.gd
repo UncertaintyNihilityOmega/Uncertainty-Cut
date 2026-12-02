@@ -31,6 +31,7 @@ func _ready() -> void:
 		b.custom_minimum_size.x = 170
 		tabs.add_child(b)
 		_tab_btns[k[0]] = b
+	top.add_child(UiKit.small_button("?  Hints", func(): (get_parent().get_parent() as UiRoot).show_hints(), UiKit.TEAL))
 	top.add_child(UiKit.small_button("✕  Close", func(): (get_parent().get_parent() as UiRoot).back(), UiKit.CLAY))
 
 	_loadout_row = UiKit.hbox(10)
@@ -178,6 +179,24 @@ func _build_grid() -> void:
 			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			cv.add_child(badge)
 		var id: String = d.id
+		if owned and d is WeaponDef and Skills.is_mastered(id):
+			# purple star (user 2026-12-02): full = Mastery on, hollow = off; click to switch
+			var star := Button.new()
+			star.text = "☆" if Skills.mastery_switched_off(id) else "★"
+			star.flat = true
+			star.focus_mode = Control.FOCUS_NONE
+			star.tooltip_text = "Mastery on / off"
+			star.add_theme_font_size_override("font_size", 26)
+			for st_name in ["font_color", "font_hover_color", "font_pressed_color"]:
+				star.add_theme_color_override(st_name, Color("a05cff"))
+			star.position = Vector2(100, -2)
+			star.pressed.connect(func():
+				_click_used = true
+				Skills.toggle_mastery(id)
+				Audio.ui("click")
+				Game.hud_refresh()
+				refresh())
+			card.add_child(star)
 		card.pressed.connect(func():
 			_click_used = true
 			if not _equip_picked(id, owned):
@@ -219,9 +238,7 @@ func _build_detail() -> void:
 	_detail.add_child(UiKit.stat_list(d.stat_lines()))
 	_detail.add_child(UiKit.skill_block(d))
 	if d is WeaponDef:
-		var tip := UiKit.label("To equip: click a loadout slot above, then this weapon.", 15, Color(UiKit.MOSS, 0.75))
-		tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detail.add_child(tip)
+		pass   # how to equip: Hints page (user 2026-12-02: no repeated help lines)
 	elif Save.data.infusion == d.id:
 		_detail.add_child(UiKit.small_button("Remove infusion", func():
 			_click_used = true
@@ -230,6 +247,4 @@ func _build_detail() -> void:
 			Game.hud_refresh()
 			refresh(), Color("8a5cc2")))
 	else:
-		var tip2 := UiKit.label("To infuse: click the ✦ slot above, then this infusion.", 15, Color(UiKit.MOSS, 0.75))
-		tip2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_detail.add_child(tip2)
+		pass

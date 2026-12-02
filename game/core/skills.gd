@@ -27,6 +27,7 @@ class_name Skills
 const MIN_COOLDOWN := 0.03     # attack speed cap: at most one throw per 0.03 s
 const MAX_SHOTS := 60          # at most this many projectiles in the air
 const BONUS_CAP := 20
+const CHALLENGE_KEYS := ["damage", "attack_speed", "move_speed", "jump"]
 
 
 # ---------------------------------------------------------------- counters
@@ -131,7 +132,39 @@ static func mastery_on() -> bool:
 
 
 static func _live(key: String) -> Dictionary:
-	return _sd(key) if mastery_on() else {}
+	if not mastery_on():
+		return {}
+	var off := _sd("mastery_off")
+	if off.is_empty() or not (key in ["mastered", "mastery_buffs"]):
+		return _sd(key)
+	# Satchel purple star off (user 2026-12-02): that weapon's Mastery and its buff do nothing
+	var out := _sd(key).duplicate()
+	for wid in off:
+		if key == "mastered":
+			out.erase(wid)
+		else:
+			var w: WeaponDef = Registry.weapons.get(wid)
+			if w:
+				out.erase(w.mastery_name)
+	return out
+
+
+static func mastery_switched_off(wid: String) -> bool:
+	return _sd("mastery_off").has(wid)
+
+
+## The purple star on a mastered weapon in the Satchel: turns that one Mastery off or on.
+static func toggle_mastery(wid: String) -> void:
+	var off := _sd("mastery_off")
+	if off.has(wid):
+		off.erase(wid)
+	else:
+		off[wid] = true
+	Save.save()
+
+
+static func is_mastered(wid: String) -> bool:
+	return _sd("mastered").has(wid)
 
 
 static func lifetime_kills(wid: String) -> int:
@@ -262,7 +295,9 @@ static func mult(key: String) -> float:
 	var m := 1.0
 	for b in all_buffs():
 		m += float(b.mults.get(key, 1.0)) - 1.0
-	return maxf(m, 0.0)
+	if key in CHALLENGE_KEYS:
+		m += float(Settings.v("ch_" + key))   # Stats page challenge debuffs (<= 0)
+	return maxf(m, 0.1 if key in CHALLENGE_KEYS else 0.0)
 
 
 ## Every hit costs one heart, so "less damage taken" is a chance to dodge the hit (user rule 2026-12-02).

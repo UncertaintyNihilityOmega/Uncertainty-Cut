@@ -48,7 +48,8 @@ func build() -> void:
 	_place_plants()
 
 
-## One buff plant on 1-2 islands per level (v0.7). Its own RNG, so the rest of the level is unchanged.
+## Buff plants in Islands (user 2026-12-02): a 10% chance of ONE random plant on island 4, 5 or 6 (the
+## last island when a level has fewer); 90% of levels have none. Its own RNG, so the rest is unchanged.
 var plants: Array[BuffPlant] = []
 
 
@@ -59,14 +60,17 @@ func _place_plants() -> void:
 		return
 	var r := RandomNumberGenerator.new()
 	r.seed = hash(Vector2i(n, 991))
-	var count := 1 + (1 if r.randf() < 0.45 else 0)
-	var pool := stations.duplicate()
-	for i in mini(count, pool.size()):
-		var st: Station = pool.pop_at(r.randi() % pool.size())
+	if stations.is_empty() or (r.randf() >= 0.1 and not bool(Game.test_overrides.get("plants", false))):
+		return
+	var pool := stations.filter(func(s): return s.index >= 3 and s.index <= 5)
+	if pool.is_empty():
+		pool = [stations[stations.size() - 1]]
+	for i in 1:
+		var st: Station = pool[r.randi() % pool.size()]
 		var hx := maxf(st.size.x * 0.5 - 1.3, 0.5)
 		var hz := maxf(st.size.z * 0.5 - 1.3, 0.5)
-		var roll := r.randf()
-		var kind := "green" if roll < 0.6 else ("purple" if roll < 0.8 else "white")
+		var kinds: Array = BuffPlant.KINDS.keys()
+		var kind: String = kinds[r.randi() % kinds.size()]
 		var p := BuffPlant.make_plant(kind, "isl_%d_%d" % [n, st.index])
 		root.add_child(p)
 		p.global_position = st.to_world(Vector3(r.randf_range(-hx, hx), 0.0, r.randf_range(-hz, hz)))

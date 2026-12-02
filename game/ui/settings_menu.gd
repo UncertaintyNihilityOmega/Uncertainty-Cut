@@ -34,12 +34,19 @@ func _ready() -> void:
 	_choice(video, "Shadows", "shadows", ["Off", "Sun only", "Everything"])
 	_toggle(video, "Glow / bloom (can flicker bars on Intel GPUs)", "glow")
 	_toggle(video, "Ambient occlusion (SSAO)", "ssao")
+	_slider(video, "Brightness", "brightness", 0.5, 1.5, 0.02, true)
+	_slider(video, "Fog", "fog", 0.0, 1.5, 0.05, true)
 	_slider(video, "Render scale", "render_scale", 0.5, 1.0, 0.05, true)
 	_slider(video, "Render distance (Open World, chunks of 32 m)", "render_distance", 2.0, 16.0, 1.0, false, "%d")
 	_slider(video, "Simulation distance (full detail + physics, chunks)", "sim_distance", 2.0, 8.0, 1.0, false, "%d")
 	_slider(video, "Scrap pieces kept", "scrap_max", 30.0, 200.0, 10.0, false, "%d")
 	_choice(video, "Frame limit", "max_fps", ["Unlimited", "30", "60", "120", "144"], [0, 30, 60, 120, 144])
 	_toggle(video, "Show FPS", "show_fps")
+	var names: Array = preload("res://ui/cursor_themes.gd").names()
+	var ids: Array = []
+	for i in names.size():
+		ids.append(i - 1)
+	_choice(video, "Cursor", "cursor_theme", names, ids)
 
 	var play := _page(tabs, "Gameplay")
 	_slider(play, "Field of view", "fov", 55.0, 95.0, 1.0, false, "%d°")

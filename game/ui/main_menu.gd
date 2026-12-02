@@ -35,13 +35,15 @@ func _ready() -> void:
 	col.add_child(play)
 	col.add_child(UiKit.button("INVENTORY", func(): get_parent().get_parent().show_inventory(), 340))
 	col.add_child(UiKit.button("LIBRARY", func(): get_parent().get_parent().show_library(), 340))
+	col.add_child(UiKit.button("STATS", func(): get_parent().get_parent().show_stats(), 340))
+	col.add_child(UiKit.button("HINTS", func(): get_parent().get_parent().show_hints(), 340))
 	col.add_child(UiKit.button("SETTINGS", func(): get_parent().get_parent().show_settings(), 340))
 	col.add_child(UiKit.button("QUIT", func(): get_tree().quit(), 340))
 	play.grab_focus.call_deferred()
 
 	var info := UiKit.panel()
 	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	info.position = Vector2(-330, -120)
+	info.position = Vector2(-420, -140)
 	add_child(info)
 	var iv := UiKit.vbox(2)
 	info.add_child(iv)
@@ -51,13 +53,10 @@ func _ready() -> void:
 		if Save.owns_id(id):
 			owned += 1
 	iv.add_child(UiKit.label("%d / %d items found" % [owned, Registry.all_item_ids().size()], 16, Color(UiKit.MOSS, 0.75)))
+	# best records (user 2026-12-02): best Islands level and the longest Open World run in minutes
+	var ob := float((Save.data.get("open_best", {}) as Dictionary).get("time", 0.0))
+	iv.add_child(UiKit.label("Best Islands: LV %d    Best Open World: %d min" % [int(Save.data.best), int(ob / 60.0)], 16, UiKit.CLAY))
 
-	var hint := UiKit.label("WASD: walk  ·  E: dash / sprint  ·  Space: jump  ·  Mouse: look  ·  Left mouse: throw  ·  Q / right mouse: slow-mo  ·  1 2 3 / wheel: switch  ·  Z: highlight robots  ·  Tab: satchel  ·  Esc: pause", 15, UiKit.CREAM)
-	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	hint.position = Vector2(30, -40)
-	hint.add_theme_color_override("font_outline_color", UiKit.MOSS)
-	hint.add_theme_constant_override("outline_size", 5)
-	add_child(hint)
 
 
 func refresh() -> void:

@@ -18,6 +18,15 @@ func _ready() -> void:
 	v.add_child(resume)
 	v.add_child(UiKit.button("INVENTORY", func(): _root().show_inventory()))
 	v.add_child(UiKit.button("SETTINGS", func(): _root().show_settings()))
+	v.add_child(UiKit.button("STATS", func(): _root().show_stats()))
+	v.add_child(UiKit.button("HINTS", func(): _root().show_hints()))
+	if Game.level is OpenWorld:
+		var sv: Button
+		sv = UiKit.button("SAVE WORLD", func():
+			(Game.level as OpenWorld).save_world()
+			sv.text = "WORLD SAVED"
+			Audio.ui("equip"))
+		v.add_child(sv)
 	v.add_child(UiKit.button("RESTART" if Game.level is OpenWorld else "RESTART LEVEL", func(): Game.restart()))
 	v.add_child(UiKit.button("MAIN MENU", func(): Game.show_menu()))
 	resume.grab_focus.call_deferred()

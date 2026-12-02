@@ -139,6 +139,14 @@ func on_held(_t: Thrower, _dt: float) -> void:
 	pass
 
 
+## Bars for Mastery events (user 2026-12-02: Hollow Purple, Lava Crescent, the whale...): one entry per
+## event, {"name": "Hollow Purple", "icon": "◉", "color": Color, "value": 0..1 (filling up), "text": "37/100"};
+## a timed event counts down: value = time left / duration, text = "12 s". Asked of mastered weapons
+## (live) and of slotted weapons. [] = no bars.
+func event_bars() -> Array:
+	return []
+
+
 ## Melee: the shape of the next swing (a charged swing can be bigger).
 func swing_shape() -> Dictionary:
 	return {"reach": reach, "arc_deg": arc_deg, "damage_mult": 1.0}
