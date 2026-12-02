@@ -58,4 +58,4 @@ Hook signatures: exactly as in worlds/BRIEF.md "Open World parts" (BiomeDef defa
   game/core/biome_def.gd; LevelGen.pick_biome, the Islands biome picker and the Library honour `islands`.
 - [ ] Open World hook wiring (world_gen BIOMES from units, world_meshes / world_prop / landmarks / features), lava,
   Amber Glowcap, metallic ground: next usage window (Organizer or an Opus engine agent).
-- [ ] `_check_floor` per-robot flyer skip (first line above): still open.
+- [x] `_check_floor` per-robot flyer skip: already done (each robot gets 3 m when flying).
