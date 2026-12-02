@@ -202,6 +202,18 @@ func check_allies() -> void:
 	var fell := a.global_position.distance_to(lvl.player_feet())
 	if far > 6.0 or fell > 6.0 or a.dead:
 		fail(id, "a far ally / a fallen ally did not come back (%.1f m / %.1f m)" % [far, fell])
+	# ally buffs: +100% physical miss = every robot hit misses; they run out
+	lvl.add_ally_buff("test", 0.5, {"miss_physical": 1.0, "move_speed": 0.2})
+	var hp1 := a.hp
+	a.take_hit({"damage": 1.0, "from_robot": foes[1], "dir": Vector3.FORWARD})
+	if a.hp < hp1 or absf(lvl.ally_bonus("move_speed") - 0.2) > 0.001:
+		fail(id, "ally buff: a robot hit landed through +100%% miss, or move_speed bonus %.2f" % lvl.ally_bonus("move_speed"))
+	var w := 0
+	while lvl.ally_bonus("miss_physical") != 0.0 and w < 600:
+		await get_tree().process_frame
+		w += 1
+	if lvl.ally_bonus("miss_physical") != 0.0:
+		fail(id, "an ally buff did not run out")
 	# a Hacked Bot leaves its station; an ally's death is no kill
 	var h: Robot = foes[1]
 	var st := h.station

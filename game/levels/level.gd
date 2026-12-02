@@ -418,6 +418,30 @@ func allies() -> Array[Robot]:
 	return out
 
 
+var _ally_buffs := {}        # name -> {"until": real seconds, "mults": {key: bonus}}
+
+
+## A timed buff for every ally (Gear Halo, paper egg): mults are bonuses that add up, e.g.
+## {"damage": 0.2, "move_speed": 0.2, "attack_speed": 0.2, "miss_physical": 0.2}. Same name = refreshed.
+func add_ally_buff(buff_name: String, secs: float, mults: Dictionary) -> void:
+	_ally_buffs[buff_name] = {"until": TimeCtl.real_now() + secs, "mults": mults}
+
+
+## Summed bonus of the live ally buffs for key (0.2 = +20%).
+func ally_bonus(key: String) -> float:
+	if _ally_buffs.is_empty():
+		return 0.0
+	var now := TimeCtl.real_now()
+	var s := 0.0
+	for k in _ally_buffs.keys():
+		var b: Dictionary = _ally_buffs[k]
+		if now > float(b["until"]):
+			_ally_buffs.erase(k)
+			continue
+		s += float((b["mults"] as Dictionary).get(key, 0.0))
+	return s
+
+
 ## Adds a new robot (not yet in the tree) as an ally at world position at. kind: normal | immortal | special.
 ## mastery = a Mastery ally (never counted, never replaced, not carried: its weapon summons it again).
 func add_ally(r: Robot, at: Vector3, kind := "normal", mastery := false) -> Robot:

@@ -163,9 +163,12 @@ func add_status(s: String, seconds: float, extra := {}) -> void:
 func speed_mult() -> float:
 	if has_status("freeze") or has_status("shock") or has_status("root"):
 		return 0.0
+	var m := 1.0
 	if has_status("slow"):
-		return float(statuses["slow"].get("factor", 0.5))
-	return 1.0
+		m = float(statuses["slow"].get("factor", 0.5))
+	if ally and level != null:
+		m *= 1.0 + level.ally_bonus("move_speed")
+	return m
 
 
 ## Entity LOD (run 6): robots far from the player think, animate and raycast only every
@@ -259,7 +262,7 @@ func _chase(f: Robot, target: Vector3, dt: float) -> Vector3:
 		_attack_t += dt
 	telegraph(clampf(_attack_t / attack_windup, 0.0, 1.0))
 	if _attack_t >= attack_windup:
-		_attack_t = -attack_cooldown
+		_attack_t = -attack_cooldown / (1.0 + (level.ally_bonus("attack_speed") if ally else 0.0))
 		if f != null:
 			hit_foe(f)
 		else:
@@ -305,7 +308,8 @@ func hit_foe(f: Robot) -> void:
 		return
 	var to := f.global_position - global_position
 	if absf(to.y) <= reach_height() + f.reach_height() and Vector2(to.x, to.z).length() <= attack_range + 0.9 + 0.5 * f.scale_factor:
-		var h := {"damage": float(damage) * dmg_mult, "dir": to.normalized(), "knockback": 2.0,
+		var h := {"damage": float(damage) * dmg_mult * (1.0 + (level.ally_bonus("damage") if ally else 0.0)),
+			"dir": to.normalized(), "knockback": 2.0,
 			"pos": f.global_position + Vector3.UP * 0.8 * f.scale_factor, "robot": f, "from_robot": self,
 			"sharp": false, "weakspot": false, "armor": 1.0, "part": null}
 		if ally:
@@ -570,7 +574,9 @@ func take_hit(h: Dictionary) -> void:
 	var src = h.get("from_robot", null)
 	if ally and src == null:
 		return   # the player can never hurt allies (rule 6): only robots can
-	if ally_kind == "immortal" and ally:
+	if ally and (ally_kind == "immortal" or randf() < level.ally_bonus("miss_physical")):
+		if ally_kind != "immortal":
+			Fx.popup(global_position + Vector3.UP * 1.6 * scale_factor, "MISS", Color("c8f0ff"), 32)
 		return
 	if not ally:
 		# robots fight the last one who hit them (rule 6): an ally, or the player again
