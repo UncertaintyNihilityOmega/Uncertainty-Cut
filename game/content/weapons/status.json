@@ -74,6 +74,11 @@
       "state": "written",
       "when": "2026-11-30 08:53",
       "summary": "swallow, comet, solar_spear. Reviewer: comet damage 4.3 (not 2.5) for the 3.5 dps floor; Flock/Migration extras at 50% and Shower comets at 60% damage for the 1.3x cycle rule; spear contact hits need 3 m/s and deal 35%, lunge knockback threshold 1.4; see Writer's notes."
+    },
+    "P16": {
+      "state": "written",
+      "when": "2026-12-02 05:26",
+      "summary": "echo, tide, gale written with checks; storm.gd one-line change (wet x2 chain); gale kick halved on bosses (my addition); storm effects text not updated"
     }
   },
   "reviews": [
@@ -150,6 +155,8 @@
     "2026-11-30 08:40 claim P14",
     "2026-11-30 08:42 done WRITE P14: wrench (Overhaul 20 kills, Mechanic mastery, Strip Down every 3 plates when mastered), caltrops (Burr every 4th attack = 9 spikes, Golden Thistle on trips kept, Thistledown mastery). Both checks pass; see Writer's notes.",
     "2026-11-30 08:43 claim P15",
-    "2026-11-30 08:53 done WRITE P15: swallow, comet, solar_spear. Reviewer: comet damage 4.3 (not 2.5) for the 3.5 dps floor; Flock/Migration extras at 50% and Shower comets at 60% damage for the 1.3x cycle rule; spear contact hits need 3 m/s and deal 35%, lunge knockback threshold 1.4; see Writer's notes."
+    "2026-11-30 08:53 done WRITE P15: swallow, comet, solar_spear. Reviewer: comet damage 4.3 (not 2.5) for the 3.5 dps floor; Flock/Migration extras at 50% and Shower comets at 60% damage for the 1.3x cycle rule; spear contact hits need 3 m/s and deal 35%, lunge knockback threshold 1.4; see Writer's notes.",
+    "2026-12-02 05:21 claim P16",
+    "2026-12-02 05:26 done WRITE P16: echo, tide, gale written with checks; storm.gd one-line change (wet x2 chain); gale kick halved on bosses (my addition); storm effects text not updated"
   ]
 }

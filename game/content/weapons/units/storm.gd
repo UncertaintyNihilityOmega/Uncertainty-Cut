@@ -52,7 +52,7 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 		var r: Robot = found[i][1]
 		var to: Vector3 = r.global_position + Vector3.UP * (1.0 * r.scale_factor)
 		var dir: Vector3 = (to - from).normalized()
-		r.take_hit({"pos": to, "dir": dir, "normal": -dir, "damage": jump_dmg, "knockback": 0.0,
+		r.take_hit({"pos": to, "dir": dir, "normal": -dir, "damage": jump_dmg * (2.0 if r.has_meta("wet_until") and float(r.get_meta("wet_until")) > r.age else 1.0), "knockback": 0.0,
 			"weakspot": false, "armor": 1.0, "part": null, "robot": r, "projectile": null, "killed": false})
 		if is_instance_valid(r) and not r.dead:
 			r.add_status("shock", SHOCK_SECONDS)
