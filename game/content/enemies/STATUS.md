@@ -6,7 +6,7 @@
 | P2 | shieldbot, spitter | written | 2026-11-28 09:34 |
 | P3 | mite, stilt, bomber | written | 2026-11-28 09:48 |
 | P4 | boss_harvester | written | 2026-11-28 09:59 |
-| P5 | mirror, mender, thresher | open |  |
+| P5 | mirror, mender, thresher | written | 2026-12-02 10:29 |
 | P6 | hopper, boss_hive | open |  |
 | P7 | boss_colossus | open |  |
 | P8 | boss_warden | open |  |
@@ -29,3 +29,5 @@
 - 2026-11-29 00:53 done FIX P1-P4: All 7 open REVIEW items fixed: spitter bolt stopped by cover, mite threat 0.5 + cooldown 1.8, harvester scouts spawn on floor + phase-2 alarm, bomber description, stilt windup rise, break_off() in shieldbot/stilt/harvester.
 - 2026-12-02 05:43 claim P9
 - 2026-12-02 05:45 done WRITE P9: stilt: two phases (5 hp walker, then 3 hp legless crawler via on_hit + die override; one died/kill). Legs no longer weak spots. Threat left 1.8, total eff. hp 8 (maybe raise to ~2.4). Burn carries into phase 2.
+- 2026-12-02 10:20 claim P5
+- 2026-12-02 10:29 done WRITE P5: mirror, mender, thresher written with checks. Notes: mirror cycle is 2.75 s (attack_cooldown halved by ATTACK_RATE), aim line locks at 55% of windup so sidestep dodges; mender heal interval is its own 2.5 s constant; thresher accent changed to ff5b2e (scout already uses ff8a3d).
