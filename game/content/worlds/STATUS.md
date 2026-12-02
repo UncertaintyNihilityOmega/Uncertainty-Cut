@@ -12,10 +12,13 @@
 | P8 | foundry | written | 2026-11-30 08:27 |
 | P9 | cherry, crimson | written | 2026-11-29 21:33 |
 | P10 | urban | written | 2026-12-02 06:14 |
+| P11 | volcano | open |  |
+| P12 | clockwork | open |  |
 
 ## Reviews
 - 2026-11-29 01:00: REVIEW P1-P4 — All 11 units pass (only FAIL is weapons/gearsaw parse, other area). Fixed: rush plans sub-waves first and caps threat at 1.6x (+1 cheapest) and no longer drops the next wave at once on a lone robot (check asserts cap); lift HOLD 6->4 s; lift/scrap_tower held robots wake when hit; canopy fog 0.012->0.008 darker (check uses a range); greenhouse always covers every spawn point. Barrels kept (falloff ~1.6-2 dmg). Open: boss guards past lvl 20, dunes backdrop distances from level_bounds. 2 new BRIEF rules (minimums inside budget; holds <=4 s, wake on hit). v0.7 blockers listed in REVIEW.md (boss every=1 vs rush every=5, node budget per island, lift/barrels caps).
 - 2026-12-02 05:37: REVIEW P5-P9 — Fixed: crimson lava streaks (fins -> flat flows + ground pools), cherry floating pagoda (now on a hill on a plinth), fjord domes off headlands, reef/foundry/fjord/urban backdrop distances from reach. Foundry readable. 3 BRIEF rules. REVIEW.md: urban vs PLAN 1.7 (plants/flowers, no roads/cars/giants), crimson ash clouds, sniper pace. Only FAILs: 'no floor under' from robot.gd flyer change + check.gd _check_floor (REQUESTS.md).
+- 2026-12-02 10:24: REVIEW P10 — urban rework meets P10; fixed dead far-skyline branch (lots 12-27 get far towers, +150 nodes, 2917 at lvl 24), dead rubble branch, check crash hidden by swallowed script error (now skips invisible engine beacon). 3 items listed, 2 BRIEF rules, 1 checker request.
 
 ## Log
 - gold units verdant, wave built by the Organizer (P0)
@@ -42,3 +45,5 @@
 - 2026-12-02 05:37 done REVIEW P5-P9: Fixed: crimson lava streaks (fins -> flat flows + ground pools), cherry floating pagoda (now on a hill on a plinth), fjord domes off headlands, reef/foundry/fjord/urban backdrop distances from reach. Foundry readable. 3 BRIEF rules. REVIEW.md: urban vs PLAN 1.7 (plants/flowers, no roads/cars/giants), crimson ash clouds, sniper pace. Only FAILs: 'no floor under' from robot.gd flyer change + check.gd _check_floor (REQUESTS.md).
 - 2026-12-02 05:43 claim P10
 - 2026-12-02 06:14 done WRITE P10: urban: full rework, check passes (0 FAIL, 0 ENGINE). DATA L24/L33: roads 70, cars 24/23, giants 3, 4 kinds (tower, block, giant, deck), city nodes 532, level nodes ~2750. No screenshot taken: please eyeball giants, fog vs skyline, station car size. Replaced Mk.vary on greys with _grey (vary tinted greys green).
+- 2026-12-02 10:24 done REVIEW P10: urban rework meets P10; fixed dead far-skyline branch (lots 12-27 get far towers, +150 nodes, 2917 at lvl 24), dead rubble branch, check crash hidden by swallowed script error (now skips invisible engine beacon). 3 items listed, 2 BRIEF rules, 1 checker request.
+- 2026-12-02 10:30 done LEAD: Planned v0.7 worlds: P11 volcano (Open World only; BiomeDef with world_entry/world_prop/landmark Obsidian Forge/feature gigantic volcano with tunnel, hall, LavaScytheSpot; Islands overrides for the checker, min_level 999 until islands flag), P12 clockwork (Islands min 33 + Open World; pendulum clock towers, golden gears, fallen clocks, metallic yellow ground, Pendulum Clock Tower landmark with ClockworkScytheSpot). BRIEF: Open World parts section with exact hook signatures. REQUESTS: islands flag, Open World hook, lava liquid + hurt + group lava, Amber Glowcap, metallic ground.

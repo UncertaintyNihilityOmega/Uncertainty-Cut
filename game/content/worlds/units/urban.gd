@@ -207,7 +207,7 @@ func decorate_station(gen: LevelGen, st: Station) -> void:
 	for sx in [-1.0, 1.0]:
 		_barrier(gen, st, Vector3(sx * (hx - 1.4), 0, hz - 0.5), r.randf_range(-8.0, 8.0))
 	# rubble: small broken concrete along the back edge and sides
-	for i in 4:
+	for i in 6:
 		var p := Vector3(lerpf(-hx + 1.5, hx - 1.5, r.randf()), 0, -hz + r.randf_range(0.5, 0.9))
 		if i >= 4:
 			p = Vector3((hx - 0.4) * (-1.0 if i == 4 else 1.0), 0, r.randf_range(-hz + 2.5, hz - 2.0))
@@ -648,8 +648,8 @@ func build_backdrop(gen: LevelGen) -> void:
 			kind = "tower" if roll < 0.5 else ("block" if roll < 0.85 else "lot")
 		elif idx < 12:
 			kind = "tower1" if roll < 0.55 else ("block" if roll < 0.75 else ("lot" if roll < 0.9 else ""))
-		elif idx < 12:
-			kind = "tower0"
+		elif idx < 28:
+			kind = "tower0" if roll < 0.6 else ""
 		if forced < 2 and idx < 5:
 			kind = "block" if forced == 0 else "tower"
 			forced += 1

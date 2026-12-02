@@ -48,7 +48,7 @@ Fixed directly:
 New BRIEF rules: backdrop distances from reach; buildings on a flat footing; no thin glowing lines far away.
 Readability: Mossy Foundry is readable at level 36 (robots stand out on the grey steel deck, bright molten
 floor, warm fog; giant frames are dark silhouettes). No change needed.
-- [ ] urban (rework package, PLAN 1.7 "gray ground, long roads, broken cars, broken giant robots as buildings, no
+- [x] (done by P10, see REVIEW P10) urban (rework package, PLAN 1.7 "gray ground, long roads, broken cars, broken giant robots as buildings, no
   trees or flowers"): today the ground plane is grey asphalt 6a6e6a and the rooftops grey concrete (both OK),
   but it has: green garden patches on every roof (top_color 6a8a5a, 4 per platform), moss weeds (5 per station),
   hanging vines (station edges, bridges, glass stubs, lamp poles), moss clumps on bridges, planters with
@@ -59,3 +59,26 @@ floor, warm fog; giant frames are dark silhouettes). No change needed.
 - [ ] crimson: the 7 ash clouds (flattened spheres, scale y 0.2, 60-160 m fixed, y 30-52) read as big dark slabs
   when one is near the level; place them at reach + 40..140 and use scale y 0.35.
 - [ ] sniper: slowest clear of the area (35.1 s / 126 throws at level 19); if READER finds it slow, HOLD 2.5 -> 1.5.
+
+## REVIEW P10 (2026-12-02, urban rework)
+Check: all 19 units pass, 0 engine errors. Urban levels 24/33: 2917/2904 nodes after the fixes (City 682, stations
+~240, robots ~1620), roads 70, cars 25/23, giants 3, 4 building kinds, no green part.
+The package is met: no plants, grey ground, road grid with lane marks to the horizon, wrecked cars on roads and
+station edges, office towers / collapsed blocks / 3 giant robots (2 standing, 1 kneeling) / overpasses, all on
+concrete lots or the ground plane at reach + 40 or more. Writer's notes match the code.
+Fixed directly:
+- urban: the far skyline was never built: `elif idx < 12: kind = "tower0"` sat behind an identical `elif idx < 12`,
+  so only the 12 nearest lots had buildings and the horizon was empty. Now lots 12-27 get a coarse far tower
+  (detail 0, 60 %): +150 nodes.
+- urban: the rubble loop ran `for i in 4` with an `if i >= 4` side branch that could never run; now 6 (2 on the
+  sides, as its comment says).
+- checks/urban.gd: the green-part message cast every mesh to BoxMesh and read `.size`; on the first non-box green
+  part the check crashed, the crash was swallowed (only a NOTE at Godot shutdown) and the unit passed. The part
+  it hid is the level's own hidden travel beacon (green, invisible); invisible nodes are now skipped and the
+  message prints plain values. Checker request in REQUESTS.md.
+New BRIEF rules: no unreachable branches; check messages print plain values only.
+- [ ] urban: `_deck_road` makes one node per yellow dash (~9 per station); build them with `_dashes` (1 MultiMesh)
+  like the bridge does.
+- [ ] urban: the 6 clouds use a fixed y 60-95; use `c.y + 35..60` so they stay above the level at any height.
+- [ ] urban: no screenshot yet: look at level 24 in game (giant proportions vs. towers, car size on station edges,
+  far towers through the fog) and note it in the Writer's notes.

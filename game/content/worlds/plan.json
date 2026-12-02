@@ -118,6 +118,18 @@
       "title": "Crimson Forest",
       "kind": "biome",
       "level": 27
+    },
+    {
+      "id": "volcano",
+      "title": "Volcano Fields",
+      "kind": "biome",
+      "level": 999
+    },
+    {
+      "id": "clockwork",
+      "title": "Clockwork Plains",
+      "kind": "biome",
+      "level": 33
     }
   ],
   "packages": [
@@ -225,6 +237,24 @@
       ],
       "extras": [
         "checks/urban.gd"
+      ]
+    },
+    {
+      "id": "P11",
+      "units": [
+        "volcano"
+      ],
+      "extras": [
+        "checks/volcano.gd"
+      ]
+    },
+    {
+      "id": "P12",
+      "units": [
+        "clockwork"
+      ],
+      "extras": [
+        "checks/clockwork.gd"
       ]
     }
   ]

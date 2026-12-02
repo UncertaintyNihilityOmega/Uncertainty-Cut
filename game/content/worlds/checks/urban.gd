@@ -7,6 +7,8 @@ extends RefCounted
 func _scan(node: Node, tags: Dictionary, greens: Array) -> void:
 	if node is Robot or node is Projectile or node is CharacterBody3D:
 		return
+	if node is Node3D and not (node as Node3D).visible:
+		return   # hidden engine helpers (the level's green travel beacon)
 	if node.has_meta("urban"):
 		var k := str(node.get_meta("urban"))
 		tags[k] = int(tags.get(k, 0)) + 1
@@ -17,7 +19,7 @@ func _scan(node: Node, tags: Dictionary, greens: Array) -> void:
 		if m is StandardMaterial3D:
 			var col: Color = (m as StandardMaterial3D).albedo_color
 			if col.g > col.r + 0.08 and col.g > col.b + 0.08 and col.g > 0.3:
-				greens.append("green part %s %s chain %s mesh %s at %s g %s" % [node.name, col.to_html(), _chain(node), ((node as MeshInstance3D).mesh as BoxMesh).size, node.position, (node as Node3D).global_position])
+				greens.append("green part %s %s under %s at %s" % [node.name, col.to_html(), _chain(node), (node as Node3D).global_position])
 	for ch in node.get_children():
 		_scan(ch, tags, greens)
 

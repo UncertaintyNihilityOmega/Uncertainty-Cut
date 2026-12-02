@@ -30,6 +30,27 @@ number always builds the same level, so use `gen.rng` for every random choice (n
 - Long thin glowing pieces (streaks, strips) far away read as lines across the view: give them width
   (>= 3 m at 100+ m), lay them flat on the surface they belong to, glow <= 2. (REVIEW P5-P9: crimson lava)
 
+- No unreachable branches: when you trim counts for the node budget, lower the numbers, never leave an
+  `elif`/`if` that cannot run (REVIEW P10: urban far skyline `elif idx < 12` after `elif idx < 12`, rubble
+  `if i >= 4` inside `for i in 4`).
+- Check messages print plain values only (no casts like `(mesh as BoxMesh).size`): a script error inside a
+  check stops it silently and the unit passes. (REVIEW P10: checks/urban.gd)
+
+## Open World parts (v0.7: volcano P11, clockwork P12)
+- A biome that also lives in the Open World returns its WorldGen.BIOMES entry from `func world_entry() -> Dictionary` (a method, never a
+  `var world`: the engine will add the default, and a redeclared var would not parse) plus
+  builders (`world_meshes`, `world_prop`, `build_world_landmark`, `build_world_feature`); the engine calls them
+  (REQUESTS "P11/P12 Open World hook"). Islands and Open World use the same palette.
+- `world_prop` runs on worker threads: pure maths, never create nodes or touch the scene tree; only
+  `put.call(part, Transform3D, Color)` and `shapes.append([...])`. Props are MultiMesh parts (cheap); new parts
+  <= 4 per biome. Landmarks <= 120 nodes and <= 25 box shapes. Emission, never lights.
+- Checks call these builders directly (no engine needed) and test their promises.
+- Exact signatures (the engine's defaults will match them; GDScript refuses an override that differs):
+  `func world_entry() -> Dictionary`, `func world_meshes() -> Dictionary`,
+  `func world_prop(put: Callable, shapes: Array, kind: String, at: Vector3, yaw: float, s: float, rng: RandomNumberGenerator) -> void`,
+  `func build_world_landmark(root: Node3D, body: StaticBody3D, rng: RandomNumberGenerator, lm: Dictionary) -> void`,
+  `func build_world_feature(f: Dictionary, rng: RandomNumberGenerator) -> Node3D`.
+
 ## Rules (encounters)
 - `setup(st, gen)` builds props and spawns robots; robots must stand on a floor (checker tests it).
 - Use `gen.pick_enemies(budget)` for robot choice; ask for a specific robot only with
