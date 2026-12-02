@@ -4,20 +4,16 @@ Ticked = done in the current snapshot. When a snapshot closes, its list leaves t
 the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: docs/ORGANIZER.md.
 
 ## Now
-- Run 7 (2026-12-02) ended at the 5-hour usage gate (81% at 06:00; resets ~10:10). Built: docs rewrite, the
-  playtest-list-3 bugs (A1-A7), Hints / Stats pages, Play LV / saved world / best records, Z colours, Mastery stars
-  and event bars, difficulty rules (Difficulty in game/core/difficulty.gd: Islands per 100 levels, Open World per
-  10 min, Elites), boss-every-10-levels weapon unlocks, additive buffs + miss chance + new buff keys, brightness/fog
-  settings; weapons P16, P17, REVIEW P14-P17; worlds REVIEW P5-P9; enemies P9 (stilt). Cursor gallery:
-  docs/cursor-designs.html (waiting for the user's pick).
-- Everything is committed; full check 73/73 (06:20). Not yet seen in a window: the Open World urban rework (run
-  `node engine/perf.mjs --only open_rd5 --label urban_rework`, budget >= 50 fps Medium) and the cursor themes
-  (screenshots do not show the OS cursor: ask the user). Do one `--import` check with the editor closed. The run
-  stopped at 94% of the 5-hour window (resets 10:10).
-- Next: weapons package(s) for the PLAN v0.6 C Mastery additions (+ the REVIEW P14-P17 open items: anchor/coconut/
-  prism miss keys, area keys in ~11 units, Corona attribution) → weapons FIX P9-P13 → Volcano + Clockwork biomes
-  (worlds packages) → ally engine (X boxes, allies kept between levels) → Rust Wrench rework, Paper Dragon →
-  bigger islands + boss island → bosses (9 new) → achievements (infusion unlocks).
+- Run 8 (2026-12-02, from 13:15) in progress. Done: --import check 72/72; engine hooks for the Mastery additions
+  (WeaponDef.on_attack, PlayerBody.dash(dir, dist, speed), projectile_damage key, weapon_size scales thrown items);
+  weapons packages P18-P21 (Paper Dragon left for the v0.8 ally engine). Running: weapons WRITE P18, enemies WRITE
+  P5, worlds REVIEW P10 + LEAD (packages P11 volcano, P12 clockwork). If the run was cut off: run
+  `node engine/status.mjs` and `git status`; keep finished agent work that passes its area check, release claims.
+- Not yet seen in a window: the Open World urban rework (`node engine/perf.mjs --only open_rd5 --label
+  urban_rework`, budget >= 50 fps Medium) and the cursor themes (screenshots do not show the OS cursor: ask the user).
+- Next: weapons P19 → P20 → P21 → REVIEW P18-P21 → weapons FIX P9-P13 → worlds P11/P12 (+ their engine REQUESTS)
+  → enemies P6-P8 → ally engine (X boxes, allies kept between levels) → Rust Wrench rework, Paper Dragon → bigger
+  islands + boss island → bosses (9 new) → achievements (infusion unlocks).
 
 ## For the user
 - Try kunai, chakram, magnet, spear; play many Islands levels in a row; Open World after Islands.
