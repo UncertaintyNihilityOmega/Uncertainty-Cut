@@ -121,10 +121,17 @@ func _physics_process(dt: float) -> void:
 	if not is_inside_tree() or is_queued_for_deletion():
 		return
 	if _homing and not spent and age > 0.08:
-		# Projectile Control (kunai skill): follow the nearest robot until it hits
-		var tgt := nearest_robot(40.0)
+		# Projectile Control (homing buff, playtest A6): lock on the real robot it points at best (never enemy
+		# bolts), aim at its nearest weak spot, turn harder close in and fly straight inside 2.5 m (no orbits)
+		var tgt := _home_target()
 		if tgt:
-			steer_to(Projectile.chest(tgt), 9.0, dt)
+			var aim := Projectile.weak_point(tgt, global_position)
+			var to_aim := aim - global_position
+			var d := to_aim.length()
+			if d > 0.05:
+				steer_to(aim, 14.0 + clampf(8.0 - d, 0.0, 8.0) * 6.0, dt)
+				if d < 2.5:
+					vel = to_aim / d * vel.length()
 			vel.y += gravity * dt   # no drop while homing
 	vel.y -= gravity * dt
 	var from := global_position
@@ -337,6 +344,56 @@ func nearest_robot(max_dist := 30.0, exclude: Array = []) -> Robot:
 		if d < bd:
 			bd = d
 			best = r
+	return best
+
+
+## Homing: the locked robot, else the real robot (not a bolt) within 40 m the shot points at best.
+func _home_target() -> Robot:
+	var t: Variant = data.get("_ht", null)
+	if t != null and is_instance_valid(t) and not (t as Robot).dead:
+		return t
+	if Game.level == null or vel.length() < 0.1:
+		return null
+	var dir := vel.normalized()
+	var best: Robot = null
+	var bs := INF
+	for r in Game.level.robots():
+		if r.is_projectile:
+			continue
+		var to := Projectile.chest(r) - global_position
+		var d := to.length()
+		if d > 40.0 or d < 0.01:
+			continue
+		var score := dir.angle_to(to / d) + d * 0.02
+		if score < bs:
+			bs = score
+			best = r
+	if best:
+		data["_ht"] = best
+	return best
+
+
+## The robot's weak spot nearest to a point (a part flagged weakspot), else its chest. Listed once per robot.
+static func weak_point(r: Robot, from: Vector3) -> Vector3:
+	if not r.has_meta("_weak_shapes"):
+		var list: Array = []
+		for mi in r.parts:
+			if not is_instance_valid(mi):
+				continue
+			for ch in mi.get_children():
+				if ch is Area3D and ch.get_meta("weakspot", false) and ch.get_child_count() > 0:
+					list.append(ch.get_child(0))
+		r.set_meta("_weak_shapes", list)
+	var best := Projectile.chest(r)
+	var bd := INF
+	for cs in r.get_meta("_weak_shapes"):
+		if not is_instance_valid(cs):
+			continue
+		var at: Vector3 = (cs as Node3D).global_position
+		var dd := at.distance_squared_to(from)
+		if dd < bd:
+			bd = dd
+			best = at
 	return best
 
 

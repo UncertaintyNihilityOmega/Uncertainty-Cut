@@ -9,6 +9,7 @@ var id := ""
 var display_name := ""
 var description := ""
 var min_level := 1            # first level where the biome can appear
+var islands := true            # false = Open World only (volcano): Islands pickers skip it; forced_biome still builds it
 var music := "music_verdant"  # name of a file in res://sfx/ (without .wav)
 var enemy_bias := {}          # optional {enemy_id: weight multiplier}
 
@@ -193,3 +194,32 @@ func build_backdrop(gen: LevelGen) -> void:
 	sea.material_override = Mk.mat(Color("5aa6b5"), 0.0, 0.15, 0.1)
 	sea.position = Vector3(gen.center_of_level().x, gen.kill_y - 6.0, gen.center_of_level().z)
 	gen.add_deco(sea)
+
+
+## ---------------------------------------------------------------- Open World hooks (v0.7, worlds BRIEF "Open World parts")
+## The engine's side is being built (worlds REQUESTS "P11/P12 Open World hook"); these defaults keep the
+## signatures fixed so biome units can override them now.
+
+## The biome's WorldGen.BIOMES entry ({} = Islands only).
+func world_entry() -> Dictionary:
+	return {}
+
+
+## Extra MultiMesh parts: {part: {"mesh": Mesh, "mat": "mat"|"glossy"|"lit", "fade": float}}.
+func world_meshes() -> Dictionary:
+	return {}
+
+
+## Builds a prop kind the engine does not know (worker thread: maths only, put.call(part, xf, colour)).
+func world_prop(_put: Callable, _shapes: Array, _kind: String, _at: Vector3, _yaw: float, _s: float, _rng: RandomNumberGenerator) -> void:
+	pass
+
+
+## The biome's Open World landmark (plinth and Pod stay engine-side).
+func build_world_landmark(_root: Node3D, _body: StaticBody3D, _rng: RandomNumberGenerator, _lm: Dictionary) -> void:
+	pass
+
+
+## A big feature for one 512 m square (the volcano); null = none.
+func build_world_feature(_f: Dictionary, _rng: RandomNumberGenerator) -> Node3D:
+	return null

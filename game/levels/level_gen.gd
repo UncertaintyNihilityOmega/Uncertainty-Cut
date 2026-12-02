@@ -80,9 +80,9 @@ func _place_plants() -> void:
 func pick_biome() -> BiomeDef:
 	if forced_biome != "" and Registry.biomes.has(forced_biome):
 		return Registry.biomes[forced_biome]
-	var avail: Array = Registry.biome_list().filter(func(b): return b.min_level <= n)
+	var avail: Array = Registry.biome_list().filter(func(b): return b.islands and b.min_level <= n)
 	if avail.is_empty():
-		avail = Registry.biome_list()
+		avail = Registry.biome_list().filter(func(b): return b.islands)
 	# a new biome debuts on its first three levels
 	for b in avail:
 		if n - b.min_level < 3 and b.min_level > 1:

@@ -118,6 +118,9 @@ func _run() -> void:
 		"allies":
 			_fresh_save()
 			await check_allies()
+		"homing":
+			_fresh_save()
+			await check_homing()
 	if unit.begins_with("level") and unit.substr(5).is_valid_int():
 		_fresh_save()
 		await smoke_level(int(unit.substr(5)))
@@ -143,6 +146,52 @@ func _run() -> void:
 		await check_memory()
 		_fresh_save()
 		await check_allies()
+		_fresh_save()
+		await check_homing()
+
+
+## Projectile Control for every weapon (playtest A6, engine homing): shots thrown 30 deg off a robot hit it.
+func check_homing() -> void:
+	var id := "homing"
+	Save.data.loadout = ["sunstar", "", ""]
+	Save.data.infusion = ""
+	var lvl: Level = make_level(4, {"biome": "verdant", "encounter": "wave", "enemy": "scout"})
+	await arrive(lvl)
+	lvl.god = true
+	var foes := lvl.robots()
+	if foes.is_empty():
+		fail(id, "no robot on level 4")
+		await free_level(lvl)
+		return
+	for o in foes:
+		o.active = false
+	var r: Robot = foes[0]
+	for o in foes:
+		if o != r:
+			o.die(Vector3.ZERO, "fall", o.global_position)   # one target only: the shots must home on r
+	await frames(2)
+	r.max_hp = 999.0
+	r.hp = 999.0
+	var eye := lvl.player_eye()
+	var fwd := (Projectile.chest(r) - eye)
+	fwd.y = 0.0
+	var dist := clampf(fwd.length(), 6.0, 12.0)
+	Skills.add_buff("Test Control", 60.0, {"homing": 2.0})
+	var hits := 0
+	for k in 6:
+		var before := r.hp
+		var off := deg_to_rad(30.0 if k % 2 == 0 else -30.0)
+		var aim := eye + fwd.normalized().rotated(Vector3.UP, off) * dist
+		lvl.thrower.throw_toward(aim)
+		await frames(70)
+		if r.hp < before:
+			hits += 1
+	Skills.remove_buff("Test Control")
+	if hits < 5:
+		fail(id, "with Projectile Control only %d of 6 sun stars thrown 30 deg off a scout hit it" % hits)
+	report[id] = {"hits_of_6": hits}
+	await free_level(lvl)
+	ok(id)
 
 
 ## v0.8 ally engine (PLAN rule 6): allies stay out of level.robots(), the player cannot hurt them, they fight

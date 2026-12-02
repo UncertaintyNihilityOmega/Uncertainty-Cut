@@ -32,6 +32,8 @@ func _ready() -> void:
 	_biome = OptionButton.new()
 	_biome.add_item("Mixed")
 	for b in Registry.biome_list():
+		if not b.islands:
+			continue   # Open World only (volcano)
 		_biome.add_item(b.display_name)
 		_biome_ids.append(b.id)
 	_biome.select(maxi(0, _biome_ids.find(String(Save.data.get("island_biome", "")))))

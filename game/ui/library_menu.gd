@@ -237,7 +237,7 @@ func _subtitle(kind: String, id: String) -> String:
 		"element":
 			return "Infusion · level %d" % Registry.elements[id].unlock_level
 		"biome":
-			return "World · from level %d" % Registry.biomes[id].min_level
+			return "World · from level %d" % Registry.biomes[id].min_level if Registry.biomes[id].islands else "World · Open World only"
 		"encounter":
 			var e: EncounterDef = Registry.encounters[id]
 			if e.every > 0:
