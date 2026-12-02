@@ -13,7 +13,8 @@ class_name Skills
 ## mult(key) = 1 + (m1 - 1) + (m2 - 1) + ..., so +25% and x2 make x2.25, not x2.5.
 ## Multiplier keys (mult) the engine reads:
 ##   attack_speed (throw/swing rate), damage, move_speed, projectile_speed, jump (height x),
-##   knockback, weapon_size (melee reach), area_size (Fx.explode radius; area units read it too),
+##   knockback, weapon_size (melee reach; thrown: sweep radius + mesh), projectile_damage (thrown hits only),
+##   area_size (Fx.explode radius; area units read it too),
 ##   area_damage (Fx.explode damage; splash units read it), poison_damage (poison status ticks),
 ##   splash_duration (units read it), homing (> 1: projectiles chase robots),
 ##   damage_taken (old style: 0 = invincible; 0.85 = 15% miss chance of both kinds).

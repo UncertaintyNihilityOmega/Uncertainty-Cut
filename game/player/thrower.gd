@@ -137,6 +137,9 @@ func throw_at(screen_pos: Vector2) -> Array[Projectile]:
 func throw_toward(target: Vector3) -> Array[Projectile]:
 	var w := weapon()
 	var e := infusion()
+	if w.on_attack(self, target):
+		_set_cooldown(w, e)
+		return [] as Array[Projectile]
 	if w.melee:
 		swing()
 		return [] as Array[Projectile]

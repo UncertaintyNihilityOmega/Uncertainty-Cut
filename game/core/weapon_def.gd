@@ -139,6 +139,13 @@ func on_held(_t: Thrower, _dt: float) -> void:
 	pass
 
 
+## A click (attack) with this item in hand, before it is thrown or swung. Return true to use the click
+## yourself (no throw, no swing; the Thrower still sets the cooldown). The Solar Spear dashes here with
+## lvl.player.dash(dir, dist_mult, speed_mult). Count "throws" yourself if the attack should count.
+func on_attack(_t: Thrower, _target: Vector3) -> bool:
+	return false
+
+
 ## Bars for Mastery events (user 2026-12-02: Hollow Purple, Lava Crescent, the whale...): one entry per
 ## event, {"name": "Hollow Purple", "icon": "◉", "color": Color, "value": 0..1 (filling up), "text": "37/100"};
 ## a timed event counts down: value = time left / duration, text = "12 s". Asked of mastered weapons

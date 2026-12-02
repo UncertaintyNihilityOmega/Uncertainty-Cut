@@ -31,6 +31,7 @@ var _respawn_cd := 0.0
 var _dash_t := 0.0
 var _dash_cd := 0.0
 var _dash_dir := Vector3.ZERO
+var _dash_speed := DASH
 var _air_dash_used := false
 
 
@@ -113,7 +114,7 @@ func _physics_process(dt: float) -> void:
 		var acc := ACCEL if is_on_floor() else ACCEL * AIR_CONTROL
 		if _dash_t > 0.0:
 			_dash_t -= dt
-			want = _dash_dir * DASH
+			want = _dash_dir * _dash_speed
 			acc = 400.0
 			if _dash_t <= 0.0:
 				# leave the dash at sprint speed, not with a sudden stop
@@ -147,9 +148,27 @@ func _start_dash(wish: Vector3) -> void:
 		d = -global_basis.z
 	d.y = 0.0
 	_dash_dir = d.normalized()
+	_dash_speed = DASH
 	# an item can stretch the dash while held (the scythe: x2 range)
 	_dash_t = DASH_TIME * (level.thrower.weapon().dash_mult if level and level.thrower else 1.0)
 	_dash_cd = DASH_COOLDOWN
+	_dash_fx()
+
+
+## A dash started by an item (Solar Spear click): any time, no dash cooldown used; dist_mult x the normal
+## distance, speed_mult x the normal speed. dir is flattened to the floor plane.
+func dash(dir: Vector3, dist_mult := 1.0, speed_mult := 1.0) -> void:
+	var d := Vector3(dir.x, 0.0, dir.z)
+	if d.length() < 0.1:
+		d = -global_basis.z
+		d.y = 0.0
+	_dash_dir = d.normalized()
+	_dash_speed = DASH * maxf(speed_mult, 0.1)
+	_dash_t = DASH_TIME * dist_mult / maxf(speed_mult, 0.1)
+	_dash_fx()
+
+
+func _dash_fx() -> void:
 	if not is_on_floor():
 		_air_dash_used = true
 		velocity.y = maxf(velocity.y, 1.5)

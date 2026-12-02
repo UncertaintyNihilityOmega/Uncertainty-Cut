@@ -17,6 +17,7 @@ var origin := Vector3.ZERO
 var pierce_left := 0
 var bounces_left := 0
 var damage_mult := 1.0
+var size_mult := 1.0      # weapon_size buff on thrown items: the mesh is scaled by this in _ready
 var stuck := false
 var spent := false        # no longer deals damage (bounced off, dropping)
 var data := {}
@@ -42,6 +43,13 @@ func setup(d: WeaponDef, e: ElementDef, from: Vector3, velocity: Vector3) -> voi
 	owner_id = d.id
 	hit_radius = d.hit_radius
 	damage_mult *= Skills.mult("damage")
+	if not d.melee:
+		# thrown items only (v0.6 Mastery keys): projectile_damage, and weapon_size grows the sweep + mesh
+		damage_mult *= Skills.mult("projectile_damage")
+		var ws := Skills.mult("weapon_size")
+		if ws > 1.001:
+			hit_radius = d.hit_radius * ws if d.hit_radius > 0.0 else 0.25 * (ws - 1.0)
+			size_mult = ws
 	if e:
 		damage_mult *= e.damage_mult
 	# buff keys (v0.6): projectile_speed scales the throw; homing > 1 makes it chase robots
@@ -51,6 +59,8 @@ func setup(d: WeaponDef, e: ElementDef, from: Vector3, velocity: Vector3) -> voi
 
 func _ready() -> void:
 	visual = def.build_mesh()
+	if size_mult != 1.0:
+		visual.scale *= size_mult
 	add_child(visual)
 	if element:
 		element.decorate(visual)
