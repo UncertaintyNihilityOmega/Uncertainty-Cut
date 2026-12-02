@@ -93,6 +93,7 @@ func _ready() -> void:
 	thrower.level = self
 	cam.add_child(thrower)
 	start_skill_hearts()
+	_carry_allies_in()
 	_make_beacon()
 	Audio.music(gen.biome.music)
 	if autopilot:
@@ -267,6 +268,7 @@ func _update_beacon(_dt: float) -> void:
 func _win() -> void:
 	finished = true
 	result = "won"
+	_carry_allies_out()
 	TimeCtl.dramatic(1.1)
 	Audio.play("level_complete")
 	Fx.confetti(cam.global_position + cam.global_basis * Vector3(0, 0.5, -6))
@@ -277,6 +279,7 @@ func _win() -> void:
 func _lose() -> void:
 	finished = true
 	result = "lost"
+	Game.carry_allies = []
 	TimeCtl.dramatic(0.8)
 	Audio.play("level_fail")
 	for r in robots():
@@ -391,8 +394,125 @@ func robots_near(pos: Vector3, radius: float) -> Array[Robot]:
 	return out
 
 
+## ---------------------------------------------------------------- allies (v0.8 ally engine, PLAN rule 6)
+const MAX_ALLIES := 12      # a 13th replaces the oldest one; Mastery allies never count
+var allies_root: Node3D     # made on first use (OpenWorld has its own _ready)
+
+
+func _allies_node() -> Node3D:
+	if allies_root == null or not is_instance_valid(allies_root):
+		allies_root = Node3D.new()
+		allies_root.name = "Allies"
+		add_child(allies_root)
+	return allies_root
+
+
+## Living allies (robots fighting for the player).
+func allies() -> Array[Robot]:
+	var out: Array[Robot] = []
+	if allies_root == null or not is_instance_valid(allies_root):
+		return out
+	for c in allies_root.get_children():
+		if c is Robot and not c.dead:
+			out.append(c)
+	return out
+
+
+## Adds a new robot (not yet in the tree) as an ally at world position at. kind: normal | immortal | special.
+## mastery = a Mastery ally (never counted, never replaced, not carried: its weapon summons it again).
+func add_ally(r: Robot, at: Vector3, kind := "normal", mastery := false) -> Robot:
+	r.level = self
+	if not mastery:
+		_make_room_for_ally()
+	_allies_node().add_child(r)
+	r.global_position = at
+	r.become_ally(kind, mastery)
+	return r
+
+
+## Turns a living enemy robot into an ally (Hacked Bots): it leaves its station (which can clear without it).
+func make_ally(r: Robot, kind := "normal") -> Robot:
+	if r == null or r.dead or r.ally:
+		return r
+	if r.station != null and is_instance_valid(r.station):
+		r.station.robots.erase(r)
+	_make_room_for_ally()
+	var xf := r.global_transform
+	r.get_parent().remove_child(r)
+	_allies_node().add_child(r)
+	r.global_transform = xf
+	r.become_ally(kind, false)
+	return r
+
+
+func _make_room_for_ally() -> void:
+	var counted: Array[Robot] = []
+	for a in allies():
+		if not a.ally_mastery:
+			counted.append(a)
+	while counted.size() >= MAX_ALLIES:
+		var old: Robot = counted.pop_front()   # oldest first (tree order)
+		old.dead = true
+		old.queue_free()
+
+
+## A robot for ally a to fight: within Robot.ALLY_SEEK m of the player, one no other ally fights when there
+## is one (rule 6: allies pick different targets), nearest to the ally first. null = none.
+func pick_ally_target(a: Robot) -> Robot:
+	var taken := {}
+	for o in allies():
+		if o != a and o.aggro != null and is_instance_valid(o.aggro):
+			taken[o.aggro] = true
+	var best: Robot = null
+	var best_d := INF
+	var free_best: Robot = null
+	var free_d := INF
+	for r in robots_near(player_feet(), Robot.ALLY_SEEK):
+		if r.is_projectile or not r.active:
+			continue
+		var d := r.global_position.distance_squared_to(a.global_position)
+		if d < best_d:
+			best_d = d
+			best = r
+		if not taken.has(r) and d < free_d:
+			free_d = d
+			free_best = r
+	return free_best if free_best != null else best
+
+
+## Islands (rule 6): allies come with you to the next level. Mastery allies are summoned again by their
+## weapon, so only the others are kept: robot id, hp, damage and the unit's own "ally_carry" meta.
+func _carry_allies_out() -> void:
+	Game.carry_allies = []
+	if self is OpenWorld:
+		return
+	for a in allies():
+		if a.ally_mastery or not Registry.enemies.has(a.id):
+			continue
+		Game.carry_allies.append({"id": a.id, "hp": a.hp, "max_hp": a.max_hp, "damage": a.damage,
+			"dmg_mult": a.dmg_mult, "kind": a.ally_kind, "carry": a.get_meta("ally_carry", {})})
+
+
+func _carry_allies_in() -> void:
+	var list: Array = Game.carry_allies
+	Game.carry_allies = []
+	if self is OpenWorld or preview:
+		return
+	for e in list:
+		var r := Registry.make_enemy(str(e.get("id", "")))
+		if r == null:
+			continue
+		r.max_hp = float(e.get("max_hp", r.max_hp))
+		r.damage = int(e.get("damage", r.damage))
+		r.dmg_mult = float(e.get("dmg_mult", 1.0))
+		r.set_meta("ally_carry", e.get("carry", {}))
+		var side := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(1.5, 3.0)
+		add_ally(r, gen.start_perch + side + Vector3.UP * 0.3, str(e.get("kind", "normal")))
+		r.hp = minf(float(e.get("hp", r.max_hp)), r.max_hp)
+
+
 func _on_robot_died(_r: Robot, how: String) -> void:
-	if not _r.counts_as_kill:
+	if _r.ally or not _r.counts_as_kill:
 		return
 	stats.kills += 1
 	# every kill counts for a weapon (user 2026-11-30): falls, statuses, pushes, chain effects… go to

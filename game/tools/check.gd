@@ -115,6 +115,9 @@ func _run() -> void:
 		"memory":
 			_fresh_save()
 			await check_memory()
+		"allies":
+			_fresh_save()
+			await check_allies()
 	if unit.begins_with("level") and unit.substr(5).is_valid_int():
 		_fresh_save()
 		await smoke_level(int(unit.substr(5)))
@@ -138,6 +141,98 @@ func _run() -> void:
 		await check_plants()
 		_fresh_save()
 		await check_memory()
+		_fresh_save()
+		await check_allies()
+
+
+## v0.8 ally engine (PLAN rule 6): allies stay out of level.robots(), the player cannot hurt them, they fight
+## robots (different targets), robots fight back the ally that hit them, far or fallen allies come back,
+## at most 12 (Mastery allies free), Hacked Bots leave their station, Islands keep them for the next level.
+func check_allies() -> void:
+	var id := "allies"
+	Save.data.loadout = ["kunai", "", ""]
+	Save.data.infusion = ""
+	var lvl: Level = make_level(4, {"biome": "verdant", "encounter": "wave", "enemy": "scout"})
+	await arrive(lvl)
+	lvl.god = true
+	var foes := lvl.robots()
+	if foes.size() < 2:
+		fail(id, "level 4 wave has %d robots (need 2)" % foes.size())
+		await free_level(lvl)
+		return
+	for r in foes:
+		r.active = false
+	var feet := lvl.player_feet()
+	var a := lvl.add_ally(Registry.make_enemy("scout"), feet + Vector3(1.5, 0.3, 0.0))
+	await frames(2)
+	if lvl.robots().has(a) or not lvl.allies().has(a):
+		fail(id, "a new ally is in level.robots() or missing from level.allies()")
+	# the player can never hurt an ally: a direct hit and a kunai thrown at its chest do nothing
+	var hp0 := a.hp
+	a.take_hit({"damage": 5.0, "dir": Vector3.FORWARD})
+	lvl.thrower.throw_toward(aim_point(a))
+	await frames(30)
+	if a.hp < hp0 or a.dead:
+		fail(id, "the player hurt an ally (hp %.2f -> %.2f)" % [hp0, a.hp])
+	# it fights a robot near the player, and that robot fights it back
+	var e: Robot = foes[0]
+	e.global_position = a.global_position + Vector3(0.0, 0.0, -2.5)
+	e.vel = Vector3.ZERO
+	e.active = true
+	var e_hp := e.hp
+	var how := [""]
+	e.died.connect(func(_r: Robot, hw: String) -> void: how[0] = hw)
+	var t := 0
+	while is_instance_valid(e) and not e.dead and e.hp >= e_hp and t < 900:
+		await get_tree().physics_frame
+		t += 1
+	if is_instance_valid(e) and not e.dead:
+		if e.hp >= e_hp:
+			fail(id, "an ally did not hurt a robot 2.5 m away in 15 s")
+		elif e.foe() != a:
+			fail(id, "a robot hit by an ally does not fight that ally back")
+	elif how[0] != "kill":
+		fail(id, "the test robot died by '%s' before the ally hurt it" % how[0])
+	# far away or fallen: back beside the player
+	a.global_position = feet + Vector3(90.0, 0.0, 0.0)
+	await frames(10)
+	var far := a.global_position.distance_to(lvl.player_feet())
+	a.global_position = Vector3(feet.x, lvl.kill_y - 2.0, feet.z)
+	await frames(10)
+	var fell := a.global_position.distance_to(lvl.player_feet())
+	if far > 6.0 or fell > 6.0 or a.dead:
+		fail(id, "a far ally / a fallen ally did not come back (%.1f m / %.1f m)" % [far, fell])
+	# a Hacked Bot leaves its station; an ally's death is no kill
+	var h: Robot = foes[1]
+	var st := h.station
+	lvl.make_ally(h)
+	if not h.ally or lvl.robots().has(h) or (st != null and st.robots.has(h)):
+		fail(id, "make_ally left the robot in level.robots() or in its station")
+	var kills: int = int(lvl.stats.kills)
+	h.take_hit({"damage": 999.0, "from_robot": a, "dir": Vector3.FORWARD})
+	await frames(2)
+	if lvl.stats.kills != kills:
+		fail(id, "an ally's death counted as a kill")
+	# at most 12 (Mastery allies do not count)
+	var m := lvl.add_ally(Registry.make_enemy("scout"), feet + Vector3(-2.0, 0.3, 0.0), "immortal", true)
+	for k in 14:
+		lvl.add_ally(Registry.make_enemy("scout"), feet + Vector3(-2.0, 0.3, 1.0 + k * 0.3))
+	await frames(2)
+	var n := 0
+	for x in lvl.allies():
+		if not x.ally_mastery:
+			n += 1
+	if n > Level.MAX_ALLIES or not is_instance_valid(m) or m.dead:
+		fail(id, "%d counted allies after 15 (max %d), or the Mastery ally was replaced" % [n, Level.MAX_ALLIES])
+	# Islands keep them (not the Mastery ally)
+	lvl._carry_allies_out()
+	var carried := Game.carry_allies.size()
+	Game.carry_allies = []
+	if carried != n:
+		fail(id, "%d allies carried to the next level (expected %d)" % [carried, n])
+	report[id] = {"ally_hit_frames": t, "allies": n}
+	await free_level(lvl)
+	ok(id)
 
 
 ## Run 6 (user bugs 2026-11-30): Mastery kills survive a save + load; levels one after another do

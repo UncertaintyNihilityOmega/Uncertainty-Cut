@@ -9,6 +9,7 @@ const DEEP := Color("1a7bff")
 const ISLAND_RANGE := 35.0   # Islands: only robots this close (user, 2026-11-29); Open World: no limit
 
 static var enabled := false
+static var allies_on := false   # X (rebindable "allies"): boxes round allies (v0.8, PLAN rule 6)
 
 var _font: Font
 
@@ -24,15 +25,19 @@ func _unhandled_input(e: InputEvent) -> void:
 		enabled = not enabled
 		Audio.ui("click")
 		get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("allies") and Game.state == "playing":
+		allies_on = not allies_on
+		Audio.ui("click")
+		get_viewport().set_input_as_handled()
 
 
 func _process(_dt: float) -> void:
-	if enabled or visible:
+	if enabled or allies_on or visible:
 		queue_redraw()
 
 
 func _draw() -> void:
-	if not enabled or Game.state != "playing":
+	if not (enabled or allies_on) or Game.state != "playing":
 		return
 	var lvl: Level = Game.level
 	if lvl == null or not is_instance_valid(lvl) or lvl.preview:
@@ -43,6 +48,11 @@ func _draw() -> void:
 	var eye := lvl.player_eye()
 	var t := TimeCtl.real_now()
 	var limit := INF if lvl is OpenWorld else ISLAND_RANGE
+	if allies_on:
+		for a in lvl.allies():
+			_draw_ally(a, cam, eye, t)
+	if not enabled:
+		return
 	for r in lvl.robots():
 		if eye.distance_to(r.global_position) > limit:
 			continue
@@ -76,6 +86,30 @@ func _draw() -> void:
 		var at := Vector2(rect.get_center().x - w * 0.5, rect.position.y - 8.0)
 		draw_rect(Rect2(at + Vector2(-6, -fs), Vector2(w + 12, fs + 6)), Color(0.02, 0.1, 0.18, 0.7))
 		draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, neon)
+
+
+## Ally box (rule 6): normal green, immortal pink, special entities (eggs, turrets, volcano) gray; distance and
+## hp on top.
+func _draw_ally(a: Robot, cam: Camera3D, eye: Vector3, t: float) -> void:
+	var rect := screen_rect(a, cam)
+	if rect.size == Vector2.ZERO:
+		return
+	rect = rect.grow(6.0)
+	var neon := Color("5dff7a")
+	if a.ally_kind == "immortal":
+		neon = Color("ff7ad9")
+	elif a.ally_kind == "special":
+		neon = Color("b8c0c8")
+	var pulse := 0.75 + 0.25 * sin(t * 4.0 + a.get_instance_id() % 7)
+	draw_rect(rect.grow(3.0), Color(neon.darkened(0.4), 0.22 * pulse), false, 6.0)
+	draw_rect(rect, Color(neon, 0.95), false, 2.0)
+	var d := eye.distance_to(a.global_position + Vector3.UP * 0.8 * a.scale_factor)
+	var text := "%d m  %s" % [int(round(d)), ("∞" if a.ally_kind == "immortal" else "%d/%d HP" % [int(ceil(a.hp)), int(ceil(a.max_hp))])]
+	var fs := 16
+	var w := _font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	var at := Vector2(rect.get_center().x - w * 0.5, rect.position.y - 8.0)
+	draw_rect(Rect2(at + Vector2(-6, -fs), Vector2(w + 12, fs + 6)), Color(0.02, 0.12, 0.06, 0.7))
+	draw_string(_font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, neon)
 
 
 ## The robot's parts projected to the screen; zero size when it is behind the camera.

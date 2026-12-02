@@ -11,6 +11,7 @@ var state := "boot"       # boot | menu | playing | paused | result
 var test_overrides := {}  # headless checker: {biome, encounter, enemy}
 var headless := false
 var autopilot := false    # screenshot tour: levels glide perch to perch like the headless tests
+var carry_allies: Array = []  # Islands: allies kept for the next level (Level._carry_allies_out / _in)
 
 
 func _ready() -> void:

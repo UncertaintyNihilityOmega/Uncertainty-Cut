@@ -30,6 +30,18 @@ var counts_as_kill := true   # false for spawned bullets/minions that should not
 var elite := false           # an Elite (Difficulty.make_elite): purple Z box
 var dmg_mult := 1.0          # difficulty / Elite damage (against allies; the player always loses 1 heart a hit)
 
+# allies (v0.8 ally engine, docs/PLAN.md Part 1 section 6). An ally is a Robot that fights for the player:
+# it lives under Level.allies_root (not in level.robots()), the player's hits pass through it (its hit
+# areas move to layer 16) and only robots can hurt it. Make one with Level.add_ally / Level.make_ally.
+var ally := false
+var ally_kind := "normal"    # normal (green X box) | immortal (pink) | special (gray: eggs, turrets, volcano)
+var ally_mastery := false    # Mastery allies (paper dragon, unicorn…) never count toward the 12 and are never replaced
+var aggro: Robot = null      # enemy: the ally that hit it last (it fights that ally); ally: the robot it fights
+var lock_player := false     # enemy: always fights the player, whatever hit it
+const ALLY_FOLLOW := 3.0     # an idle ally stops this close to the player
+const ALLY_TELEPORT := 60.0  # farther than this from the player: back next to the player
+const ALLY_SEEK := 30.0      # allies pick robots within this many metres of the player
+
 # --- runtime (read by encounters, weapons and the HUD) ---
 var hp := 3.0
 var level: Level = null
@@ -209,7 +221,7 @@ func _physics_process(frame_dt: float) -> void:
 		_anim_dt = 0.0
 	var move := Vector3.ZERO
 	if active and level != null:
-		move = think(dt)
+		move = ally_think(dt) if ally else think(dt)
 	if flying:
 		vel = vel.move_toward(Vector3.ZERO, 5.0 * dt)
 		global_position += (_keep_over_island(move) + vel) * dt
@@ -218,13 +230,21 @@ func _physics_process(frame_dt: float) -> void:
 	else:
 		_ground_step(dt, move)
 	if level != null and global_position.y < level.kill_y:
-		die(Vector3.ZERO, "fall", global_position)
+		if ally:
+			ally_teleport()   # allies never fall to their death: back next to the player
+		else:
+			die(Vector3.ZERO, "fall", global_position)
 
 
 ## Override for custom AI. Return the wanted horizontal velocity (m/s).
-## Default: walk to the player, wind up, hit.
+## Default: walk to the foe (the player, or the ally that hit it last), wind up, hit.
+## Custom AIs should aim at target_feet() and hit with strike() so allies work with them too.
 func think(dt: float) -> Vector3:
-	var target := level.player_feet()
+	return _chase(foe(), target_feet(), dt)
+
+
+## Walk to target, wind up, then hit f (null = the player).
+func _chase(f: Robot, target: Vector3, dt: float) -> Vector3:
 	var to := target - global_position
 	to.y = 0.0
 	var d := to.length()
@@ -240,8 +260,108 @@ func think(dt: float) -> Vector3:
 	telegraph(clampf(_attack_t / attack_windup, 0.0, 1.0))
 	if _attack_t >= attack_windup:
 		_attack_t = -attack_cooldown
-		attack_player()
+		if f != null:
+			hit_foe(f)
+		else:
+			attack_player()
 	return Vector3.ZERO
+
+
+## ---------------------------------------------------------------- allies (v0.8)
+
+## Who this robot fights. Enemy: the ally that hit it last (null = the player). Ally: a robot near the player,
+## a different one from the other allies when it can (Level.pick_ally_target); null = nothing to fight.
+func foe() -> Robot:
+	if ally:
+		if aggro == null or not is_instance_valid(aggro) or aggro.dead or aggro.ally \
+				or aggro.global_position.distance_to(level.player_feet()) > ALLY_SEEK * 1.5:
+			aggro = level.pick_ally_target(self) if level else null
+		return aggro
+	if lock_player or aggro == null or not is_instance_valid(aggro) or aggro.dead or not aggro.ally:
+		return null
+	return aggro
+
+
+## Where this robot is heading: its foe's feet, else the player's feet.
+func target_feet() -> Vector3:
+	var f := foe()
+	if f != null:
+		return f.global_position
+	return level.player_feet()
+
+
+## Hits the foe if it is a robot (an ally or, for allies, an enemy), else the player. For custom attacks.
+func strike() -> void:
+	var f := foe()
+	if f != null:
+		hit_foe(f)
+	else:
+		attack_player()
+
+
+## A melee hit on another robot: damage x dmg_mult hp (allies: kills count for the weapon in hand).
+func hit_foe(f: Robot) -> void:
+	if f == null or not is_instance_valid(f) or f.dead:
+		return
+	var to := f.global_position - global_position
+	if absf(to.y) <= reach_height() + f.reach_height() and Vector2(to.x, to.z).length() <= attack_range + 0.9 + 0.5 * f.scale_factor:
+		var h := {"damage": float(damage) * dmg_mult, "dir": to.normalized(), "knockback": 2.0,
+			"pos": f.global_position + Vector3.UP * 0.8 * f.scale_factor, "robot": f, "from_robot": self,
+			"sharp": false, "weakspot": false, "armor": 1.0, "part": null}
+		if ally:
+			var held: WeaponDef = Skills.held()
+			h["weapon"] = held.id if held != null else ""
+		f.take_hit(h)
+	Audio.play("robot_attack", global_position)
+
+
+## Default ally AI: fight its foe like an enemy fights the player; with none, follow the player and stop
+## ALLY_FOLLOW m away; too far away: back next to the player. Override for flying or special allies.
+func ally_think(dt: float) -> Vector3:
+	var feet := level.player_feet()
+	if global_position.distance_to(feet) > ALLY_TELEPORT:
+		ally_teleport()
+		return Vector3.ZERO
+	var f := foe()
+	if f != null:
+		return _chase(f, f.global_position, dt)
+	_attack_t = 0.0
+	var to := feet - global_position
+	to.y = 0.0
+	var d := to.length()
+	if d <= ALLY_FOLLOW:
+		state = "idle"
+		return Vector3.ZERO
+	face(feet, dt)
+	state = "walk"
+	return to / d * speed * speed_mult() * (1.8 if d > 10.0 else 1.0)
+
+
+## Puts the ally on the ground 2-3 m beside the player (flyers at their hover height).
+func ally_teleport() -> void:
+	if level == null:
+		return
+	var side := Vector3.RIGHT.rotated(Vector3.UP, randf() * TAU) * randf_range(2.0, 3.0)
+	global_position = level.player_feet() + side + Vector3.UP * (hover_height if flying else 0.3)
+	vel = Vector3.ZERO
+	Fx.sparks(global_position + Vector3.UP * 0.8, Color("8ef0a0"), 10, 3.0)
+
+
+## Turns this robot into an ally (called by Level.add_ally / make_ally).
+func become_ally(kind := "normal", mastery := false) -> void:
+	ally = true
+	ally_kind = kind
+	ally_mastery = mastery
+	aggro = null
+	station = null
+	counts_as_kill = false
+	active = true
+	_attack_t = 0.0
+	for mi in parts:
+		if is_instance_valid(mi):
+			for c in mi.get_children():
+				if c is Area3D:
+					(c as Area3D).collision_layer = 16   # out of the player's sweeps (mask 1|2|8)
 
 
 func attack_player() -> void:
@@ -447,6 +567,14 @@ func _animate(dt: float) -> void:
 func take_hit(h: Dictionary) -> void:
 	if dead:
 		return
+	var src = h.get("from_robot", null)
+	if ally and src == null:
+		return   # the player can never hurt allies (rule 6): only robots can
+	if ally_kind == "immortal" and ally:
+		return
+	if not ally:
+		# robots fight the last one who hit them (rule 6): an ally, or the player again
+		aggro = src as Robot if src != null and is_instance_valid(src) and (src as Robot).ally else null
 	_remember_hit(h)
 	var dmg: float = float(h.get("damage", 1.0))
 	if h.get("weakspot", false):
