@@ -10,10 +10,10 @@ the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: d
   10 min, Elites), boss-every-10-levels weapon unlocks, additive buffs + miss chance + new buff keys, brightness/fog
   settings; weapons P16, P17, REVIEW P14-P17; worlds REVIEW P5-P9; enemies P9 (stilt). Cursor gallery:
   docs/cursor-designs.html (waiting for the user's pick).
-- Possibly unfinished when the run stopped (check git status first): worlds P10 (Islands urban rework, worlds
-  agent) and the Open World urban + building footings (game/world/world_gen.gd, landmarks.gd). Run
-  `node engine/check.mjs --no-import` (the engine scripts were last changed after the last full check), then one
-  `--import` run with the editor closed (new scripts: difficulty.gd, hints_menu.gd, stats_menu.gd).
+- Everything is committed; full check 73/73 (06:20). Not yet seen in a window: the Open World urban rework (run
+  `node engine/perf.mjs --only open_rd5 --label urban_rework`, budget >= 50 fps Medium) and the cursor themes
+  (screenshots do not show the OS cursor: ask the user). Do one `--import` check with the editor closed. The run
+  stopped at 94% of the 5-hour window (resets 10:10).
 - Next: weapons package(s) for the PLAN v0.6 C Mastery additions (+ the REVIEW P14-P17 open items: anchor/coconut/
   prism miss keys, area keys in ~11 units, Corona attribution) → weapons FIX P9-P13 → Volcano + Clockwork biomes
   (worlds packages) → ally engine (X boxes, allies kept between levels) → Rust Wrench rework, Paper Dragon →
@@ -31,7 +31,7 @@ the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: d
       [x] A4 no hits from below · [x] A5 Prism lag · [ ] A6 Kunai Projectile Control · [x] A7 brightness/fog
 - [x] B1 Hints page · [x] B2 Stats page · [x] B3 text cleanup, "Mixed" · [x] B4 Play LV XXX / LV N ·
       [x] B5 New / Saved World + save · [x] B6 best records · [ ] B7 Z boxes done, X (allies) with the ally engine ·
-      [x] B8 Mastery stars + event bars (Hollow Purple bar) · [ ] B9 cursor themes (user picked 6 pairs: PLAN B9)
+      [x] B8 Mastery stars + event bars (Hollow Purple bar) · [x] B9 cursor themes (6 pairs, random each start, Settings > Video > Cursor)
 - [x] Rules: buffs add on base, miss chance instead of damage taken, robots attack 2x faster, weapon unlock
       every 10 levels after the boss
 - [x] weapons P16 echo, tide, gale · [x] P17 spore, bloom, rust
@@ -41,7 +41,7 @@ the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: d
 ## v0.7 — World, robots, bosses, difficulty
 - [x] Buff plants, Cherry / Crimson / Urban, landmarks and structures, menu pictures, worlds P5 P7 P8.
 - [x] worlds REVIEW P5–P9 (Crimson lava streaks, Foundry readability)
-- [ ] Urban City rework · [ ] buildings on hills · [ ] Volcano biome · [ ] Clockwork biome
+- [x] Urban City rework (Islands + Open World) · [x] buildings on hills · [ ] Volcano biome · [ ] Clockwork biome
 - [ ] Encounter pictures · [ ] Creative toggle for exclusive weapon stars
 - [ ] Bigger islands (4–8, 12–15 m), boss island every level, fps ≥ 40
 - [x] Difficulty scaling: Islands every 100 levels, Open World every 10 minutes, Elites, 10% buff plant
