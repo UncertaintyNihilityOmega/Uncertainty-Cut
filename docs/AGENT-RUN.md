@@ -62,3 +62,8 @@ session for <Pn>. Follow CLAUDE.md." (FIX, REVIEW <Pa>-<Pd>, REVIEW FINAL, READE
 ## Usage log (one line per launch / report; older runs summarised above)
 `<date time> | <area step> | <model> | 5h <x>% wk <y>% | others: <running>`
 - 2026-12-02 | run 7 start: docs rewrite, plan list 3 | opus | 5h 6% wk 1% | none
+- 2026-12-02 | weapons WRITE P16 (sonnet) + worlds REVIEW P5-P9 (opus) | 5h ~8% wk ~2% | none before
+- 2026-12-02 | weapons P16 done (sonnet, 121k tokens, 5 min) | 3 checks pass
+- 2026-12-02 | weapons WRITE P17 (sonnet) | 5h 21% wk 3% | worlds REVIEW running
+- 2026-12-02 | weapons P17 done (sonnet, 145k tokens, 9.6 min) | 3 checks pass
+- 2026-12-02 | worlds REVIEW P5-P9 done (opus, 191k tokens, 16 min) | crimson lava, footings, backdrop rule

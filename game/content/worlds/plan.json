@@ -217,6 +217,15 @@
         "checks/cherry.gd",
         "checks/crimson.gd"
       ]
+    },
+    {
+      "id": "P10",
+      "units": [
+        "urban"
+      ],
+      "extras": [
+        "checks/urban.gd"
+      ]
     }
   ]
 }

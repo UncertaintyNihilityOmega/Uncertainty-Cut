@@ -187,6 +187,15 @@
       "extras": [
         "checks/boss_warden.gd"
       ]
+    },
+    {
+      "id": "P9",
+      "units": [
+        "stilt"
+      ],
+      "extras": [
+        "checks/stilt.gd"
+      ]
     }
   ]
 }
