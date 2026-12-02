@@ -193,7 +193,7 @@ func swing() -> Array:
 	var w := weapon()
 	var e := infusion()
 	var shape := w.swing_shape()
-	var reach_m := float(shape.get("reach", w.reach))
+	var reach_m := float(shape.get("reach", w.reach)) * Skills.mult("weapon_size")
 	var half := deg_to_rad(float(shape.get("arc_deg", w.arc_deg))) * 0.5
 	var eye := level.player_eye()
 	var fwd := facing()

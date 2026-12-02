@@ -114,6 +114,8 @@ func popup(pos: Vector3, text: String, color := Color.WHITE, size := 64) -> void
 
 ## Damages and pushes every robot within radius. exclude = robots to skip.
 func explode(pos: Vector3, radius: float, dmg: float, kb: float, color: Color, exclude: Array = []) -> void:
+	radius *= Skills.mult("area_size")
+	dmg *= Skills.mult("area_damage")
 	burst(pos, color, radius, 0.4)
 	sparks(pos, color, 22, 9.0)
 	Audio.play("explode", pos)
@@ -139,10 +141,34 @@ func confetti(pos: Vector3) -> void:
 		sparks(pos + Vector3(randf_range(-2, 2), randf_range(0, 1), 0), c, 14, 7.0)
 
 
+## Frame budget for wrecks (run 7, Prism lag: one swing killed 30 robots and took 4-5 s, mostly convex
+## hulls). Per physics frame at most CUTS_PER_FRAME robots are sliced and WRECKS_PER_FRAME break into scrap;
+## more deaths in the same frame only flash (sparks + burst).
+const CUTS_PER_FRAME := 2
+const WRECKS_PER_FRAME := 4
+var _budget_frame := -1
+var _cuts_n := 0
+var _wrecks_n := 0
+
+
+func _budget_tick() -> void:
+	var f := Engine.get_physics_frames()
+	if f != _budget_frame:
+		_budget_frame = f
+		_cuts_n = 0
+		_wrecks_n = 0
+
+
 ## Breaks a robot into loose physical scrap: every part becomes a rigid body.
 func shatter(robot: Robot, impulse: Vector3, at: Vector3) -> void:
 	var root := _parent()
 	if root == null:
+		return
+	_budget_tick()
+	_wrecks_n += 1
+	if _wrecks_n > WRECKS_PER_FRAME:
+		sparks(at, robot.accent, 10, 7.0)
+		burst(at, robot.accent, 1.1, 0.3)
 		return
 	var holder: Node3D = robot.level.scrap_root if robot.level else root
 	sparks(at, robot.accent, 18, 8.0)
@@ -186,6 +212,12 @@ func cut(robot: Robot, impulse: Vector3, at: Vector3, dir: Vector3) -> void:
 	var root := _parent()
 	if root == null:
 		return
+	_budget_tick()
+	if _cuts_n >= CUTS_PER_FRAME or _wrecks_n >= WRECKS_PER_FRAME:
+		shatter(robot, impulse, at)
+		return
+	_cuts_n += 1
+	_wrecks_n += 1
 	var holder: Node3D = robot.level.scrap_root if robot.level else root
 	var chest := robot.global_position + Vector3.UP * robot.scale_factor * 1.0
 	if at.distance_to(chest) > 1.6 * robot.scale_factor:
@@ -237,7 +269,7 @@ func _cut_piece(holder: Node3D, src: MeshInstance3D, piece: MeshInstance3D, push
 	rb.collision_layer = 4
 	rb.collision_mask = 1 | 4
 	var cs := CollisionShape3D.new()
-	var shape := Slicer.convex_shape(piece.mesh)
+	var shape := _hull(piece.mesh, piece == src)
 	var pts := shape.points
 	for i in pts.size():
 		pts[i] = pts[i] * sc
@@ -258,6 +290,30 @@ func _cut_piece(holder: Node3D, src: MeshInstance3D, piece: MeshInstance3D, push
 	rb.apply_central_impulse((push * 3.0 + impulse * 0.25 + Vector3.UP * 1.4) * rb.mass * randf_range(0.8, 1.15))
 	rb.angular_velocity = push.cross(Vector3.UP) * randf_range(2.0, 5.0) + Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2))
 	_add_scrap(rb)
+
+
+## Uncut parts share their mesh with every robot of the kind: their hull is computed once and kept.
+static var _hulls := {}
+
+
+func _hull(mesh: Mesh, shared: bool) -> ConvexPolygonShape3D:
+	if not shared:
+		# a fresh cut half: the 8 corners of its box (a vertex hull in GDScript cost ~5 ms a piece)
+		var box := mesh.get_aabb()
+		var corners := PackedVector3Array()
+		for k in 8:
+			corners.append(box.get_endpoint(k))
+		var fresh := ConvexPolygonShape3D.new()
+		fresh.points = corners
+		return fresh
+	var key := mesh.get_rid()
+	if not _hulls.has(key):
+		if _hulls.size() > 2000:
+			_hulls.clear()
+		_hulls[key] = Slicer.convex_shape(mesh).points
+	var shape := ConvexPolygonShape3D.new()
+	shape.points = (_hulls[key] as PackedVector3Array).duplicate()
+	return shape
 
 
 static var _cut_mat: StandardMaterial3D

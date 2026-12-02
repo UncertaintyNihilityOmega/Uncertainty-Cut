@@ -38,7 +38,7 @@ func setup(d: WeaponDef, e: ElementDef, from: Vector3, velocity: Vector3) -> voi
 	vel = velocity
 	gravity = d.gravity
 	pierce_left = d.pierce
-	bounces_left = d.bounces
+	bounces_left = d.bounces + (int(Skills.sum("bounces")) if d.bounces > 0 else 0)
 	owner_id = d.id
 	hit_radius = d.hit_radius
 	damage_mult *= Skills.mult("damage")

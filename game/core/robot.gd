@@ -61,6 +61,7 @@ var _edge_mult := 1.0        # 0 = no ground ahead in any direction tried (stand
 
 func _ready() -> void:
 	hp = max_hp
+	attack_cooldown *= ATTACK_RATE
 	body_root = Node3D.new()
 	body_root.name = "Body"
 	add_child(body_root)
@@ -226,7 +227,7 @@ func think(dt: float) -> Vector3:
 	to.y = 0.0
 	var d := to.length()
 	face(target, dt)
-	if d > attack_range:
+	if d > attack_range or absf(target.y - global_position.y) > reach_height():
 		if _attack_t > 0.0:
 			_attack_t = 0.0
 		state = "walk"
@@ -248,8 +249,19 @@ func attack_player() -> void:
 	Audio.play("robot_attack", global_position)
 
 
+## Height rule (user 2026-12-02): a robot never hits a player standing well above or below it.
+const REACH_UP := 1.5
+const ATTACK_RATE := 0.5     # user 2026-12-02: robots attack twice as fast (cooldowns halved; warnings kept)
+
+
+func reach_height() -> float:
+	return REACH_UP * maxf(1.0, scale_factor)
+
+
 func _player_in_reach(margin: float) -> bool:
 	var to := level.player_feet() - global_position
+	if absf(to.y) > reach_height():
+		return false
 	to.y = 0.0
 	return to.length() <= attack_range + margin
 
@@ -576,7 +588,7 @@ func _tick_statuses(dt: float) -> void:
 			st["acc"] = float(st.get("acc", 0.0)) + dt
 			if float(st["acc"]) >= 0.5:
 				st["acc"] = 0.0
-				hp -= float(st.get("dps", 1.0)) * 0.5
+				hp -= float(st.get("dps", 1.0)) * 0.5 * (Skills.mult("poison_damage") if s == "poison" else 1.0)
 				Fx.sparks(global_position + Vector3.UP * 1.0, Color("ff7a1a") if s == "burn" else Color("9be23a"), 3, 2.0)
 				if hp <= 0.0:
 					die(Vector3.UP * 2.0, s, global_position + Vector3.UP)

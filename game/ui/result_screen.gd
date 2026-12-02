@@ -38,7 +38,7 @@ func _ready() -> void:
 	var v := UiKit.vbox(6)
 	p.add_child(v)
 	v.add_child(UiKit.label("Robots scrapped: %d   (ring-outs %d)" % [stats.get("kills", 0), stats.get("falls", 0)], 20))
-	v.add_child(UiKit.label("Throws: %d    Accuracy: %d%%" % [stats.get("throws", 0), int(100.0 * float(stats.get("accuracy", 0.0)))], 20))
+	v.add_child(UiKit.label("Attacks: %d" % stats.get("throws", 0), 20))
 	v.add_child(UiKit.label("Time: %.1f s    Hearts left: %d" % [float(stats.get("time", 0.0)), int(stats.get("hearts", 0))], 20))
 	if won:
 		v.add_child(UiKit.label("+%d ✿ seeds" % (int(stats.get("kills", 0)) + int(stats.stars) * 5), 20, UiKit.LEAF))
@@ -81,7 +81,7 @@ func _open_world() -> void:
 	var t := float(stats.get("time", 0.0))
 	v.add_child(UiKit.label("Survived: %d:%02d    in %s" % [int(t) / 60, int(t) % 60, stats.get("biome", "")], 20))
 	v.add_child(UiKit.label("Robots scrapped: %d    Walked: %d m" % [stats.get("kills", 0), int(stats.get("distance", 0.0))], 20))
-	v.add_child(UiKit.label("Throws: %d    Accuracy: %d%%" % [stats.get("throws", 0), int(100.0 * float(stats.get("accuracy", 0.0)))], 20))
+	v.add_child(UiKit.label("Attacks: %d" % stats.get("throws", 0), 20))
 	v.add_child(UiKit.label("Seed: %s" % stats.get("seed", ""), 20, UiKit.TEAL))
 	if String(stats.get("seed", "")) == Save.today():
 		if stats.get("daily_new_best", false):

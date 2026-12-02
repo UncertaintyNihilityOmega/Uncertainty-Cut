@@ -9,9 +9,17 @@ class_name Skills
 ## "_player"/"bonus_max" is the number of bonus hearts earned (max 20 from the scythe).
 ##
 ## Buffs are not tied to a weapon: they stay when you switch. A buff has a name, seconds
-## left (INF = permanent), multipliers and a colour. Multiplier keys the engine reads:
-##   attack_speed (throw/swing rate), damage, move_speed, damage_taken,
-##   projectile_speed, jump (height x), homing (> 1: projectiles chase robots), crit_chance (adds up)
+## left (INF = permanent), multipliers and a colour. Buffs ADD on the base (user rule 2026-12-02):
+## mult(key) = 1 + (m1 - 1) + (m2 - 1) + ..., so +25% and x2 make x2.25, not x2.5.
+## Multiplier keys (mult) the engine reads:
+##   attack_speed (throw/swing rate), damage, move_speed, projectile_speed, jump (height x),
+##   knockback, weapon_size (melee reach), area_size (Fx.explode radius; area units read it too),
+##   area_damage (Fx.explode damage; splash units read it), poison_damage (poison status ticks),
+##   splash_duration (units read it), homing (> 1: projectiles chase robots),
+##   damage_taken (old style: 0 = invincible; 0.85 = 15% miss chance of both kinds).
+## Sum keys (sum, added as plain numbers): crit_chance, miss_physical, miss_projectile (0.1 = 10%),
+##   bounces (extra ricochets for weapons that already bounce), shield_bonus (shield hearts with
+##   no weapon needed), combo_minus.
 ##   aura_damage + aura_radius + aura_every: hurts every robot within aura_radius m of
 ##   the player by aura_damage every aura_every s.
 ## Permanent buffs last the run in Open World and for good in Islands (saved).
@@ -56,10 +64,11 @@ static func put(wid: String, key: String, v: int) -> void:
 
 ## True every n-th time a counter reaches a multiple of n (after add()).
 ## The Echo Glowcap buff ("combo_minus": 2) makes every combo need 2 fewer (never below 1).
+## Milestones of 50 or more (Mastery events) ignore the Glowcap: a changing modulo fires twice.
 static func every(value: int, n: int) -> bool:
 	if n <= 0 or value <= 0:
 		return false
-	var k := maxi(1, n - int(sum("combo_minus")))
+	var k := n if n >= 50 else maxi(1, n - int(sum("combo_minus")))
 	return value % k == 0
 
 
@@ -252,8 +261,15 @@ static func crit_roll() -> float:
 static func mult(key: String) -> float:
 	var m := 1.0
 	for b in all_buffs():
-		m *= float(b.mults.get(key, 1.0))
-	return m
+		m += float(b.mults.get(key, 1.0)) - 1.0
+	return maxf(m, 0.0)
+
+
+## Every hit costs one heart, so "less damage taken" is a chance to dodge the hit (user rule 2026-12-02).
+## Physical = melee, contact, blasts; projectile = robot bolts. Capped at 90%.
+static func miss_chance(projectile: bool) -> float:
+	var c := sum("miss_projectile" if projectile else "miss_physical") + (1.0 - mult("damage_taken"))
+	return clampf(c, 0.0, 0.9)
 
 
 ## Runs once per frame from the Thrower (real seconds): timers, auras, shield regen, mastery ticks.
@@ -297,7 +313,7 @@ static func tick(lvl: Level, real_dt: float) -> void:
 					"part": null, "robot": r, "projectile": null, "killed": false, "sharp": false, "weapon": "aura"})
 		lvl.aura_t[key] = timer
 	# shield hearts from slotted items (the prism): +1 every shield_regen s while below max
-	var want := 0
+	var want := int(sum("shield_bonus"))
 	var regen := 60.0
 	for w in slotted():
 		want += w.slot_shield

@@ -43,6 +43,14 @@ func spawn_robot(enemy_id: String, world_pos: Vector3, start_active := false) ->
 	if r == null:
 		push_error("unknown enemy id: %s" % enemy_id)
 		return null
+	if r.flying and not data.get("indoor", false):
+		# flyers start in the air over the island, above the walkers (user 2026-12-02: drones spawned
+		# under the island or beside it when an encounter used edge spawns)
+		var local := Basis(Vector3.UP, -yaw) * (world_pos - center)
+		local.x = clampf(local.x, -size.x * 0.5 + 1.0, size.x * 0.5 - 1.0)
+		local.z = clampf(local.z, -size.z * 0.5 + 1.0, size.z * 0.5 - 1.0)
+		local.y = 1.5
+		world_pos = to_world(local)
 	r.position = world_pos
 	r.rotation.y = yaw + PI
 	r.station = self

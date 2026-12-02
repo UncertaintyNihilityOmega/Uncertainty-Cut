@@ -30,7 +30,7 @@ func _init() -> void:
 	min_level = 3
 	threat = 1.2
 	max_hp = 2.0
-	speed = 1.3
+	speed = 2.6      # was 1.3: drones drifted around instead of coming to attack (user 2026-12-02)
 	mass = 0.6
 	flying = true
 	hover_height = 2.0
@@ -94,7 +94,7 @@ func think(dt: float) -> Vector3:
 	to.y = 0.0
 	var d := to.length()
 	var dir := to / maxf(d, 0.001)
-	var drift := dir.cross(Vector3.UP) * cos(age * 1.7) * 0.9 * sm
+	var drift := dir.cross(Vector3.UP) * cos(age * 1.7) * 0.35 * sm
 	_cd = maxf(_cd - dt * sm, 0.0)
 	_puff -= dt
 	if _puff <= 0.0 and state != "dive":
@@ -125,8 +125,8 @@ func think(dt: float) -> Vector3:
 			_rise(dt, sm)
 			if _cd <= 0.0:
 				state = "hover"
-			if d < 4.0:
-				return -dir * 2.5 * sm + drift * 0.5
+			if d < 2.0:
+				return -dir * 1.5 * sm + drift * 0.5
 			return drift * 0.5
 	# hover: close in while drifting sideways, dive once near enough
 	state = "hover"
@@ -134,7 +134,7 @@ func think(dt: float) -> Vector3:
 	if d > STANDOFF:
 		return dir * speed * sm + drift
 	if _cd > 0.0:
-		return -dir * speed * 1.5 * sm + drift
+		return -dir * 0.6 * sm + drift   # wait close by for the next dive (it used to fly off and circle)
 	state = "windup"
 	_t = 0.0
 	Audio.play("charge", global_position)

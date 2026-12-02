@@ -569,10 +569,13 @@ func _check_view(id: String, lvl: Level) -> void:
 func _check_floor(id: String, lvl: Level) -> void:
 	var space := lvl.get_world_3d().direct_space_state
 	for st in lvl.gen.stations:
-		for p in [st.perch] + st.robots.map(func(r): return r.global_position):
-			if (st.robots.size() > 0 and p != st.perch) and st.robots[0].flying:
-				continue
-			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * 0.6, 1)
+		# flyers spawn 1.5 m over the island (Station.spawn_robot): they need floor within 3 m below
+		var spots: Array = [[st.perch, 0.6]]
+		for r in st.robots:
+			spots.append([r.global_position, 3.0 if r.flying else 0.6])
+		for sp in spots:
+			var p: Vector3 = sp[0]
+			var q := PhysicsRayQueryParameters3D.create(p + Vector3.UP * 0.5, p + Vector3.DOWN * float(sp[1]), 1)
 			if space.intersect_ray(q).is_empty():
 				fail(id, "station %d: no floor under %s" % [st.index, p])
 

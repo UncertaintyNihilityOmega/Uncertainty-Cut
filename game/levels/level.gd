@@ -39,7 +39,6 @@ var bonus_hearts := 0
 var shield := 0
 var shield_max := 0
 var shield_t := 60.0
-var _dmg_carry := 0.0
 
 var _from := Vector3.ZERO
 var _to := Vector3.ZERO
@@ -292,13 +291,13 @@ func _final_stats(did_win: bool) -> Dictionary:
 	s["hearts"] = hearts
 	s["max_hearts"] = max_hearts
 	s["stars"] = 0 if not did_win else (3 if hearts >= max_hearts else (2 if hearts >= max_hearts - 1 else 1))
-	s["accuracy"] = float(stats.hits) / maxf(1.0, float(stats.throws))
 	return s
 
 
 ## Bonus hearts earned so far, and a full shield from the items in the slots.
 func start_skill_hearts() -> void:
 	bonus_hearts = Skills.count("_player", "bonus_max")
+	shield_max = int(Skills.sum("shield_bonus"))
 	for w in Skills.slotted():
 		shield_max += w.slot_shield
 		if w.slot_shield > 0:
@@ -320,12 +319,11 @@ func hurt_player(dmg: int, _source: Node) -> void:
 		Fx.popup(player_eye() + Vector3.FORWARD * 0.5, "SHIELD", Color("7fe3ff"), 44)
 		Audio.play("hit_metal")
 		return
-	# damage reduction buffs: the fraction carries over to the next hit
-	var d := float(dmg) * Skills.mult("damage_taken") + _dmg_carry
-	dmg = int(floor(d + 0.0001))
-	_dmg_carry = d - float(dmg)
-	if dmg <= 0:
-		Audio.play("hit_metal")
+	# miss chance (user rule 2026-12-02): every hit costs a heart, so buffs give a chance to dodge it
+	var from_bolt: bool = _source is Robot and (_source as Robot).is_projectile
+	if randf() < Skills.miss_chance(from_bolt):
+		Fx.popup(player_eye() + Vector3.FORWARD * 0.5, "MISS", Color("c8f0ff"), 40)
+		Audio.play("throw_light", null, -6.0)
 		return
 	var from_bonus := mini(bonus_hearts, dmg)
 	bonus_hearts -= from_bonus

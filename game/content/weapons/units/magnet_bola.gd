@@ -499,9 +499,18 @@ func mastery_tick(lvl: Level, _dt: float) -> void:
 
 
 ## Every 100 kills with any weapon: a hollow purple flies straight ahead from the player's eye.
+## Counted as kills since the last purple (not count % 100): the Echo Glowcap's "2 fewer" changed the
+## modulo while it ran, so a purple came at 98 and again at 100 (user bug report, 2026-12-02).
 func on_mastery_kill(_r: Robot, _by: String) -> void:
-	if not Skills.every(Skills.count("_any", "kills"), PURPLE_EVERY):
+	var n := Skills.count("_any", "kills")
+	var last := Skills.count(id, "purple_at")
+	if not Skills.store().get(id, {}).has("purple_at"):
+		last = n - 1 - (n - 1) % PURPLE_EVERY    # saves from before this counter keep their old rhythm
+	if last > n:
+		last = 0                  # a new Open World run or a reset
+	if n - last < PURPLE_EVERY:
 		return
+	Skills.put(id, "purple_at", n)
 	var lvl: Level = Game.level
 	if lvl == null or not is_instance_valid(lvl) or lvl.shots_root == null or lvl.thrower == null:
 		return

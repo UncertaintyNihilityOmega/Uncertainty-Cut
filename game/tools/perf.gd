@@ -111,6 +111,47 @@ func _tour() -> void:
 				r.global_position = p
 				r.activate()
 			await measure("crowd_%s" % ("none" if n == 0 else ("far60" if n < 0 else "near60")), {"robots": ow.robots().size()})
+	# prism (run 7, user: "playing this weapon makes lag"): Open World, Prism Shard in hand, a swing every
+	# 0.15 s into 30 robots in front (refilled); prints the slowest frame and the time spent inside swing()
+	if _want("prism"):
+		Save.data.seen_robots = Registry.enemies.keys()
+		Save.data.loadout = ["prism", "", ""]
+		Game.start_open_world("perf")
+		var ow: OpenWorld = Game.level
+		ow.god = true
+		ow._spawn_t = 1.0e9
+		await wait(4.0)
+		ow.thrower.select_slot(0)
+		var worst := 0.0
+		var swing_us := 0
+		var swings := 0
+		var t0 := Time.get_ticks_usec()
+		var last := t0
+		var next_swing := 0.0
+		while Time.get_ticks_usec() - t0 < 8000000:
+			if ow.robots().size() < 30:
+				var feet := ow.player_feet()
+				var fwd := ow.thrower.facing()
+				for i in 30 - ow.robots().size():
+					var r: Robot = Registry.make_enemy("scout")
+					var p := feet + fwd.rotated(Vector3.UP, randf_range(-0.9, 0.9)) * randf_range(1.5, 3.2)
+					p.y = ow.wg.height_at(p.x, p.z) + 0.1
+					ow.add_robot(r)
+					r.global_position = p
+					r.activate()
+			await get_tree().process_frame
+			var now := Time.get_ticks_usec()
+			worst = maxf(worst, (now - last) / 1000.0)
+			last = now
+			if (now - t0) / 1000000.0 >= next_swing:
+				next_swing += 0.15
+				var s0 := Time.get_ticks_usec()
+				ow.thrower.swing()
+				swing_us += Time.get_ticks_usec() - s0
+				swings += 1
+		print("PERF prism_probe worst_frame_ms=%.1f swing_ms_avg=%.2f swings=%d breakables=%d scrap=%d" % [worst, swing_us / 1000.0 / maxf(1, swings), swings, get_tree().get_nodes_in_group("breakables").size(), ow.scrap_root.get_child_count()])
+
+		await measure("prism_fight", {"robots": ow.robots().size()})
 	# 6-7 Open World at render distance 5 and 8
 	for rd in [5, 8]:
 		var place := "open_rd%d" % rd

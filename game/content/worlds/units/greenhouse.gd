@@ -26,6 +26,7 @@ func _init() -> void:
 
 
 func setup(st: Station, gen: LevelGen) -> void:
+	st.data["indoor"] = true          # flyers keep their spawn height under the glass (Station.spawn_robot)
 	super.setup(st, gen)             # robots first, on the normal spawn points
 	var r := gen.rng
 	var hx := st.size.x * 0.5

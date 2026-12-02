@@ -6,7 +6,7 @@ func run(c) -> Array:
 	var lvl: Level = c.make_level(5, {"biome": "verdant", "encounter": "wave", "enemy": "drone"})
 	var st := lvl.gen.stations[0]
 	var r: Robot = st.robots[0]
-	var y0 := r.global_position.y
+	var y0 := st.center.y   # the island floor (flyers now spawn 1.5 m above it)
 	await c.arrive(lvl)
 	await c.frames(120)
 	var lift: float = r.global_position.y + r.scale_factor * 1.0 - y0
