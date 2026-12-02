@@ -67,3 +67,8 @@ session for <Pn>. Follow CLAUDE.md." (FIX, REVIEW <Pa>-<Pd>, REVIEW FINAL, READE
 - 2026-12-02 | weapons WRITE P17 (sonnet) | 5h 21% wk 3% | worlds REVIEW running
 - 2026-12-02 | weapons P17 done (sonnet, 145k tokens, 9.6 min) | 3 checks pass
 - 2026-12-02 | worlds REVIEW P5-P9 done (opus, 191k tokens, 16 min) | crimson lava, footings, backdrop rule
+- 2026-12-02 | worlds WRITE P10 + enemies WRITE P9 (sonnet x2) + weapons REVIEW P14-P17 (opus) | 5h 40% wk 6% | none before
+- 2026-12-02 | enemies P9 done (sonnet, 105k tokens, 2.6 min) | stilt check passes
+- 2026-12-02 | Open World urban + footings (sonnet, game/world) | 5h ~50% | worlds P10, weapons REVIEW running
+- 2026-12-02 | weapons REVIEW P14-P17 done (opus, 176k tokens, 14 min) | partly re-checked (engine broke mid-review)
+- 2026-12-02 06:00 | gate: 5h 81% wk 11% | 2 agents running (worlds P10, OW urban); no more launches this window

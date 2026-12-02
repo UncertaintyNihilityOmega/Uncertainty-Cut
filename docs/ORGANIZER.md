@@ -68,3 +68,6 @@ units by scanning folders.
   up with --fixed-fps: tests poll state (e.g. `Level.result`).
 - Two checkers at once are fine with `--no-import`; a full `--import` only when no agent runs and the editor
   is closed.
+- A new script's `class_name` is unknown until an `--import` run (global class cache). While agents run, give new
+  engine scripts no class_name and use `const X := preload("res://...")` (run 7: a new class_name broke every
+  agent's checker). Never leave a shared engine file half-edited while agents run checks.
