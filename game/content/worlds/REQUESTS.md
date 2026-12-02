@@ -50,3 +50,12 @@ Hook signatures: exactly as in worlds/BRIEF.md "Open World parts" (BiomeDef defa
   many, each tried at its own seeded spot).
 - Metallic ground (clockwork, optional): chunks whose centre has a biome with world_entry().metal > 0 at weight > 0.5 use
   a ground material with metallic = metal, roughness 0.4 (vertex colours as now). Until then: colour only.
+
+## Organizer answers (run 8, 2026-12-02)
+- [x] Script errors inside a unit check: engine/check.mjs now keeps Godot's stdout and stderr in order, so a SCRIPT
+  ERROR during any check is an ENGINE failure (it used to land after RESULT as a shutdown NOTE).
+- [x] BiomeDef `var islands := true` + the five Open World hook defaults (exact BRIEF signatures) are in
+  game/core/biome_def.gd; LevelGen.pick_biome, the Islands biome picker and the Library honour `islands`.
+- [ ] Open World hook wiring (world_gen BIOMES from units, world_meshes / world_prop / landmarks / features), lava,
+  Amber Glowcap, metallic ground: next usage window (Organizer or an Opus engine agent).
+- [ ] `_check_floor` per-robot flyer skip (first line above): still open.

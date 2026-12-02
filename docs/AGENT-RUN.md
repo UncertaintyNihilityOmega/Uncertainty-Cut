@@ -76,3 +76,6 @@ session for <Pn>. Follow CLAUDE.md." (FIX, REVIEW <Pa>-<Pd>, REVIEW FINAL, READE
 - 2026-12-02 | Open World urban + footings done (sonnet, 217k tokens, 32 min) | full check 73/73 after Organizer fixes
 - 2026-12-02 13:15 | run 8 start | opus | 5h 1% wk 13% | none
 - 2026-12-02 13:40 | weapons WRITE P18 + enemies WRITE P5 (sonnet x2) + worlds REVIEW P10 + LEAD volcano/clockwork (opus) | 5h 6% wk 14% | none before
+- 2026-12-02 | enemies P5 done (sonnet, 162k, 9 min) | weapons P18 done (sonnet, 156k, 11 min) | worlds REVIEW P10 + LEAD done (opus, 207k, 10 min)
+- 2026-12-02 | weapons WRITE P19 + worlds WRITE P11 (sonnet x2) | 5h 33% wk 17% | none before
+- 2026-12-02 | weapons P19 done (sonnet, 161k, 6.5 min) | weapons WRITE P20 (sonnet) | 5h 47% wk 19% | worlds P11 running

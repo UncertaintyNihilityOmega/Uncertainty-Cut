@@ -26,7 +26,7 @@ the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: d
 - [x] A1 Hollow Purple before 100 kills · [x] A2 remove accuracy · [x] A3 drones attack ·
       [x] A4 no hits from below · [x] A5 Prism lag · [ ] A6 Kunai Projectile Control · [x] A7 brightness/fog
 - [x] B1 Hints page · [x] B2 Stats page · [x] B3 text cleanup, "Mixed" · [x] B4 Play LV XXX / LV N ·
-      [x] B5 New / Saved World + save · [x] B6 best records · [ ] B7 Z boxes done, X (allies) with the ally engine ·
+      [x] B5 New / Saved World + save · [x] B6 best records · [x] B7 Z and X boxes ·
       [x] B8 Mastery stars + event bars (Hollow Purple bar) · [x] B9 cursor themes (6 pairs, random each start, Settings > Video > Cursor)
 - [x] Rules: buffs add on base, miss chance instead of damage taken, robots attack 2x faster, weapon unlock
       every 10 levels after the boss
@@ -46,8 +46,8 @@ the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: d
 - [ ] Achievements page; infusions unlock with achievements
 
 ## v0.8 — Exclusive weapons and allies
-- [ ] Ally engine (follow, targets, teleport, kept between levels, X boxes)
-- [ ] Rust Wrench rework (Hacked Bots) · [ ] Paper Dragon
+- [x] Ally engine (follow, targets, teleport, kept between levels, X boxes, ally buffs; run 8)
+- [ ] Rust Wrench rework (Hacked Bots) · [ ] Paper Dragon (weapons P22)
 - [ ] 9 exclusive weapons (7 + Lava Scythe + Clockwork Scythe) and their buildings
 
 ## v1 — Release
@@ -57,7 +57,9 @@ the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: d
 - Crafting, breakable trees, wood and ores, placeable buildings saved in Open World files, new robots.
 
 ## Known problems
-- Checker: NaN-axis / non-finite transform errors at shutdown on the lift encounter (after all tests pass);
-  reported as "NOTE quit". Root cause unknown.
-- Checker shutdown note "Invalid type in function 'chest'" from weapons checks/magnet_bola.gd:90 (freed robot).
+- Checker (run 8): these were never shutdown errors; stderr was glued after stdout. With the output in order they
+  happen DURING tests: "axis must be normalized" + "!v.is_finite()" (~2800 lines each, sunstar / leafrang weapon
+  tests and rush / sniper / scrap_tower encounters, intermittent, no script backtrace = engine-side, e.g. a body or
+  rigid body with a NaN transform) and one "Lambda capture at index 0 was freed" after the skills test. Scrap
+  spawns now guard NaN; the rest is still open. engine/check.mjs reports them as "NOTE known" (KNOWN regex).
 - Bamboo darts at 12–15 m may land only one dart (only 6 m measured).
