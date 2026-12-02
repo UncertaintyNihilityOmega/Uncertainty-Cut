@@ -12,7 +12,7 @@
 | P8 | foundry | written | 2026-11-30 08:27 |
 | P9 | cherry, crimson | written | 2026-11-29 21:33 |
 | P10 | urban | written | 2026-12-02 06:14 |
-| P11 | volcano | open |  |
+| P11 | volcano | written | 2026-12-02 10:48 |
 | P12 | clockwork | open |  |
 
 ## Reviews
@@ -47,3 +47,5 @@
 - 2026-12-02 06:14 done WRITE P10: urban: full rework, check passes (0 FAIL, 0 ENGINE). DATA L24/L33: roads 70, cars 24/23, giants 3, 4 kinds (tower, block, giant, deck), city nodes 532, level nodes ~2750. No screenshot taken: please eyeball giants, fog vs skyline, station car size. Replaced Mk.vary on greys with _grey (vary tinted greys green).
 - 2026-12-02 10:24 done REVIEW P10: urban rework meets P10; fixed dead far-skyline branch (lots 12-27 get far towers, +150 nodes, 2917 at lvl 24), dead rubble branch, check crash hidden by swallowed script error (now skips invisible engine beacon). 3 items listed, 2 BRIEF rules, 1 checker request.
 - 2026-12-02 10:30 done LEAD: Planned v0.7 worlds: P11 volcano (Open World only; BiomeDef with world_entry/world_prop/landmark Obsidian Forge/feature gigantic volcano with tunnel, hall, LavaScytheSpot; Islands overrides for the checker, min_level 999 until islands flag), P12 clockwork (Islands min 33 + Open World; pendulum clock towers, golden gears, fallen clocks, metallic yellow ground, Pendulum Clock Tower landmark with ClockworkScytheSpot). BRIEF: Open World parts section with exact hook signatures. REQUESTS: islands flag, Open World hook, lava liquid + hurt + group lava, Amber Glowcap, metallic ground.
+- 2026-12-02 10:33 claim P11
+- 2026-12-02 10:48 done WRITE P11: volcano (Open World biome + Islands overrides): Obsidian Forge landmark, gigantic hollow volcano feature (231 nodes, 53 box shapes, tunnel open, empty Lava Scythe dais), world_prop for burnt_tree/stump/obsidian/patch with 2 new parts. islands flag not set (var missing), min_level 999. Needs the Open World hook from REQUESTS.
