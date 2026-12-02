@@ -56,7 +56,7 @@ const resultAt = lines.findIndex((l) => l.startsWith("RESULT "));
 for (let i = 0; i < lines.length; i++) {
   const l = lines[i];
   // errors printed while Godot shuts down (after RESULT, every test world already freed) are
-  // reported apart: they do not come from a unit under test (open item in ROADMAP)
+  // reported apart: they do not come from a unit under test (known problem in docs/ROADMAP.md)
   if (resultAt >= 0 && i > resultAt && /^(SCRIPT ERROR|ERROR):/.test(l)) {
     if (!/ObjectDB instances leaked|resources still in use at exit|Pages in use exist at exit/.test(l)) quitErrors.push(l.trim());
     continue;

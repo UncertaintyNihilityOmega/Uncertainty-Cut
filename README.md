@@ -25,9 +25,9 @@ source (below).
 | --- | --- |
 | Islands mode: seeded random levels of 2–4 robot platforms joined by bridges, biome picker | working |
 | Throwing with the mouse, 3 loadout slots, slow-mo switch | working |
-| Throwables (10) and infusions (4): blades, boomerang, mallet, darts, saw, stone, seed bomb, spear, beehive; sun, frost, storm, vine | working; more in the content track |
-| Robots (8) and the Grand Harvester boss every 10 levels | working; more in the content track |
-| Worlds: 2 biomes (Verdant Terraces, Mistwood Canopy) and 7 encounters (wave, rush, greenhouse, scrap tower, barrels, boss arena, lift) | working; more in the content track |
+| 20 weapons with 3-layer skills (Rhythm, Surge, Mastery) and 4 infusions | working; more infusions and exclusive weapons coming |
+| 8 robots and the Grand Harvester boss | working; more robots and 9 more bosses planned |
+| Worlds: 10 biomes and 9 encounters, buff plants, landmarks and structures | working; Volcano and Clockwork biomes planned |
 | Satchel (inventory) with live 3D previews, full stats, sharp / blunt | v0.1 |
 | Library: every robot, item and world in tabs | v0.1 |
 | Settings: audio, video, gameplay, key rebinding | working |
@@ -37,7 +37,7 @@ source (below).
 | Compass strip (robots, next island, landmarks), new-robot cards, dash and sprint, daily seed | v0.5 |
 | Windows download | planned for v1 |
 
-The build queue and what is next: `ROADMAP.md`. What changed: `CHANGELOG.md`.
+What is next: `docs/ROADMAP.md`. The rules of the game: `docs/PLAN.md`. What changed: `CHANGELOG.md`.
 
 ## Controls
 
@@ -95,7 +95,7 @@ Requirements: Godot 4.6.1 (the path is set in `engine/config.json`). For the too
 | `game/tools/` | the headless checker, the screenshot tour, the icon maker |
 | `game/sfx/` | generated sounds and music |
 | `engine/` | Node tools around the project: checker runner, screenshots, sound synth, area kits |
-| `ORGANIZER.md`, `ROADMAP.md`, `AGENT-RUN.md`, `PROMPTS.md`, `FACTS.md` | how the project is run and maintained |
+| `docs/` | the plan (rules of the game), the roadmap, and how the project is run |
 
 ## How it is made
 

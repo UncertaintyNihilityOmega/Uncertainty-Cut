@@ -1,5 +1,5 @@
 class_name Skills
-## Weapon skills and player buffs (v0.6, PLAN.md section 3). All static: content calls
+## Weapon skills and player buffs (v0.6, docs/PLAN.md Part 1). All static: content calls
 ## Skills.count / add / put for its counters and Skills.add_buff for buffs.
 ##
 ## Counting rule (user decision): counters belong to the RUN in Open World (a new run
