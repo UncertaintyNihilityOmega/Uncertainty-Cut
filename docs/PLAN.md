@@ -142,7 +142,11 @@ menus ≤ 3 ms GPU. Check with `node engine/perf.mjs --only <place>`. Every pack
 6. Best records at the bottom right of the main menu (rule 2).
 7. Z: bosses in red boxes, Elites purple. X: allies (rule 6).
 8. Mastery stars in the Satchel (rule 5) and event bars (rule 5).
-9. **Mouse designs:** 10 cursor designs + 10 tail designs shown to the user; the user picks.
+9. **Mouse designs** (user pick 2026-12-02, numbers from docs/cursor-designs.html): 6 cursor themes, each a
+   cursor + its tail: cursor 7 Circuit leaf + tail 2 Falling leaves; cursor 8 Cherry petal + tail 5 Cherry petals;
+   cursor 5 Kunai tip + tail 8 Growing vine; cursor 6 Dewdrop + tail 7 Water ripples; cursor 4 Sun shard + tail 10
+   Prism ribbon; a new cyberpunk cursor + tail 6 Circuit trace. Default: a random theme every time the game
+   opens; Settings lets the player pick one theme to always use.
 
 ### C. Weapons (weapons area; designs from the user)
 - P16 echo, tide, gale · P17 spore, bloom, rust (infusions, as planned).

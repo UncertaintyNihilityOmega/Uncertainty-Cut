@@ -20,7 +20,6 @@ the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: d
   bigger islands + boss island → bosses (9 new) → achievements (infusion unlocks).
 
 ## For the user
-- Pick cursor and tail designs: open docs/cursor-designs.html and say the numbers (e.g. "cursor 3, tail 7").
 - Try kunai, chakram, magnet, spear; play many Islands levels in a row; Open World after Islands.
 - Prism Rainbow Edge covers 5.2x the area instead of the table's "3x": say which you want.
 - Never run the checker with --import while the Godot editor is open.
@@ -32,7 +31,7 @@ the summary). Details of every item: docs/PLAN.md (Part 2). How the work runs: d
       [x] A4 no hits from below · [x] A5 Prism lag · [ ] A6 Kunai Projectile Control · [x] A7 brightness/fog
 - [x] B1 Hints page · [x] B2 Stats page · [x] B3 text cleanup, "Mixed" · [x] B4 Play LV XXX / LV N ·
       [x] B5 New / Saved World + save · [x] B6 best records · [ ] B7 Z boxes done, X (allies) with the ally engine ·
-      [x] B8 Mastery stars + event bars (Hollow Purple bar) · [ ] B9 cursor + tail designs (shown; user picks)
+      [x] B8 Mastery stars + event bars (Hollow Purple bar) · [ ] B9 cursor themes (user picked 6 pairs: PLAN B9)
 - [x] Rules: buffs add on base, miss chance instead of damage taken, robots attack 2x faster, weapon unlock
       every 10 levels after the boss
 - [x] weapons P16 echo, tide, gale · [x] P17 spore, bloom, rust
