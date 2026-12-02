@@ -31,8 +31,10 @@ static func build(lm: Dictionary) -> Node3D:
 	body.collision_layer = 1
 	body.collision_mask = 0
 	root.add_child(body)
-	# a stone plinth sunk into the slope, so nothing floats
-	_solid(root, body, Mk.box(Vector3(9.0, 4.0, 9.0), Color("a39a86"), Vector3(0, -1.85, 0)))
+	# a stone plinth: its top is the floor (the highest ground under the footprint, see WorldGen), it reaches
+	# down past the lowest ground ("foot" m lower), so the structure never floats and is never cut into the hill
+	var plinth_h := float(lm.get("foot", 0.0)) + 3.0
+	_solid(root, body, Mk.box(Vector3(11.0, plinth_h, 13.0), Color("a39a86"), Vector3(0, 0.15 - plinth_h * 0.5, -1.5)))
 	match String(lm.kind):
 		"greenhouse":
 			_greenhouse(root, body, rng)
@@ -193,16 +195,25 @@ static func _shrine(root: Node3D, body: StaticBody3D, rng: RandomNumberGenerator
 
 
 static func _glass_ruin(root: Node3D, body: StaticBody3D, rng: RandomNumberGenerator) -> void:
-	var glass := Color(0.55, 0.85, 0.9, 0.4)
-	var steel := Color("6f7f86")
+	var conc := Color("8a8883")
+	var glass := Color(0.1, 0.14, 0.18)
 	var h := rng.randf_range(18.0, 26.0)
-	_solid(root, body, Mk.box(Vector3(5.0, h, 5.0), glass, Vector3(0, h * 0.5, -4.0), Vector3.ZERO, 0.0, 0.05, 0.4))
-	for y in range(0, int(h), 3):
-		_deco(root, Mk.box(Vector3(5.2, 0.2, 5.2), steel, Vector3(0, y + 0.1, -4.0)))
-	# a snapped top leaning on the ground, and green clumps
-	_solid(root, body, Mk.box(Vector3(4.0, 9.0, 4.0), glass, Vector3(5.5, 2.4, 1.0), Vector3(12, 30, 72), 0.0, 0.05, 0.4))
+	# concrete office tower: corner pillars, a dark window band per floor, a broken crown
+	_solid(root, body, Mk.box(Vector3(5.0, h, 5.0), conc, Vector3(0, h * 0.5 + 0.15, -4.0), Vector3.ZERO, 0.0, 0.9, 0.0))
+	for y in range(0, int(h) - 3, 3):
+		if rng.randf() < 0.9:
+			_deco(root, Mk.box(Vector3(5.12, 1.7, 5.12), glass.lerp(Color(0.3, 0.4, 0.46), rng.randf() * 0.5), Vector3(0, y + 1.9, -4.0), Vector3.ZERO, 0.0, 0.2, 0.5))
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			_deco(root, Mk.box(Vector3(0.8, h + 0.3, 0.8), conc.lightened(0.08), Vector3(sx * 2.45, h * 0.5 + 0.15, -4.0 + sz * 2.45), Vector3.ZERO, 0.0, 0.9, 0.0))
+	for i in 3:
+		var sh := rng.randf_range(1.5, 3.5)
+		_deco(root, Mk.box(Vector3(rng.randf_range(1.5, 2.5), sh, rng.randf_range(1.5, 2.5)), conc.darkened(0.25), Vector3(rng.randf_range(-1.2, 1.2), h + sh * 0.5, -4.0 + rng.randf_range(-1.2, 1.2)), Vector3(rng.randf_range(-12, 12), rng.randf_range(0, 90), rng.randf_range(-12, 12)), 0.0, 0.9, 0.0))
+	# a snapped top lying on the ground, and a heap of rubble (no plants in the city)
+	_solid(root, body, Mk.box(Vector3(4.0, 9.0, 4.0), conc.darkened(0.1), Vector3(5.5, 2.4, 1.0), Vector3(12, 30, 72), 0.0, 0.9, 0.0))
 	for i in 8:
-		_deco(root, Mk.sphere(rng.randf_range(0.6, 1.2), Color("4f8a4a"), Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(1.0, h), -4.0 + rng.randf_range(-2.6, 2.6)), 8))
+		var rs := rng.randf_range(0.5, 1.3)
+		_deco(root, Mk.box(Vector3(rs, rs * 0.6, rs), conc.darkened(rng.randf_range(0.1, 0.4)), Vector3(rng.randf_range(-3.5, 3.5), rs * 0.3 + 0.15, rng.randf_range(-1.5, 3.5)), Vector3(rng.randf_range(-30, 30), rng.randf_range(0, 90), rng.randf_range(-30, 30)), 0.0, 0.9, 0.0))
 	# broken robots lying in the street
 	for i in 3:
 		var p := Vector3(rng.randf_range(-5.0, 5.0), 0.0, rng.randf_range(1.0, 4.0))
@@ -212,20 +223,28 @@ static func _glass_ruin(root: Node3D, body: StaticBody3D, rng: RandomNumberGener
 
 ## Small structures (v0.7, PLAN 4.3): one may stand in a chunk, so the world never feels empty.
 const SMALL := ["ruin_wall", "solar_shed", "watchtower", "campfire", "old_robot"]
+## Half sizes (x, z) of each small structure's footprint, for its flat footing.
+const SMALL_HALF := {"ruin_wall": Vector2(3.4, 1.2), "solar_shed": Vector2(1.8, 1.5), "watchtower": Vector2(1.6, 1.6),
+	"campfire": Vector2(1.5, 2.2), "old_robot": Vector2(1.8, 1.5)}
 
 
-static func build_small(kind: String, rng: RandomNumberGenerator) -> Node3D:
+static func build_small(kind: String, rng: RandomNumberGenerator, foot := 0.0, half := Vector2(2.0, 2.0), urban := false) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Small_" + kind
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
 	body.collision_mask = 0
 	root.add_child(body)
+	# flat footing: the structure stands on the highest ground, a plinth fills the gap down to the lowest
+	if foot > 0.08:
+		var ph := foot + 0.8
+		_solid(root, body, Mk.box(Vector3(half.x * 2.0 + 0.6, ph, half.y * 2.0 + 0.6), Color("a39a86"), Vector3(0, -0.02 - ph * 0.5, 0)))
+	var bush := Color("6a6a66") if urban else Color("5fae4f")
 	match kind:
 		"ruin_wall":
 			for i in 3:
 				_solid(root, body, Mk.box(Vector3(2.0, rng.randf_range(1.0, 2.8), 0.5), Color("a39a86"), Vector3(i * 2.1 - 2.1, 0.7, 0), Vector3(0, 0, rng.randf_range(-4, 4))))
-			_deco(root, Mk.sphere(0.7, Color("5fae4f"), Vector3(0.4, 1.8, 0.2), 8))
+			_deco(root, Mk.sphere(0.7, bush, Vector3(0.4, 1.8, 0.2), 8))
 		"solar_shed":
 			_solid(root, body, Mk.box(Vector3(2.4, 2.0, 2.0), Color("c9a06a"), Vector3(0, 1.0, 0)))
 			_deco(root, Mk.box(Vector3(2.8, 0.06, 2.4), Color("2d5d8a"), Vector3(0, 2.25, 0), Vector3(-15, 0, 0), 0.2, 0.2, 0.6))
@@ -245,7 +264,7 @@ static func build_small(kind: String, rng: RandomNumberGenerator) -> Node3D:
 		_:
 			_solid(root, body, Mk.box(Vector3(1.3, 1.0, 2.2), Color("8a7a6a"), Vector3(0, 0.5, 0), Vector3(0, 0, 75)))
 			_deco(root, Mk.box(Vector3(0.9, 0.8, 0.8), Color("d9d4c5"), Vector3(1.2, 0.4, 0.4), Vector3(0, 20, 0)))
-			_deco(root, Mk.sphere(0.6, Color("5fae4f"), Vector3(-0.3, 1.1, -0.6), 8))
+			_deco(root, Mk.sphere(0.6, bush, Vector3(-0.3, 1.1, -0.6), 8))
 	return root
 
 
