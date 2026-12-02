@@ -44,7 +44,7 @@ func _init() -> void:
 	skill_text = "After 10 ricochets: the next saw is 1.5x bigger and swings on to 6 robots. Every 20 kills: 20 s of Full Throttle, +30% attack speed."
 	mastery_kills = 200
 	mastery_name = "Gearhead"
-	mastery_text = "+15% projectile speed for good; Overclock after 6 ricochets."
+	mastery_text = "+10% projectile damage and speed; Overclock after 6 ricochets."
 
 
 func build_mesh() -> Node3D:
@@ -115,7 +115,7 @@ func _at() -> int:
 
 
 func on_mastery() -> void:
-	Skills.add_mastery_buff(mastery_name, {"projectile_speed": 1.15}, THROTTLE_COLOR)
+	Skills.add_mastery_buff(mastery_name, {"projectile_speed": 1.1, "projectile_damage": 1.1}, THROTTLE_COLOR)
 
 
 ## The engine counts "kills" before this runs; every 20th one starts Full Throttle.

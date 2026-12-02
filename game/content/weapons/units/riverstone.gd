@@ -50,7 +50,7 @@ func _init() -> void:
 	skill_text = "Every skip splashes a ring; every 5th attack skips up to 8 times. Every 30 hits: 20 s of Flood, skip rings are twice as wide and slow robots."
 	mastery_kills = 200
 	mastery_name = "Stepping Stones"
-	mastery_text = "Jump 25% higher for good; every 4th attack skips 8 times."
+	mastery_text = "+25% jump, +10% weapon size; 4th attack skips 8x; Flood grows with speed."
 
 
 func build_mesh() -> Node3D:
@@ -108,7 +108,7 @@ func _every() -> int:
 
 
 func on_mastery() -> void:
-	Skills.add_mastery_buff(mastery_name, {"jump": 1.25}, Color("9fb4c4"))
+	Skills.add_mastery_buff(mastery_name, {"jump": 1.25, "weapon_size": 1.1}, Color("9fb4c4"))
 
 
 ## The 5th stone skips up to 8 times (its own count, the def stays at 4) and glows purple.
@@ -131,6 +131,15 @@ func on_tick(p: Projectile, dt: float) -> void:
 		p.age -= dt * (1.0 - RIPPLE_AGE_RATE)
 
 
+## Ring radius in metres: 1.2 m, 2.4 m in a Flood, both x area_size. With Stepping Stones the Flood ring
+## also grows with the move-speed stat (a +30% move speed buff makes it 1.3x wider).
+func ring_radius(flood: bool) -> float:
+	var radius := FLOOD_RADIUS if flood else RIPPLE_RADIUS
+	if flood and Skills.has_mastery(id):
+		radius *= Skills.mult("move_speed")
+	return radius * Skills.mult("area_size")
+
+
 ## A splash ring where the stone touched the floor: robots within 1.2 m take a little damage
 ## (2.4 m and a slow while Flood is up). Robots the stone already hit are only slowed.
 func _ripple(p: Projectile, at: Vector3) -> void:
@@ -138,7 +147,8 @@ func _ripple(p: Projectile, at: Vector3) -> void:
 	if lvl == null or not is_instance_valid(lvl):
 		return
 	var flood := Skills.has_buff("Flood")
-	var radius := FLOOD_RADIUS if flood else RIPPLE_RADIUS
+	var radius := ring_radius(flood)
+	var dmg := RIPPLE_DAMAGE * Skills.mult("area_damage")
 	Fx.burst(at + Vector3.UP * 0.05, FLOOD_COLOR if flood else Color("bfe8f0"), radius, 0.3)
 	for r in lvl.robots_near(at, radius + 1.0):
 		if not is_instance_valid(r) or r.dead or r.is_projectile:
@@ -151,5 +161,5 @@ func _ripple(p: Projectile, at: Vector3) -> void:
 		if p.hit_robots.has(r):
 			continue
 		r.take_hit({"pos": r.global_position + Vector3.UP * 0.6, "dir": Vector3(off.x, 0, off.z), "normal": Vector3.UP,
-			"damage": RIPPLE_DAMAGE * p.damage_mult, "knockback": 0.0, "weakspot": false, "armor": 1.0, "part": null,
+			"damage": dmg * p.damage_mult, "knockback": 0.0, "weakspot": false, "armor": 1.0, "part": null,
 			"robot": r, "projectile": p, "killed": false, "sharp": false, "weapon": id})

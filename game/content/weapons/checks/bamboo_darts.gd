@@ -189,6 +189,31 @@ func _layers(c, lvl: Level) -> Array:
 	print("DATA bamboo_darts mastery: mastered %s, crit %.2f, 3rd attack %d darts, 4th %d darts" % [str(mastered), crit, third, fourth])
 	if third != w.VOLLEY_DARTS or fourth != 3:
 		errs.append("with Hawk Eye the 3rd attack fired %d darts and the 4th %d (expected 7 and 3)" % [third, fourth])
+	# +20% poison damage: a poisoned scout loses 1.2x per tick; the darts themselves never poison
+	var pm := Skills.mult("poison_damage")
+	var ps: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -4.0)))
+	ps.active = false
+	ps.max_hp = 99.0
+	ps.hp = 99.0
+	await c.frames(3)
+	var p_hit_before: bool = ps.has_status("poison")
+	ps.add_status("poison", 3.0, {"dps": 2.0})
+	var hp0: float = ps.hp
+	ps._tick_statuses(0.5)
+	var tick: float = hp0 - ps.hp
+	print("DATA bamboo_darts mastery: poison_damage x%.2f, a dps-2 poison tick took %.2f (plain 1.00), darts poison on their own: %s" % [pm, tick, str(p_hit_before)])
+	if absf(pm - 1.2) > 0.001 or absf(tick - 1.2) > 0.01:
+		errs.append("poison_damage x%.2f, poison tick %.2f (expected 1.2 and 1.2)" % [pm, tick])
+	lvl.thrower._next_ok = 0.0
+	var pk: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -2.0)))
+	pk.active = false
+	pk.max_hp = 99.0
+	pk.hp = 99.0
+	await c.frames(3)
+	lvl.thrower.throw_toward(Projectile.chest(pk))
+	await c.frames(40)
+	if pk.has_status("poison"):
+		errs.append("the darts poisoned a scout (they must not)")
 	await c.frames(10)
 	_clear(lvl)
 	return errs

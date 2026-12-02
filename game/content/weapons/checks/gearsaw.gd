@@ -152,8 +152,9 @@ func _layers(c, lvl: Level) -> Array:
 	var mastered := Skills.has_mastery("gearsaw")
 	var perm := Skills.buff_left("Gearhead")
 	var ps := Skills.mult("projectile_speed")
-	if not mastered or perm != INF or absf(ps - 1.15) > 0.01:
-		errs.append("Mastery: mastered %s, Gearhead left %s, projectile speed x%.2f (expected permanent, 1.15)" % [str(mastered), str(perm), ps])
+	var pd := Skills.mult("projectile_damage")
+	if not mastered or perm != INF or absf(ps - 1.1) > 0.01 or absf(pd - 1.1) > 0.01:
+		errs.append("Mastery: mastered %s, Gearhead left %s, projectile speed x%.2f, projectile damage x%.2f (expected permanent, 1.1 and 1.1)" % [str(mastered), str(perm), ps, pd])
 	# Overclock after 6 ricochets: 5 + one real ricochet between two scouts
 	_park(lvl)
 	Save.data.skills = {}
@@ -166,7 +167,7 @@ func _layers(c, lvl: Level) -> Array:
 	await c.frames(100)
 	var after := w.skill_progress()
 	var rico := Skills.count("gearsaw", "bounces")
-	print("DATA gearsaw mastery: mastered %s, projectile speed x%.2f, ring %.2f -> %.2f after a ricochet (bounces %d)" % [str(mastered), ps, before, after, rico])
+	print("DATA gearsaw mastery: mastered %s, projectile speed x%.2f, projectile damage x%.2f, ring %.2f -> %.2f after a ricochet (bounces %d)" % [str(mastered), ps, pd, before, after, rico])
 	if before >= 1.0 or after < 1.0 or rico < 6:
 		errs.append("Gearhead: ring %.2f -> %.2f, ricochets %d (expected <1, 1.0, 6+)" % [before, after, rico])
 	await c.frames(10)

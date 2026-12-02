@@ -263,6 +263,66 @@ func _layers(c, lvl: Level) -> Array:
 	print("DATA thornspear mastery: mastered %s, crit %.2f, 3rd hit charged %d (landed %s)" % [str(mastered), crit, chm, str(hm)])
 	if chm != 1:
 		errs.append("with Briar the 3rd hit did not charge Bramble Line (charged %d, landed %s)" % [chm, str(hm)])
+	errs.append_array(await _briar(c, lvl, w))
 	await c.frames(10)
 	_clear(lvl)
+	return errs
+
+
+## Briar additions: the 6 m stun aura (once per 20 s per robot, bosses 1 s), the plant buff every 100 kills, area keys.
+func _briar(c, lvl: Level, w: WeaponDef) -> Array:
+	var errs: Array = []
+	_park(lvl)
+	Skills.remove_buff("Briar")
+	var a: Robot = await _target(c, lvl, 999.0, Vector3(0, 0, -3.0))
+	var boss: Robot = await _target(c, lvl, 999.0, Vector3(3.0, 0, -3.0))
+	boss.boss = true
+	var pp: Vector3 = lvl.player.global_position
+	var far := Vector3(pp.x, a.global_position.y, pp.z - 10.0)
+	var near := Vector3(pp.x, a.global_position.y, pp.z - 4.0)
+	a.global_position = far
+	boss.global_position = far + Vector3(2.0, 0, 0)
+	lvl.set_meta("briar_scan", 0.0)
+	w.mastery_tick(lvl, 0.2)
+	var far_stun: bool = a.has_status("root")
+	a.global_position = near
+	boss.global_position = near + Vector3(1.0, 0, 0)
+	w.mastery_tick(lvl, 0.2)
+	var t1: float = float(a.statuses.get("root", {}).get("t", 0.0))
+	var tb: float = float(boss.statuses.get("root", {}).get("t", 0.0))
+	# out and in again inside 20 s: not stunned a second time
+	a.statuses.erase("root")
+	a.global_position = far
+	w.mastery_tick(lvl, 0.2)
+	a.global_position = near
+	w.mastery_tick(lvl, 0.2)
+	var again: bool = a.has_status("root")
+	# after 20 s it works again
+	a.set_meta("briar_next", a.age - 1.0)
+	a.global_position = far
+	w.mastery_tick(lvl, 0.2)
+	a.global_position = near
+	w.mastery_tick(lvl, 0.2)
+	var later: bool = a.has_status("root")
+	print("DATA thornspear briar: stun far %s, near %.2f s, boss %.2f s, again within 20 s %s, after 20 s %s" % [str(far_stun), t1, tb, str(again), str(later)])
+	if far_stun or absf(t1 - w.BRIAR_STUN) > 0.2 or tb <= 0.0 or tb > w.BRIAR_BOSS_STUN + 0.01:
+		errs.append("Briar aura: far stun %s, near %.2f s (expected %.1f), boss %.2f s (expected <= %.1f)" % [str(far_stun), t1, w.BRIAR_STUN, tb, w.BRIAR_BOSS_STUN])
+	if again:
+		errs.append("Briar stunned the same scout twice inside 20 s")
+	if not later:
+		errs.append("Briar did not stun the scout again after 20 s")
+	# 100 kills (any weapon) give one random buff plant effect
+	Skills.put("thornspear", "briar_kills", 99)
+	lvl.run_buffs.clear()
+	lvl.hearts = lvl.max_hearts
+	var before_bar: float = float(w.event_bars()[0].value)
+	w.on_mastery_kill(a, "kunai")
+	var bars: Array = w.event_bars()
+	var got: bool = not lvl.run_buffs.is_empty() or Skills.count("thornspear", "briar_kills") == 100
+	print("DATA thornspear briar: bar before %.2f after %.2f text %s, buffs %d" % [before_bar, float(bars[0].value), str(bars[0].text), lvl.run_buffs.size()])
+	if lvl.run_buffs.is_empty() or not got:
+		errs.append("the 100th kill gave no buff-plant effect (buffs %d)" % lvl.run_buffs.size())
+	if before_bar < 0.98 or float(bars[0].value) > 0.01:
+		errs.append("event bar: %.2f before the 100th kill, %.2f after (expected 0.99 and 0.00)" % [before_bar, float(bars[0].value)])
+	lvl.run_buffs.clear()
 	return errs

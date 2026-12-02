@@ -89,6 +89,11 @@
       "state": "written",
       "when": "2026-12-02 10:30",
       "summary": "kunai (own homing, check 10/10 Drone hits on weak spot), sunstar (permanent 4.5 m Halo from mastery_tick via reusable SunHalo node, own take_hit loop reading area_size/area_damage, kills carry weapon=sunstar, LEAD to confirm), leafrang (+weapon_size 1.1), mallet (+knockback 1.1, miss_projectile 0.1), seedbomb (+area_damage 1.1; splash reads area_size/area_damage/splash_duration). Engine request in REQUESTS.md for homing of other weapons."
+    },
+    "P19": {
+      "state": "written",
+      "when": "2026-12-02 10:39",
+      "summary": "thornspear (Briar aura via mastery_tick, root as stun, 100-kill plant buff, area keys), gearsaw (projectile_damage 1.1, speed 1.1), bamboo_darts (poison_damage 1.2), riverstone (weapon_size 1.1, Flood ring x move_speed/area_size, area_damage), beehive (damage 1.1, permanent Swarm from mastery_tick, stagger, honey area keys). Review: beehive first-second<=1.0 impossible with 4 bees at 1/s, check asserts first 0.2 s; Briar uses root (no stun status); permanent Swarm stacks with the engine aura."
     }
   },
   "reviews": [
@@ -183,6 +188,8 @@
     "2026-12-02 05:36 done WRITE P17: spore, bloom, rust: see Writer's notes. Review: bloom petal waits at full hearts; bloom drops only on direct kills; rust armour hits use extra take_hit calls (3 shield hits per hit); spore uses take_hit damage instead of the poison status.",
     "2026-12-02 05:57 done REVIEW P14-P17: 11 units read, 30/30 checks passed before fixes. Fixed: comet endless self-charging showers + area_size/area_damage; solar_spear Solar Wind -> weapon_size key, no contact pricks between swings (1.87x -> 1.38x); swallow child 0.45 (1.30x); spore area_size/poison_damage; gale knockback key; anchor/coconut/prism texts damage taken -> miss chance. 5 BRIEF rules (additive buffs, engine buff keys, mastery auras permanent, extras never recharge own layer, melee extras). 6 open items in REVIEW.md; re-check pending: engine broken by in-progress Difficulty class.",
     "2026-12-02 10:20 claim P18",
-    "2026-12-02 10:30 done WRITE P18: kunai (own homing, check 10/10 Drone hits on weak spot), sunstar (permanent 4.5 m Halo from mastery_tick via reusable SunHalo node, own take_hit loop reading area_size/area_damage, kills carry weapon=sunstar, LEAD to confirm), leafrang (+weapon_size 1.1), mallet (+knockback 1.1, miss_projectile 0.1), seedbomb (+area_damage 1.1; splash reads area_size/area_damage/splash_duration). Engine request in REQUESTS.md for homing of other weapons."
+    "2026-12-02 10:30 done WRITE P18: kunai (own homing, check 10/10 Drone hits on weak spot), sunstar (permanent 4.5 m Halo from mastery_tick via reusable SunHalo node, own take_hit loop reading area_size/area_damage, kills carry weapon=sunstar, LEAD to confirm), leafrang (+weapon_size 1.1), mallet (+knockback 1.1, miss_projectile 0.1), seedbomb (+area_damage 1.1; splash reads area_size/area_damage/splash_duration). Engine request in REQUESTS.md for homing of other weapons.",
+    "2026-12-02 10:33 claim P19",
+    "2026-12-02 10:39 done WRITE P19: thornspear (Briar aura via mastery_tick, root as stun, 100-kill plant buff, area keys), gearsaw (projectile_damage 1.1, speed 1.1), bamboo_darts (poison_damage 1.2), riverstone (weapon_size 1.1, Flood ring x move_speed/area_size, area_damage), beehive (damage 1.1, permanent Swarm from mastery_tick, stagger, honey area keys). Review: beehive first-second<=1.0 impossible with 4 bees at 1/s, check asserts first 0.2 s; Briar uses root (no stun status); permanent Swarm stacks with the engine aura."
   ]
 }

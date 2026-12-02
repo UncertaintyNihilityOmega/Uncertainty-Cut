@@ -38,7 +38,7 @@ const SWARM_STING := 0.5
 const SWARM_STING_EVERY := 1.0
 const SWARM_LOOK_EVERY := 0.1
 # mastery: Beekeeper
-const BEEKEEPER_MULTS := {"aura_damage": 0.5, "aura_radius": 4.0, "aura_every": 1.5}
+const BEEKEEPER_MULTS := {"damage": 1.1, "aura_damage": 0.5, "aura_radius": 4.0, "aura_every": 1.5}
 const BEEKEEPER_COLOR := Color("ffd34d")
 
 var bee_def: Bee = Bee.new()      # one shared def for every bee (state lives in p.data)
@@ -71,7 +71,7 @@ func _init() -> void:
 	skill_text = "Every 6th attack: a honey pool and a giant Queen Bee. Every 20 kills: 20 s of Swarm, four bees circle you and sting robots that get close."
 	mastery_kills = 200
 	mastery_name = "Beekeeper"
-	mastery_text = "A bee aura stings robots near you; Queen's Brood every 5th hive."
+	mastery_text = "+10% damage; a bee aura stings robots near you; Queen's Brood every 5th hive."
 
 
 # ---------------------------------------------------------------- skill
@@ -107,6 +107,18 @@ func on_any_kill(_r: Robot, by: String) -> void:
 
 func on_mastery() -> void:
 	Skills.add_mastery_buff(mastery_name, BEEKEEPER_MULTS, BEEKEEPER_COLOR)
+
+
+## After the Mastery the Swarm bees circle you for good, with no hive in hand or slot and no Swarm buff:
+## mastery_tick keeps one Swarm node alive (the node frees itself when the Mastery is off).
+func mastery_tick(lvl: Level, _dt: float) -> void:
+	if lvl == null or not is_instance_valid(lvl) or lvl.shots_root == null or lvl.player == null:
+		return
+	if lvl.get_tree().get_nodes_in_group("beehive_swarm").size() > 0:
+		return
+	var swarm := Swarm.new()
+	lvl.shots_root.add_child(swarm)
+	swarm.global_position = lvl.player_feet()
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:
@@ -219,7 +231,7 @@ class Swarm extends Node3D:
 
 	func _physics_process(dt: float) -> void:
 		var lvl: Level = Game.level
-		if lvl == null or not is_instance_valid(lvl) or not Skills.has_buff("Swarm"):
+		if lvl == null or not is_instance_valid(lvl) or not (Skills.has_buff("Swarm") or Skills.has_mastery("beehive")):
 			queue_free()
 			return
 		_age += dt
@@ -248,7 +260,7 @@ class Swarm extends Node3D:
 					best_d = d
 					best = r
 			if best == null:
-				_stings[i] = SWARM_LOOK_EVERY      # nothing near: look again soon
+				_stings[i] = float(i) * 0.25      # nothing near: the bees stay staggered, so they never sting all at once
 				continue
 			_stings[i] = SWARM_STING_EVERY
 			best.take_hit({"pos": best.global_position + Vector3.UP, "dir": (best.global_position - feet).normalized(),
@@ -261,10 +273,15 @@ class Honey extends Node3D:
 	var age := 0.0
 	var _tick := 0.0
 	var _disc: Node3D
+	var _radius := HONEY_RADIUS      # x area_size, read when the pool is poured
+	var _life := HONEY_SECONDS       # x splash_duration
 
 	func _ready() -> void:
 		add_to_group("beehive_honey")
+		_radius = HONEY_RADIUS * Skills.mult("area_size")
+		_life = HONEY_SECONDS * Skills.mult("splash_duration")
 		_disc = Node3D.new()
+		_disc.scale = Vector3(_radius / HONEY_RADIUS, 1.0, _radius / HONEY_RADIUS)
 		add_child(_disc)
 		_disc.add_child(Mk.glowing(Mk.cyl(HONEY_RADIUS, 0.03, Color(1.0, 0.69, 0.2, 0.55), Vector3.ZERO, Vector3.ZERO, -1.0, 32), Color(1.0, 0.7, 0.2, 0.55), 0.9))
 		_disc.add_child(Mk.glowing(Mk.torus(HONEY_RADIUS - 0.08, HONEY_RADIUS, Color("ffd24a"), Vector3(0, 0.02, 0), Vector3.ZERO), Color(1.0, 0.85, 0.3, 0.8), 1.6))
@@ -274,12 +291,13 @@ class Honey extends Node3D:
 
 	func _physics_process(dt: float) -> void:
 		age += dt
-		if age >= HONEY_SECONDS:
+		if age >= _life:
 			queue_free()
 			return
-		var left: float = HONEY_SECONDS - age
+		var left: float = _life - age
 		if left < 0.6:
-			_disc.scale = Vector3(left / 0.6, 1.0, left / 0.6)
+			var k: float = _radius / HONEY_RADIUS * left / 0.6
+			_disc.scale = Vector3(k, 1.0, k)
 		_tick -= dt
 		if _tick > 0.0:
 			return
@@ -287,11 +305,11 @@ class Honey extends Node3D:
 		var lvl: Level = Game.level
 		if lvl == null or not is_instance_valid(lvl):
 			return
-		for r in lvl.robots_near(global_position, HONEY_RADIUS + 1.0):
+		for r in lvl.robots_near(global_position, _radius + 1.0):
 			if not is_instance_valid(r) or r.dead:
 				continue
 			var d: Vector3 = r.global_position - global_position
-			if absf(d.y) > 2.0 or Vector2(d.x, d.z).length() > HONEY_RADIUS:
+			if absf(d.y) > 2.0 or Vector2(d.x, d.z).length() > _radius:
 				continue
 			r.add_status("slow", 0.5, {"factor": HONEY_SLOW})
 

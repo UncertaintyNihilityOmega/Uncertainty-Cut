@@ -231,6 +231,41 @@ func _layers(c, lvl: Level, floor_pt: Vector3) -> Array:
 	print("DATA riverstone mastery: mastered %s, jump x%.2f, skips allowed on attacks 3/4/5/6 = %s" % [str(mastered), jump, str(skips)])
 	if skips != [w.bounces, 8, w.bounces, w.bounces]:
 		errs.append("with Stepping Stones skips on attacks 3/4/5/6 were %s (expected [4, 8, 4, 4])" % str(skips))
+	# Stepping Stones: +10% weapon size, and the Flood ring grows with the move-speed stat
+	var wsize := Skills.mult("weapon_size")
+	var r_plain: float = w.ring_radius(true)
+	Skills.add_buff("TestSpeed", 30.0, {"move_speed": 1.3}, Color.WHITE)
+	var r_fast: float = w.ring_radius(true)
+	var r_nofl: float = w.ring_radius(false)
+	var at: Vector3 = st.to_world(Vector3(0, 0, -6.0))
+	var dummy := Projectile.new()
+	var reach_fast := false
+	var reach_plain := false
+	for speed in [true, false]:
+		if not speed:
+			Skills.remove_buff("TestSpeed")
+		var sc: Robot = st.spawn_robot("scout", Vector3(at.x + r_plain * 1.15, at.y, at.z))   # between 1.0x and 1.3x of the plain ring
+		sc.active = false
+		sc.max_hp = 99.0
+		sc.hp = 99.0
+		sc.set_physics_process(false)
+		Skills.add_buff("Flood", 20.0, {}, Color.WHITE)
+		w._ripple(dummy, at)
+		if speed:
+			reach_fast = sc.has_status("slow")
+		else:
+			reach_plain = sc.has_status("slow")
+		Skills.remove_buff("Flood")
+		sc.global_position += Vector3(0, 80, 0)
+	dummy.free()
+	Skills.remove_buff("TestSpeed")
+	print("DATA riverstone mastery: weapon_size x%.2f, Flood ring %.2f m plain, %.2f m with +30%% move speed (x%.2f), plain ripple %.2f m, scout at 1.15x slowed: fast %s, plain %s" % [wsize, r_plain, r_fast, r_fast / r_plain, r_nofl, str(reach_fast), str(reach_plain)])
+	if absf(wsize - 1.1) > 0.001:
+		errs.append("weapon_size x%.2f (expected 1.1)" % wsize)
+	if absf(r_fast / r_plain - 1.3) > 0.01 or absf(r_nofl - w.RIPPLE_RADIUS) > 0.001:
+		errs.append("Flood ring %.2f m, with +30%% move speed %.2f m (expected x1.3), plain ripple %.2f m" % [r_plain, r_fast, r_nofl])
+	if not reach_fast or reach_plain:
+		errs.append("a scout at 1.15x the Flood ring: slowed with +30%% move speed %s, without %s (expected true, false)" % [str(reach_fast), str(reach_plain)])
 	await c.frames(10)
 	_clear(lvl)
 	return errs

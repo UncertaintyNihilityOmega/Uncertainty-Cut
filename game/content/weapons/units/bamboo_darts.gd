@@ -37,7 +37,7 @@ func _init() -> void:
 	skill_text = "Every 4th attack: 7 darts in a wide 40 degree fan. Every 40 hits: 20 s of Bamboo Grove, every throw fires 5 darts instead of 3."
 	mastery_kills = 200
 	mastery_name = "Hawk Eye"
-	mastery_text = "+10% crit chance for good; Volley every 3rd attack."
+	mastery_text = "+10% crit, +20% poison damage (not poisoning itself); Volley every 3rd attack."
 
 
 func build_mesh() -> Node3D:
@@ -73,7 +73,7 @@ func _every() -> int:
 
 
 func on_mastery() -> void:
-	Skills.add_mastery_buff(mastery_name, {"crit_chance": 0.1}, GROVE_COLOR)
+	Skills.add_mastery_buff(mastery_name, {"crit_chance": 0.1, "poison_damage": 1.2}, GROVE_COLOR)
 
 
 ## The engine adds each dart's hit before this runs, one robot at a time, so a fan that crosses

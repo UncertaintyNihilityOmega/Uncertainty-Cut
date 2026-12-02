@@ -11,7 +11,7 @@ const MASTERY_EVERY := 3      # Mastery "Briar": every 3rd hit
 const RAIN_EVERY := 15
 const RAIN_THORNS := 6
 const RAIN_HEIGHT := 6.0
-const RAIN_RADIUS := 3.0
+const RAIN_RADIUS := 3.0      # x area_size
 const RAIN_DAMAGE := 1.0      # per thorn
 const RAIN_ROOT := 1.0        # bosses RAIN_BOSS_ROOT
 const RAIN_BOSS_ROOT := 0.5
@@ -23,6 +23,14 @@ const LINE_TIME := 4.0        # seconds the line stays
 const LINE_ROOT := 1.2        # root of a robot that walks into the line (bosses half)
 const LINE_DAMAGE := 0.5
 const SKILL_GLOW := Color("a46bff")
+## Briar aura (Mastery, from mastery_tick, no weapon needed): a robot that newly comes within 6 m is stunned
+## (the engine has no stun status: root) for 5 s, each robot at most once every 20 s (bosses 1 s).
+const BRIAR_RADIUS := 6.0
+const BRIAR_STUN := 5.0
+const BRIAR_BOSS_STUN := 1.0
+const BRIAR_COOLDOWN := 20.0
+const BRIAR_SCAN := 0.1
+const BRIAR_PLANT_EVERY := 100   # kills (any weapon, counted after the Mastery) -> a random buff plant effect
 
 
 func _init() -> void:
@@ -48,7 +56,7 @@ func _init() -> void:
 	skill_text = "Every 4 hits: the next javelin leaves a 4 s line of thorns that roots and hurts. Every 15 kills: the next javelin drops 6 thorns that root and hurt."
 	mastery_kills = 200
 	mastery_name = "Briar"
-	mastery_text = "+10% crit chance for good; Bramble Line every 3rd hit."
+	mastery_text = "+10% crit; Line every 3rd hit; 6 m stun aura; plant buff every 100 kills."
 
 
 func build_mesh() -> Node3D:
@@ -118,6 +126,44 @@ func on_mastery() -> void:
 	Skills.add_mastery_buff(mastery_name, {"crit_chance": 0.1}, RAIN_COLOR)
 
 
+## Briar aura: every 0.1 s real time, a robot that was outside 6 m at the last scan and is inside now is
+## stunned (root, 5 s; bosses 1 s) unless Briar stunned it in the last 20 s (robot meta "briar_next").
+func mastery_tick(lvl: Level, dt: float) -> void:
+	if lvl == null or lvl.player == null or not is_instance_valid(lvl.player):
+		return
+	var left: float = float(lvl.get_meta("briar_scan", 0.0)) - dt
+	if left > 0.0:
+		lvl.set_meta("briar_scan", left)
+		return
+	lvl.set_meta("briar_scan", BRIAR_SCAN)
+	var at: Vector3 = lvl.player.global_position
+	for r in lvl.robots_near(at, BRIAR_RADIUS * 2.0):
+		if not is_instance_valid(r) or r.dead or r.is_projectile:
+			continue
+		var inside: bool = r.global_position.distance_to(at) <= BRIAR_RADIUS
+		var was_in: bool = bool(r.get_meta("briar_in", false))
+		r.set_meta("briar_in", inside)
+		if not inside or was_in or r.age < float(r.get_meta("briar_next", -1.0)):
+			continue
+		r.set_meta("briar_next", r.age + BRIAR_COOLDOWN)
+		r.add_status("root", BRIAR_BOSS_STUN if r.boss else BRIAR_STUN, {"weapon": id})
+		Fx.sparks(r.global_position + Vector3.UP, RAIN_COLOR, 8, 3.0)
+
+
+## Every 100th robot scrapped with any weapon after the Mastery gives a random buff-plant effect.
+func on_mastery_kill(_r: Robot, _by: String) -> void:
+	var n := Skills.add(id, "briar_kills")
+	if n % BRIAR_PLANT_EVERY == 0:
+		var kinds: Array = BuffPlant.KINDS.keys()
+		BuffPlant.apply(kinds[randi() % kinds.size()])
+
+
+## Event bar for the Briar plant buff (kills / 100).
+func event_bars() -> Array:
+	var n := Skills.count(id, "briar_kills") % BRIAR_PLANT_EVERY
+	return [{"name": "Briar", "icon": "*", "color": RAIN_COLOR, "value": n / float(BRIAR_PLANT_EVERY), "text": "%d/%d" % [n, BRIAR_PLANT_EVERY]}]
+
+
 ## The engine counts "kills" before this runs; every 15th one charges Thorn Rain.
 func on_any_kill(_r: Robot, by: String) -> void:
 	if by == id and Skills.every(Skills.count(id, "kills"), RAIN_EVERY):
@@ -151,9 +197,10 @@ func _rain(p: Projectile, at: Vector3) -> void:
 	if lvl == null or not is_instance_valid(lvl):
 		return
 	var near: Array = []
-	for r in lvl.robots_near(at, RAIN_RADIUS):
+	var rain_r: float = RAIN_RADIUS * Skills.mult("area_size")
+	for r in lvl.robots_near(at, rain_r):
 		if is_instance_valid(r) and not r.dead and not r.is_projectile \
-				and Vector2(r.global_position.x - at.x, r.global_position.z - at.z).length() <= RAIN_RADIUS:
+				and Vector2(r.global_position.x - at.x, r.global_position.z - at.z).length() <= rain_r:
 			near.append(r)
 	near.sort_custom(func(a: Robot, b: Robot) -> bool: return a.global_position.distance_to(at) < b.global_position.distance_to(at))
 	var points: Array[Vector3] = []
@@ -164,7 +211,7 @@ func _rain(p: Projectile, at: Vector3) -> void:
 	var k := 0
 	while points.size() < RAIN_THORNS:
 		var ang := 0.5 + k * TAU / float(RAIN_THORNS)
-		var rad := 1.0 + 1.4 * float(k % 2)
+		var rad := (1.0 + 1.4 * float(k % 2)) * Skills.mult("area_size")
 		points.append(at + Vector3(cos(ang) * rad, 0.0, sin(ang) * rad))
 		k += 1
 	for pt in points:
@@ -173,11 +220,11 @@ func _rain(p: Projectile, at: Vector3) -> void:
 		t.data["skill"] = true
 		t.data["rain_thorn"] = true
 		t.pierce_left = 0
-		t.damage_mult *= RAIN_DAMAGE / damage
+		t.damage_mult *= RAIN_DAMAGE * Skills.mult("area_damage") / damage
 		t.age = maxf(t.age, lifetime - 3.0)   # a thorn lives 3 s at most
 		for mi in t.visual.find_children("*", "MeshInstance3D", true, false):
 			(mi as MeshInstance3D).material_overlay = Mk.glow(RAIN_COLOR, 1.5)
-	Fx.burst(at + Vector3.UP * 0.1, RAIN_COLOR, RAIN_RADIUS, 0.4)
+	Fx.burst(at + Vector3.UP * 0.1, RAIN_COLOR, rain_r, 0.4)
 	Audio.play("vine", at, -4.0)
 
 

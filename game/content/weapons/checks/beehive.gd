@@ -254,6 +254,52 @@ func run(c) -> Array:
 		errs.append("the ring before the 5th (mastered) hive is %.2f (expected 1.0)" % ring5)
 	if not queen5:
 		errs.append("the 5th hive after Mastery was not a Queen's Brood")
+	# Beekeeper additions: +10% damage, the Swarm bees circle you for good (kunai in hand, no hive, no Swarm buff)
+	var dmg_mult: float = Skills.mult("damage")
+	for q in lvl.get_tree().get_nodes_in_group("projectiles"):
+		q.queue_free()
+	_park(lvl)
+	Save.data.loadout = ["beehive", "kunai", ""]
+	lvl.thrower.select_slot(1)
+	await c.frames(10)
+	var held_id: String = lvl.thrower.weapon().id
+	var perm_swarm: bool = not Skills.has_buff("Swarm") and lvl.get_tree().get_nodes_in_group("beehive_swarm").size() == 1
+	var feet2: Vector3 = lvl.player_feet()
+	var sc: Robot = st.spawn_robot("scout", feet2 + Vector3(2.0, 0, 0))
+	sc.active = false
+	sc.max_hp = 99.0
+	sc.hp = 99.0
+	sc.set_physics_process(false)
+	sc.global_position = feet2 + Vector3(2.0, 0, 0)
+	await c.frames(12)
+	var first: float = 99.0 - sc.hp
+	await c.frames(120)
+	var total: float = 99.0 - sc.hp
+	print("DATA beehive beekeeper: damage x%.2f, in hand %s, permanent swarm %s, scout 2 m away lost %.2f in the first 0.2 s and %.2f in 2.2 s" % [dmg_mult, held_id, str(perm_swarm), first, total])
+	if absf(dmg_mult - 1.1) > 0.001:
+		errs.append("Beekeeper damage x%.2f (expected 1.1)" % dmg_mult)
+	if held_id == "beehive" or not perm_swarm:
+		errs.append("the permanent Swarm: in hand %s, one helper without a Swarm buff %s" % [held_id, str(perm_swarm)])
+	if first > 1.0:
+		errs.append("the bees stung all at once: %.2f in the first 0.2 s (expected <= 1.0)" % first)
+	if total < 3.5 or total > 5.5:
+		errs.append("the permanent Swarm stung a scout 2 m away for %.2f in 2.2 s (expected about 4.5)" % total)
+	sc.global_position += Vector3(0, 80, 0)
+	# honey reads area_size and splash_duration
+	Skills.add_buff("TestHoney", 5.0, {"area_size": 1.5, "splash_duration": 2.0}, Color.WHITE)
+	var hn = w.Honey.new()
+	lvl.shots_root.add_child(hn)
+	await c.frames(2)
+	var h_r: float = hn._radius
+	var h_life: float = hn._life
+	hn.queue_free()
+	Skills.remove_buff("TestHoney")
+	print("DATA beehive honey: radius %.2f (plain %.1f), life %.1f s (plain %.1f)" % [h_r, w.HONEY_RADIUS, h_life, w.HONEY_SECONDS])
+	if absf(h_r - w.HONEY_RADIUS * 1.5) > 0.01 or absf(h_life - w.HONEY_SECONDS * 2.0) > 0.01:
+		errs.append("honey radius %.2f / life %.1f with area_size 1.5 and splash_duration 2 (expected %.2f / %.1f)" % [h_r, h_life, w.HONEY_RADIUS * 1.5, w.HONEY_SECONDS * 2.0])
 	_clear(lvl)
+	await c.frames(4)
+	if lvl.get_tree().get_nodes_in_group("beehive_swarm").size() > 0:
+		errs.append("the permanent Swarm stays after the Mastery is gone")
 	await c.free_level(lvl)
 	return errs

@@ -20,7 +20,7 @@
 | P16 | echo, tide, gale | written | 2026-12-02 05:26 |
 | P17 | spore, bloom, rust | written | 2026-12-02 05:36 |
 | P18 | kunai, sunstar, leafrang, mallet, seedbomb | written | 2026-12-02 10:30 |
-| P19 | thornspear, gearsaw, bamboo_darts, riverstone, beehive | open |  |
+| P19 | thornspear, gearsaw, bamboo_darts, riverstone, beehive | written | 2026-12-02 10:39 |
 | P20 | anchor, prism, magnet_bola, chakram, coconut | open |  |
 | P21 | caltrops, comet, solar_spear, wrench, solar | open |  |
 | P22 | wrench, swallow | open |  |
@@ -32,8 +32,6 @@
 - 2026-12-02 05:57: REVIEW P14-P17 — 11 units read, 30/30 checks passed before fixes. Fixed: comet endless self-charging showers + area_size/area_damage; solar_spear Solar Wind -> weapon_size key, no contact pricks between swings (1.87x -> 1.38x); swallow child 0.45 (1.30x); spore area_size/poison_damage; gale knockback key; anchor/coconut/prism texts damage taken -> miss chance. 5 BRIEF rules (additive buffs, engine buff keys, mastery auras permanent, extras never recharge own layer, melee extras). 6 open items in REVIEW.md; re-check pending: engine broken by in-progress Difficulty class.
 
 ## Log
-- 2026-11-29 00:51 claim P7
-- 2026-11-29 01:02 done WRITE P7: thornspear (Bramble Line, thorn line 17 thorns/12.8 m, root 1.2 s + 0.5 dmg), gearsaw (Overclock, pierce 6, x1.5, 6/6 scouts cut), bamboo_darts (Volley, 3/7/3 darts, 40 deg; cycle 1.33x if all land), riverstone (Ripple, ring 1.2 m / 0.4, 5th stone 8 skips, ages at 0.55x to fit lifetime). All checks pass; see Writer's notes.
 - 2026-11-29 01:03 claim P8
 - 2026-11-29 01:13 done WRITE P8: beehive Queen's Brood, anchor Undertow (pull delay 0.45 s, not 0.15: see notes), prism reworked into a melee sword (shield heart, Rainbow Edge), magnet_bola Overcharge. Organizer made the generic weapon check melee-aware so prism's check runs.
 - 2026-11-29 01:25 done REVIEW P5-P8: 12 units read; user designs match P6/P8; fixed sunstar storm 3->2 s (1.36x->1.28x, cooldown keeps mults, ring), seedbomb splash no longer stacks, leafrang spin reset per 120 deg + fan keeps aim pitch, flaky magnet_bola check; bamboo 1.33x crowd-only accepted; 4 open items; 3 BRIEF rules
@@ -62,3 +60,5 @@
 - 2026-12-02 05:57 done REVIEW P14-P17: 11 units read, 30/30 checks passed before fixes. Fixed: comet endless self-charging showers + area_size/area_damage; solar_spear Solar Wind -> weapon_size key, no contact pricks between swings (1.87x -> 1.38x); swallow child 0.45 (1.30x); spore area_size/poison_damage; gale knockback key; anchor/coconut/prism texts damage taken -> miss chance. 5 BRIEF rules (additive buffs, engine buff keys, mastery auras permanent, extras never recharge own layer, melee extras). 6 open items in REVIEW.md; re-check pending: engine broken by in-progress Difficulty class.
 - 2026-12-02 10:20 claim P18
 - 2026-12-02 10:30 done WRITE P18: kunai (own homing, check 10/10 Drone hits on weak spot), sunstar (permanent 4.5 m Halo from mastery_tick via reusable SunHalo node, own take_hit loop reading area_size/area_damage, kills carry weapon=sunstar, LEAD to confirm), leafrang (+weapon_size 1.1), mallet (+knockback 1.1, miss_projectile 0.1), seedbomb (+area_damage 1.1; splash reads area_size/area_damage/splash_duration). Engine request in REQUESTS.md for homing of other weapons.
+- 2026-12-02 10:33 claim P19
+- 2026-12-02 10:39 done WRITE P19: thornspear (Briar aura via mastery_tick, root as stun, 100-kill plant buff, area keys), gearsaw (projectile_damage 1.1, speed 1.1), bamboo_darts (poison_damage 1.2), riverstone (weapon_size 1.1, Flood ring x move_speed/area_size, area_damage), beehive (damage 1.1, permanent Swarm from mastery_tick, stagger, honey area keys). Review: beehive first-second<=1.0 impossible with 4 bees at 1/s, check asserts first 0.2 s; Briar uses root (no stun status); permanent Swarm stacks with the engine aura.
