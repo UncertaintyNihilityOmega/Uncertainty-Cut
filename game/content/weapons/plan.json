@@ -441,6 +441,12 @@
       "title": "Mastery additions 4: caltrops, comet, solar_spear dash, wrench, solar",
       "units": ["caltrops", "comet", "solar_spear", "wrench", "solar"],
       "extras": ["checks/caltrops.gd", "checks/comet.gd", "checks/solar_spear.gd", "checks/wrench.gd", "checks/solar.gd"]
+    },
+    {
+      "id": "P22",
+      "title": "allies: wrench rework (Hacked Bots), swallow Paper Dragon",
+      "units": ["wrench", "swallow"],
+      "extras": ["checks/wrench.gd", "checks/swallow.gd"]
     }
   ]
 }
