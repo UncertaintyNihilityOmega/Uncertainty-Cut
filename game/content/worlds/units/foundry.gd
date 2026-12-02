@@ -207,6 +207,10 @@ func build_backdrop(gen: LevelGen) -> void:
 	var r := gen.rng
 	var c := gen.center_of_level()
 	var sea_y := gen.kill_y - 6.0
+	# big pieces stand outside this (REVIEW P5-P9: fixed 65-150 m distances put giants and
+	# crane booms among the stations of big levels)
+	var bs := gen.level_bounds().size
+	var reach := Vector2(bs.x, bs.z).length() * 0.5 + 14.0
 	# the molten pit far below, with dark crust slabs floating on it
 	var pit := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -225,7 +229,7 @@ func build_backdrop(gen: LevelGen) -> void:
 	# iron hall columns ringing the level, each with a glowing window slit
 	for i in 14:
 		var a := i * TAU / 14.0 + r.randf_range(-0.12, 0.12)
-		var d := r.randf_range(185.0, 225.0)
+		var d := maxf(r.randf_range(185.0, 225.0), reach + r.randf_range(20.0, 50.0))
 		var h := r.randf_range(110.0, 150.0)
 		var base := Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d)
 		gen.add_deco(Mk.cyl(r.randf_range(5.0, 8.0), h, Mk.vary(Color("3a3236"), r, 0.03), base + Vector3.UP * h * 0.5, Vector3.ZERO, -1.0, 8))
@@ -235,12 +239,12 @@ func build_backdrop(gen: LevelGen) -> void:
 	# dormant giant robot frames standing in the dark, moss on their shoulders
 	for i in 6:
 		var a := i * TAU / 6.0 + r.randf_range(-0.3, 0.3)
-		var d := r.randf_range(85.0, 150.0)
+		var d := maxf(r.randf_range(85.0, 150.0), reach + r.randf_range(32.0, 70.0))   # ~28 m half width at s 1.35
 		_giant(gen, Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d), a, r.randf_range(0.9, 1.35))
 	# huge slow gears on the far wall
 	for i in 5:
 		var a := r.randf() * TAU
-		var d := r.randf_range(110.0, 150.0)
+		var d := maxf(r.randf_range(110.0, 150.0), reach + r.randf_range(20.0, 50.0))
 		var gear := Spinner.new(Vector3(0, 0, r.randf_range(0.08, 0.2) * (1.0 if i % 2 == 0 else -1.0)))
 		gear.position = Vector3(c.x + cos(a) * d, r.randf_range(10.0, 45.0), c.z + sin(a) * d)
 		gear.rotation.y = -a + PI * 0.5
@@ -249,7 +253,7 @@ func build_backdrop(gen: LevelGen) -> void:
 	# gantry cranes: a pillar, a turning boom, a chain and a hook
 	for i in 4:
 		var a := r.randf() * TAU
-		var d := r.randf_range(65.0, 110.0)
+		var d := maxf(r.randf_range(65.0, 110.0), reach + r.randf_range(42.0, 70.0))   # boom <= 37 m
 		_gantry(gen, Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d), r.randf_range(34.0, 46.0))
 	# ceiling girders high above, and skylight god rays falling between them
 	for i in 7:
@@ -260,7 +264,7 @@ func build_backdrop(gen: LevelGen) -> void:
 		gen.add_deco(Mk.box(Vector3(gl, 0.8, 7.0), Color("332c30"), gp + Vector3(0, -1.6, 0), Vector3(0, rad_to_deg(a), 0)))
 	for i in 9:
 		var a := r.randf() * TAU
-		var d := r.randf_range(25.0, 120.0)
+		var d := maxf(r.randf_range(25.0, 120.0), reach + r.randf_range(0.0, 40.0))
 		var h := r.randf_range(95.0, 125.0)
 		var ray := Mk.glowing(Mk.box(Vector3(r.randf_range(3.0, 6.0), h, r.randf_range(3.0, 6.0)), Color(1.0, 0.86, 0.52, 0.15), Vector3(c.x + cos(a) * d, sea_y + h * 0.5 - 10.0, c.z + sin(a) * d), Vector3(r.randf_range(-12, 12), r.randf() * 180.0, r.randf_range(-12, 12))), Color(1.0, 0.86, 0.52, 0.15), 1.0)
 		ray.set_meta("foundry", "ray")

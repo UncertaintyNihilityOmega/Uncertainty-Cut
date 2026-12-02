@@ -24,3 +24,38 @@ Note (no action): lift is still the slowest clear (39.8 s); if READER finds it s
 - scrap_tower: tower <= 4.4 m wide in the middle; fine, but spares (> 8 robots) stand right beside it - spread them with st.spawn_point instead.
 - canopy fog 0.008: back robots on a 15 m island will be ~25 m away; recheck readability there.
 - dunes/canopy backdrops: see the dunes item above (fixed distances); canopy already scales with level_bounds.
+
+## REVIEW P5-P9 (2026-12-02)
+Check: at the start all 19 units passed, 0 engine errors; nodes all <= 3452 (foundry@31, 4 stations, under 3500).
+After this review's edits the run shows FAILs "no floor under" in many units (canopy too, which this review did
+not touch): game/core/robot.gd changed at 08:33 today (flyers now spawn higher) and game/tools/check.gd
+`_check_floor` skips flyers only when `st.robots[0].flying`, so a flyer later in a mixed group fails. Not this
+area: see REQUESTS.md. Screenshots taken (shot tour + a temp viewer): crimson 27, foundry 36, urban 24.
+Fixed directly:
+- crimson: the lava streaks were 0.6 m wide fins sticking out of the volcano (box axes swapped), so from the
+  level they read as thin bright lines across the view. Now 4 flows x 4 flat segments lying on the slope
+  (3 -> 8 m wide, small wander, glow 1.7), each ending in a flat tongue and a pool on the black soil; volcano
+  24 sides so the segments sit on the facets. Meta "lava".
+- cherry: the pagoda floated 6 m above the flat floor ("on a far hill" with no hill there). It now stands on the
+  crown of one of the 12 hills on a 15 m stone plinth sunk 1 m into it (no big trees on that hill); hills pushed
+  to >= reach + 80 + rad so the gate (reach + 55) never cuts into one.
+- fjord: geothermal domes could land on a headland slope; they now try 10 spots clear of every headland
+  footprint (else skipped). Mountains at >= reach + 95 + base radius (were a fixed 130-190 m).
+- reef: jellies (38-95 m), coral islands (35-80 m), manta orbits (30-80 m + 26 m radius) and glow spots used
+  fixed distances and could float among the stations of big levels; all now >= reach + margin.
+- foundry: giants, gears, gantry cranes (37 m booms), hall columns and god rays now >= reach + margin.
+- urban: far tower ring now >= reach + width + 50 (behind the near ring).
+New BRIEF rules: backdrop distances from reach; buildings on a flat footing; no thin glowing lines far away.
+Readability: Mossy Foundry is readable at level 36 (robots stand out on the grey steel deck, bright molten
+floor, warm fog; giant frames are dark silhouettes). No change needed.
+- [ ] urban (rework package, PLAN 1.7 "gray ground, long roads, broken cars, broken giant robots as buildings, no
+  trees or flowers"): today the ground plane is grey asphalt 6a6e6a and the rooftops grey concrete (both OK),
+  but it has: green garden patches on every roof (top_color 6a8a5a, 4 per platform), moss weeds (5 per station),
+  hanging vines (station edges, bridges, glass stubs, lamp poles), moss clumps on bridges, planters with
+  yellow/pink flowers (2 per station), moss on broken robots, towers and the giant robot. Missing: roads (none
+  at all), broken cars (none), giant robots as buildings (only one lying in the plain at reach + 110). Remove
+  every plant and flower, add road strips on the ground plane between tower blocks and on rooftops, cars, and
+  2-4 standing broken giants as backdrop buildings.
+- [ ] crimson: the 7 ash clouds (flattened spheres, scale y 0.2, 60-160 m fixed, y 30-52) read as big dark slabs
+  when one is near the level; place them at reach + 40..140 and use scale y 0.35.
+- [ ] sniper: slowest clear of the area (35.1 s / 126 throws at level 19); if READER finds it slow, HOLD 2.5 -> 1.5.

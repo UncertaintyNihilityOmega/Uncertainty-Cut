@@ -19,6 +19,16 @@ number always builds the same level, so use `gen.rng` for every random choice (n
   Far scenery = few big parts. Use add_deco (no collision) for anything robots/projectiles do not
   need to touch; add_solid only for trunks, posts, walls near the play space.
 - Lights: no extra OmniLight3D/SpotLight3D (glowing materials instead), except 1 per station max.
+- Backdrop distances come from the level size, never fixed numbers: `reach = Vector2(bs.x, bs.z).length()
+  * 0.5 + 14` from `gen.level_bounds()`, and every big or floating piece stands at reach + its own half
+  size + a margin (a fixed 30-150 m puts it among the stations of an 8-island level). (REVIEW P1-P4: dunes;
+  P5-P9: fjord, reef, foundry, urban)
+- Buildings stand on a flat footing (user rule, PLAN 1.7): on the flat ground plane or a station top, or on
+  a stone base that reaches below the lowest point of a slope under it; never floating, never cut into a
+  hill, headland or mountain. Check placements against the other backdrop pieces. (REVIEW P5-P9: cherry
+  pagoda floated 6 m, fjord domes could land on headlands)
+- Long thin glowing pieces (streaks, strips) far away read as lines across the view: give them width
+  (>= 3 m at 100+ m), lay them flat on the surface they belong to, glow <= 2. (REVIEW P5-P9: crimson lava)
 
 ## Rules (encounters)
 - `setup(st, gen)` builds props and spawns robots; robots must stand on a floor (checker tests it).

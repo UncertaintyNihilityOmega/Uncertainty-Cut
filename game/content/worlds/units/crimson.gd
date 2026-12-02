@@ -260,25 +260,47 @@ func _volcano(gen: LevelGen, c: Vector3, sea_y: float, reach: float) -> void:
 	var rb := 100.0
 	var rt := 15.0
 	var base := Vector3(c.x + cos(a) * (reach + 150.0), sea_y, c.z + sin(a) * (reach + 150.0))
-	var cone := Mk.cyl(rb, h, Color("2a2224"), base + Vector3.UP * h * 0.5, Vector3.ZERO, rt, 14, 0.0, 0.95, 0.0)
+	var sides := 24
+	var cone := Mk.cyl(rb, h, Color("2a2224"), base + Vector3.UP * h * 0.5, Vector3.ZERO, rt, sides, 0.0, 0.95, 0.0)
 	cone.name = "Volcano"
 	gen.add_deco(cone)
-	var crater := Mk.glowing(Mk.cyl(rt + 0.5, 2.0, EMBER, base + Vector3.UP * (h + 0.2), Vector3.ZERO, -1.0, 14), Color("ff7a2a"), 3.4)
+	var crater := Mk.glowing(Mk.cyl(rt + 0.5, 2.0, EMBER, base + Vector3.UP * (h + 0.2), Vector3.ZERO, -1.0, sides), Color("ff7a2a"), 3.4)
 	crater.name = "Crater"
 	gen.add_deco(crater)
-	# lava streaks run down the slope on the side facing the level
-	var tilt := rad_to_deg(atan2(rb - rt, h))
-	var slope_len := Vector2(rb - rt, h).length()
+	# Lava flows on the side facing the level (REVIEW P5-P9: the old 0.6 m wide fins read as thin
+	# lines across the view). Each flow is 4 flat segments lying on the slope (box x = slope normal,
+	# y = down the slope, z = across), widening from 3 m at the crater to ~8 m at the foot, with a
+	# small wander, then a flat tongue and a pool on the black soil at the foot.
+	var ap := cos(PI / sides)   # facet centres sit at radius * ap
+	var tilt := atan2((rb - rt) * ap, h)
+	var nrm := Vector3(h, (rb - rt) * ap, 0).normalized()
+	var slope_len := Vector2((rb - rt) * ap, h).length()
+	var lava := Color("ff5a1a")
 	for k in 4:
-		var pivot := Node3D.new()
-		pivot.position = base
-		pivot.rotation.y = -(a + PI) + (k - 1.5) * 0.35
-		gen.add_deco(pivot)
-		var streak := Mk.glowing(Mk.box(Vector3(2.0, slope_len * r.randf_range(0.5, 0.8), 0.6), Color("ff6a1a")), Color("ff6a1a"), 2.2)
-		# on the +x side of the pivot the slope climbs toward -x
-		streak.position = Vector3((rb + rt) * 0.5 + 0.7, h * 0.5, 0)
-		streak.rotation_degrees = Vector3(0, 0, tilt)
-		pivot.add_child(streak)
+		var yaw := -(a + PI) + (k - 1.5) * 0.4 + r.randf_range(-0.08, 0.08)
+		var t0 := 0.0
+		for s in 4:
+			var t1 := (s + 1) / 4.0
+			yaw += r.randf_range(-0.05, 0.05)
+			var tc := (t0 + t1) * 0.5
+			var w := lerpf(3.0, 8.0, tc) * r.randf_range(0.8, 1.15)
+			var seg := Mk.glowing(Mk.box(Vector3(1.2, slope_len * (t1 - t0) + 1.5, w), lava), lava, 1.7)
+			var turn := Basis(Vector3.UP, yaw)
+			seg.transform = Transform3D(turn * Basis(Vector3.BACK, tilt), base + turn * (Vector3((rt + (rb - rt) * tc) * ap, h * (1.0 - tc), 0) + nrm * 0.3))
+			seg.set_meta("lava", true)
+			gen.add_deco(seg)
+			t0 = t1
+		# the flow spreads out on the ground at the foot
+		var turn := Basis(Vector3.UP, yaw)
+		var tongue_len := r.randf_range(14.0, 26.0)
+		var tongue := Mk.glowing(Mk.box(Vector3(tongue_len, 0.4, r.randf_range(7.0, 10.0)), lava), lava, 1.5)
+		tongue.transform = Transform3D(turn, base + turn * Vector3(rb * ap + tongue_len * 0.5 - 2.0, 0.15, 0))
+		tongue.set_meta("lava", true)
+		gen.add_deco(tongue)
+		var pool := Mk.glowing(Mk.cyl(r.randf_range(6.0, 9.0), 0.4, lava, Vector3.ZERO, Vector3.ZERO, -1.0, 12), lava.darkened(0.1), 1.4)
+		pool.transform = Transform3D(turn * Basis.from_scale(Vector3(1.0, 1.0, 0.6)), base + turn * Vector3(rb * ap + tongue_len, 0.15, 0))
+		pool.set_meta("lava", true)
+		gen.add_deco(pool)
 	for k in 3:
 		var puff := Mk.sphere(r.randf_range(9.0, 14.0), Color(0.22, 0.14, 0.17, 0.8), base + Vector3(r.randf_range(-6, 6), h + 12.0 + k * 10.0, r.randf_range(-6, 6)), 10, 0.1)
 		puff.scale = Vector3(1.0, 0.7, 1.0)

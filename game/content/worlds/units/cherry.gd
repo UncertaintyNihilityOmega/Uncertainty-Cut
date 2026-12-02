@@ -175,13 +175,24 @@ func build_backdrop(gen: LevelGen) -> void:
 	floor_mi.position = Vector3(c.x, sea_y, c.z)
 	gen.add_deco(floor_mi)
 	# hills of giant blossom trees in a far ring
+	var pagoda_hill := r.randi() % 12
+	var pa := 0.0
 	for i in 12:
 		var a := i * TAU / 12.0 + r.randf_range(-0.12, 0.12)
 		var d := r.randf_range(110.0, 180.0)
 		var rad := r.randf_range(32.0, 52.0)
+		d = maxf(d, reach + 80.0 + rad)   # outside the gate (reach + 55, 22 m half width)
 		var hill := Mk.sphere(rad, Mk.vary(Color("86b868"), r, 0.05), Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d), 10)
 		hill.scale = Vector3(1.0, 0.3, 1.0)
 		gen.add_deco(hill)
+		if i == pagoda_hill:
+			# the pagoda on this hill's crown, on a stone plinth sunk 1 m into it (PLAN 1.7: never
+			# floating; the crown drops < 0.3 m under the 15 m plinth). No trees on this hill.
+			pa = a
+			var crown := Vector3(c.x + cos(a) * d, sea_y + rad * 0.3, c.z + sin(a) * d)
+			gen.add_deco(Mk.box(Vector3(15.0, 2.0, 15.0), Color("b9b2a8"), crown))
+			_pagoda(gen, crown + Vector3.UP * 1.0)
+			continue
 		for k in 2:
 			var off := Vector2(r.randf_range(-0.5, 0.5), r.randf_range(-0.5, 0.5)) * rad
 			var top := sea_y + rad * 0.3 * sqrt(maxf(0.0, 1.0 - off.length_squared() / (rad * rad)))
@@ -191,9 +202,7 @@ func build_backdrop(gen: LevelGen) -> void:
 		var a := r.randf() * TAU
 		var d := reach + r.randf_range(12.0, 70.0)
 		_big_tree(gen, Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d), r.randf_range(2.2, 3.4))
-	# a pagoda on a far hill and a great red gate on the plain
-	var pa := r.randf() * TAU
-	_pagoda(gen, Vector3(c.x + cos(pa) * (reach + 120.0), sea_y + 6.0, c.z + sin(pa) * (reach + 120.0)))
+	# a great red gate on the plain, away from the pagoda's hill
 	var ga := pa + r.randf_range(1.6, 3.0)
 	_gate(gen, Vector3(c.x + cos(ga) * (reach + 55.0), sea_y, c.z + sin(ga) * (reach + 55.0)), -(ga + PI * 0.5))
 	# pale pink clouds

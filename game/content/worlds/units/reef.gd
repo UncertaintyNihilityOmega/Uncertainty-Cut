@@ -163,6 +163,10 @@ func build_backdrop(gen: LevelGen) -> void:
 	var r := gen.rng
 	var c := gen.center_of_level()
 	var sea_y := gen.kill_y - 6.0
+	# everything that floats at island height stays outside this (REVIEW P5-P9: fixed 30-95 m
+	# distances put jellies, coral islands and manta orbits among the stations of big levels)
+	var bs := gen.level_bounds().size
+	var reach := Vector2(bs.x, bs.z).length() * 0.5 + 14.0
 	# the sea of clouds: a warm floor plane and big flattened white-pink puffs on it
 	var floor_pl := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
@@ -189,7 +193,7 @@ func build_backdrop(gen: LevelGen) -> void:
 	# giant jellyfish balloons: glowing domes with trailing tentacles, bobbing
 	for i in 9:
 		var a := i * TAU / 9.0 + r.randf_range(-0.25, 0.25)
-		var d := r.randf_range(38.0, 95.0)
+		var d := maxf(r.randf_range(38.0, 95.0), reach + r.randf_range(10.0, 45.0))
 		var jelly := Spinner.new(Vector3.ZERO, r.randf_range(0.8, 2.0))
 		jelly.bob_speed = r.randf_range(0.35, 0.7)
 		jelly.position = Vector3(c.x + cos(a) * d, r.randf_range(-4.0, 24.0), c.z + sin(a) * d)
@@ -198,7 +202,7 @@ func build_backdrop(gen: LevelGen) -> void:
 	# floating coral islands with spires
 	for i in 8:
 		var a := r.randf() * TAU
-		var d := r.randf_range(35.0, 80.0)
+		var d := maxf(r.randf_range(35.0, 80.0), reach + r.randf_range(8.0, 40.0))
 		var isl := Spinner.new(Vector3.ZERO, r.randf_range(0.3, 0.8))
 		isl.position = Vector3(c.x + cos(a) * d, r.randf_range(-8.0, 12.0), c.z + sin(a) * d)
 		gen.add_deco(isl)
@@ -215,7 +219,7 @@ func build_backdrop(gen: LevelGen) -> void:
 	# manta gliders circling slowly
 	for i in 5:
 		var a := r.randf() * TAU
-		var d := r.randf_range(30.0, 80.0)
+		var d := maxf(r.randf_range(30.0, 80.0), reach + 34.0)   # orbit radius <= 26 m
 		var orbit := Spinner.new(Vector3(0, r.randf_range(0.08, 0.16) * (1.0 if i % 2 == 0 else -1.0), 0))
 		orbit.position = Vector3(c.x + cos(a) * d, r.randf_range(-6.0, 20.0), c.z + sin(a) * d)
 		gen.add_deco(orbit)
@@ -224,7 +228,7 @@ func build_backdrop(gen: LevelGen) -> void:
 	var spot_cols: Array[Color] = [Color("7be8ff"), Color("ff9ae0"), Color("b8ffcf")]
 	for i in 36:
 		var a := r.randf() * TAU
-		var d := r.randf_range(45.0, 170.0)
+		var d := maxf(r.randf_range(45.0, 170.0), reach + r.randf_range(2.0, 60.0))
 		var rad := 0.5 if i % 3 == 0 else (0.8 if i % 3 == 1 else 1.2)
 		var col := spot_cols[i % spot_cols.size()]
 		var sp := Mk.glowing(Mk.sphere(rad, col, Vector3(c.x + cos(a) * d, r.randf_range(sea_y + 1.0, 18.0), c.z + sin(a) * d), 6), col, 2.2)

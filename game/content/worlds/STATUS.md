@@ -14,6 +14,7 @@
 
 ## Reviews
 - 2026-11-29 01:00: REVIEW P1-P4 — All 11 units pass (only FAIL is weapons/gearsaw parse, other area). Fixed: rush plans sub-waves first and caps threat at 1.6x (+1 cheapest) and no longer drops the next wave at once on a lone robot (check asserts cap); lift HOLD 6->4 s; lift/scrap_tower held robots wake when hit; canopy fog 0.012->0.008 darker (check uses a range); greenhouse always covers every spawn point. Barrels kept (falloff ~1.6-2 dmg). Open: boss guards past lvl 20, dunes backdrop distances from level_bounds. 2 new BRIEF rules (minimums inside budget; holds <=4 s, wake on hit). v0.7 blockers listed in REVIEW.md (boss every=1 vs rush every=5, node budget per island, lift/barrels caps).
+- 2026-12-02 05:37: REVIEW P5-P9 — Fixed: crimson lava streaks (fins -> flat flows + ground pools), cherry floating pagoda (now on a hill on a plinth), fjord domes off headlands, reef/foundry/fjord/urban backdrop distances from reach. Foundry readable. 3 BRIEF rules. REVIEW.md: urban vs PLAN 1.7 (plants/flowers, no roads/cars/giants), crimson ash clouds, sniper pace. Only FAILs: 'no floor under' from robot.gd flyer change + check.gd _check_floor (REQUESTS.md).
 
 ## Log
 - gold units verdant, wave built by the Organizer (P0)
@@ -37,3 +38,4 @@
 - 2026-11-30 08:22 done WRITE P7: reef (biome): check passes, DATA jelly 9, clouds 30, spires 24, spots 36, nodes ~3100 (max 3274 at level 31). Sun disc direction not visually verified.
 - 2026-11-30 08:23 claim P8
 - 2026-11-30 08:27 done WRITE P8: foundry: biome + check pass (levels 36/45, 0 FAIL). 4-station level ~3450 nodes (limit 3500). Reviewer: eyeball brightness/robot readability in a screenshot; the molten pit plane is emissive 0.9.
+- 2026-12-02 05:37 done REVIEW P5-P9: Fixed: crimson lava streaks (fins -> flat flows + ground pools), cherry floating pagoda (now on a hill on a plinth), fjord domes off headlands, reef/foundry/fjord/urban backdrop distances from reach. Foundry readable. 3 BRIEF rules. REVIEW.md: urban vs PLAN 1.7 (plants/flowers, no roads/cars/giants), crimson ash clouds, sniper pace. Only FAILs: 'no floor under' from robot.gd flyer change + check.gd _check_floor (REQUESTS.md).

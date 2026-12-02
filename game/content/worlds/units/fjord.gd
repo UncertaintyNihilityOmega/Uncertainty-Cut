@@ -185,21 +185,39 @@ func build_backdrop(gen: LevelGen) -> void:
 		var d := r.randf_range(130.0, 190.0)
 		var h := r.randf_range(60.0, 130.0)
 		var rb := r.randf_range(28.0, 55.0)
+		d = maxf(d, reach + 95.0 + rb)   # outside the headlands (up to reach + 90) and the domes
 		var base := Vector3(c.x + cos(a) * d, sea_y - 2.0, c.z + sin(a) * d)
 		var m := Mk.cone(rb, h, Mk.vary(ROCK_DARK, r, 0.05), base + Vector3.UP * h * 0.5, Vector3.ZERO, 5)
 		m.set_meta("fjord", "mountain")
 		gen.add_deco(m)
 		gen.add_deco(Mk.cone(rb * 0.4, h * 0.38, SNOW, base + Vector3.UP * (h - h * 0.19), Vector3.ZERO, 5))
 	# rocky headlands with pine forests, outside the level
+	var heads: Array = []   # [foot position, footprint radius]
 	for i in 6:
 		var a := r.randf() * TAU
 		var d := reach + r.randf_range(12.0, 60.0)
-		_headland(gen, Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d), r.randf_range(14.0, 20.0))
-	# geothermal greenhouse domes on the shore, glowing warm orange
+		var hp := Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d)
+		var hr := r.randf_range(14.0, 20.0)
+		_headland(gen, hp, hr)
+		heads.append([hp, hr * 1.5])
+	# geothermal greenhouse domes on the flat frozen sea, glowing warm orange; never on a
+	# headland slope (PLAN 1.7: buildings stand on a flat footing). 10 tries, else skipped.
 	for i in 4:
-		var a := r.randf() * TAU
-		var d := reach + r.randf_range(8.0, 50.0)
-		_dome(gen, Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d), r.randf_range(6.0, 10.0))
+		var rad := r.randf_range(6.0, 10.0)
+		var dp := Vector3.INF
+		for t in 10:
+			var a := r.randf() * TAU
+			var d := reach + r.randf_range(8.0, 50.0)
+			var q := Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d)
+			var clear := true
+			for hd in heads:
+				if q.distance_to(hd[0]) < float(hd[1]) + rad * 1.25 + 2.0:
+					clear = false
+			if clear:
+				dp = q
+				break
+		if dp != Vector3.INF:
+			_dome(gen, dp, rad)
 	_aurora(gen, c)
 	_snow(gen, c, bs)
 	# a pale moon, low in the sky

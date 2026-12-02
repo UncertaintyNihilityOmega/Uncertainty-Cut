@@ -272,7 +272,7 @@ func build_backdrop(gen: LevelGen) -> void:
 	for i in 22:
 		var a := i * TAU / 22.0 + r.randf_range(-0.1, 0.1)
 		var w := r.randf_range(14.0, 28.0)
-		var d := r.randf_range(130.0, 230.0)
+		var d := maxf(r.randf_range(130.0, 230.0), reach + w + r.randf_range(50.0, 90.0))   # behind the near ring
 		var h := rise + r.randf_range(30.0, 80.0)
 		_tower(gen, Vector3(c.x + cos(a) * d, sea_y, c.z + sin(a) * d), w, r.randf_range(14.0, 26.0), h, false)
 	# a fallen giant robot, half buried in the plain
