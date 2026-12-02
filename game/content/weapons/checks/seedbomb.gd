@@ -232,6 +232,40 @@ func _layers(c, lvl: Level, st: Station) -> Array:
 	print("DATA seedbomb layers: Bloom %s (%.1f s), splash life %.1f s, slowed %s, alive after 4 s %d, mastered %s aura %.2f / %.1f m / %.1f s, 5th throw made %d bursts" % [bloom, left, life, slowed, alive, mastered, aura, rad, every, bursts])
 	if bursts != 5:
 		errs.append("with Gardener the 5th seed bomb made %d bursts (expected 5: the bomb and 4 small ones)" % bursts)
+	# Gardener +10% damage to splash areas, and the splash reads the engine keys
+	await _wipe_splashes(c, lvl)
+	_park(lvl)
+	var m: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -2.0)))
+	m.active = false
+	m.set_physics_process(false)
+	m.max_hp = 99.0
+	m.hp = 99.0
+	await c.frames(3)
+	w._splash(m.global_position, 3.0, 1.0)
+	var sp_m: Node = _splashes(lvl)[0]
+	var tick_m: float = sp_m.tick_damage
+	await c.frames(40)
+	var lost_m: float = 99.0 - m.hp   # one tick at 0.5 s
+	await _wipe_splashes(c, lvl)
+	var saved_buffs: Dictionary = Save.data["mastery_buffs"].duplicate(true)
+	Save.data["mastery_buffs"] = {}
+	w._splash(m.global_position, 3.0, 1.0)
+	var tick_plain: float = _splashes(lvl)[0].tick_damage
+	await _wipe_splashes(c, lvl)
+	Skills.add_buff("TestKeys", 30.0, {"area_size": 1.2, "splash_duration": 1.5})
+	w._splash(m.global_position, 3.0, 1.0)
+	var sp_k: Node = _splashes(lvl)[0]
+	var rad_k: float = sp_k.radius
+	var life_k: float = sp_k.life
+	Skills.remove_buff("TestKeys")
+	Save.data["mastery_buffs"] = saved_buffs
+	print("DATA seedbomb Gardener splash: tick %.2f vs %.2f without (x%.2f), scout lost %.2f, with area_size 1.2 / splash_duration 1.5: radius %.2f life %.2f" % [tick_m, tick_plain, tick_m / maxf(tick_plain, 0.001), lost_m, rad_k, life_k])
+	if absf(tick_m / maxf(tick_plain, 0.001) - 1.1) > 0.01:
+		errs.append("Gardener splash tick x%.2f of the plain tick (expected 1.1)" % (tick_m / maxf(tick_plain, 0.001)))
+	if absf(lost_m - 1.1) > 0.15:
+		errs.append("a scout in a mastered splash lost %.2f on its first tick (expected 1.1)" % lost_m)
+	if absf(rad_k - 3.6) > 0.05 or absf(life_k - 4.5) > 0.05:
+		errs.append("splash ignores area_size / splash_duration (radius %.2f life %.2f, expected 3.6 / 4.5)" % [rad_k, life_k])
 	await _wipe_splashes(c, lvl)
 	_clear(lvl)
 	return errs

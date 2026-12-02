@@ -337,6 +337,15 @@ func _layers(c, lvl: Level) -> Array:
 		errs.append("Mastery did not give a permanent Evergreen (mastered %s, left %s)" % [mastered, perm])
 	if absf(mv2 - 1.1) > 0.01:
 		errs.append("Evergreen move speed x%.2f (expected 1.1)" % mv2)
+	var wsize := Skills.mult("weapon_size")
+	if wsize < 1.1 - 0.001:
+		errs.append("Evergreen weapon size x%.2f (expected 1.1)" % wsize)
+	lvl.thrower._next_ok = 0.0
+	var big: Array = lvl.thrower.throw_toward(lvl.player_eye() + Vector3(0, 30, -5))
+	var psize: float = big[0].size_mult if big.size() > 0 else 0.0
+	print("DATA leafrang Evergreen: weapon size x%.2f, thrown leafrang size x%.2f" % [wsize, psize])
+	if psize < 1.09:
+		errs.append("the mastered leafrang is not bigger (size x%.2f, expected 1.1)" % psize)
 	var turns5: float = await _turns(c, lvl)
 	print("DATA leafrang layers: Tailwind %s (move %.2f proj %.2f, %.1f s), launch speed %.1f -> %.1f (x%.2f), 12th line turns %.2f -> %.2f after mastery, Evergreen move x%.2f" % [tail, mv, ps, left, base, fast, fast / base, turns3, turns5, mv2])
 	if turns5 < 4.5 or turns5 > 5.4:

@@ -197,6 +197,32 @@ func _layers(c, lvl: Level) -> Array:
 	print("DATA sunstar layers: Halo %s (%.1f s, aura %.2f, scout 2 m away lost %.2f), lifetime %d mastered %s attack x%.2f, storm %.2f s" % [halo, left, near_mult, aura, Skills.lifetime_kills("sunstar"), mastered, atk, storm_s])
 	if absf(storm_s - 3.0) > 0.2:
 		errs.append("the mastered Star Storm lasts %.2f s (expected 3.0)" % storm_s)
+	# Sunlit: the Halo is permanent and 4.5 m wide; no sunstar needed (another weapon in hand)
+	Save.data.loadout = ["kunai", "", ""]
+	_park(lvl)
+	var right2: Vector3 = lvl.thrower.facing().cross(Vector3.UP).normalized()
+	var near: Robot = st.spawn_robot("scout", lvl.player.global_position + right2 * 4.0)
+	var far: Robot = st.spawn_robot("scout", lvl.player.global_position - right2 * 5.2)
+	for r in [near, far]:
+		r.active = false
+		r.set_physics_process(false)
+		r.max_hp = 99.0
+		r.hp = 99.0
+	await c.frames(3)
+	var t2 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t2 < 2300:
+		await c.frames(5)
+	var lost_near: float = 99.0 - near.hp
+	var lost_far: float = 99.0 - far.hp
+	var ring: Node = lvl.shots_root.get_node_or_null("SunHalo")
+	print("DATA sunstar Sunlit halo: scout 4 m away lost %.2f in 2.3 s, scout 5.2 m away lost %.2f, ring node %s, Halo buff %s" % [lost_near, lost_far, ring != null, Skills.has_buff("Halo")])
+	if lost_near < 0.9:
+		errs.append("mastered Halo: a scout 4 m away lost %.2f hp in 2.3 s (expected 1.0)" % lost_near)
+	if lost_far > 0.01:
+		errs.append("mastered Halo reached a scout 5.2 m away (lost %.2f; radius is 4.5 m)" % lost_far)
+	if ring == null:
+		errs.append("mastered Halo built no ring node")
+	Save.data.loadout = ["sunstar", "", ""]
 	await c.frames(10)
 	_clear(lvl)
 	return errs

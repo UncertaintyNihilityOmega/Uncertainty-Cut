@@ -39,7 +39,7 @@ func _init() -> void:
 	skill_text = "Every 30 attacks: 2 s storm, double throw speed, stars cut 3 robots. Every 60 hits: 20 s of Halo, a sun aura hurts robots near you."
 	mastery_kills = 200
 	mastery_name = "Sunlit"
-	mastery_text = "+10% attack speed for good; Star Storm lasts 3 s."
+	mastery_text = "+10% attack speed, Storm 3 s, Halo for good and 1.5x bigger."
 
 
 func build_mesh() -> Node3D:
@@ -65,13 +65,75 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 		return   # hits on enemy bolts never count
 	Fx.sparks(h.pos, color, 5, 3.5)
 	# Surge "Halo": every 60 hits (a piercing star counts one hit per robot)
-	if Skills.every(Skills.count(id, "hits"), HALO_EVERY):
+	if Skills.every(Skills.count(id, "hits"), HALO_EVERY) and not Skills.has_mastery(id):   # mastered: the Halo is permanent
 		Skills.add_buff("Halo", HALO_SECS, {"aura_damage": 0.5, "aura_radius": 3.0, "aura_every": 1.0}, HALO_COLOR)
 		Audio.play("charge", h.pos, -4.0)
 
 
 func on_mastery() -> void:
 	Skills.add_mastery_buff(mastery_name, {"attack_speed": 1.1}, HALO_COLOR)
+	Skills.remove_buff("Halo")   # the permanent ring (mastery_tick) takes over
+
+
+# ---------------------------------------------------------------- Sunlit: the permanent Halo
+## After the Mastery the Halo needs no weapon and no 60 hits: mastery_tick keeps one reusable ring under
+## the player that hurts every robot within 4.5 m once a second (radius x area_size, damage x area_damage).
+## Kills by the aura count for the Sunstar (hit "weapon" = its id).
+func mastery_tick(lvl: Level, dt: float) -> void:
+	if lvl == null or lvl.player == null or lvl.shots_root == null:
+		return
+	var halo: SunHalo = lvl.shots_root.get_node_or_null("SunHalo") as SunHalo
+	if halo == null:
+		halo = SunHalo.new()
+		halo.name = "SunHalo"
+		halo.setup(id, HALO_COLOR)
+		lvl.shots_root.add_child(halo)
+	halo.step(lvl, dt)
+
+
+class SunHalo extends Node3D:
+	const EVERY := 1.0            # s between pulses (real time)
+	const DAMAGE := 0.5
+	const RADIUS := 4.5           # m (the Halo's 3 m x 1.5)
+	var wid := ""
+	var tint := Color.WHITE
+	var ring: MeshInstance3D
+	var _t := 0.0
+	var _idle := 0.0
+
+	func setup(weapon_id: String, color: Color) -> void:
+		wid = weapon_id
+		tint = color
+		ring = Mk.torus(0.97, 1.0, color, Vector3.ZERO, Vector3.ZERO, 1.5)
+		add_child(ring)
+		visible = false
+
+	func step(lvl: Level, dt: float) -> void:
+		_idle = 0.0
+		var rad := RADIUS * Skills.mult("area_size")
+		global_position = lvl.player_feet() + Vector3.UP * 0.08
+		ring.scale = Vector3(rad, 1.0, rad)
+		visible = true
+		_t += dt
+		if _t < EVERY:
+			return
+		_t -= EVERY
+		Fx.burst(global_position + Vector3.UP * 0.3, tint, rad, 0.3)
+		var at := lvl.player.global_position
+		var dmg := DAMAGE * Skills.mult("area_damage")
+		for r in lvl.robots_near(at, rad):
+			if not is_instance_valid(r) or r.dead or r.global_position.distance_to(at) > rad:
+				continue
+			r.take_hit({"pos": r.global_position + Vector3.UP, "dir": (r.global_position - at).normalized(),
+				"normal": Vector3.UP, "damage": dmg, "knockback": 0.0, "weakspot": false, "armor": 1.0,
+				"part": null, "robot": r, "projectile": null, "killed": false, "sharp": false, "weapon": wid})
+
+	## No mastery_tick for a moment (Mastery off, level over): the ring hides itself.
+	func _process(dt: float) -> void:
+		_idle += dt
+		if _idle > 0.25:
+			visible = false
+
 
 
 func _storm_ms() -> int:

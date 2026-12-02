@@ -46,7 +46,7 @@ func _init() -> void:
 	skill_text = "Every 4th attack: a wound-up mallet, 50% bigger, double shove, shakes the floor. Every 25 hits: 20 s of Mainspring, every mallet is wound up."
 	mastery_kills = 200
 	mastery_name = "Tick-Tock"
-	mastery_text = "+10% damage for good; Overwind every 3rd attack."
+	mastery_text = "+10% damage, knockback and projectile miss; Overwind every 3rd attack."
 
 
 func build_mesh() -> Node3D:
@@ -122,7 +122,7 @@ func _every() -> int:
 
 
 func on_mastery() -> void:
-	Skills.add_mastery_buff(mastery_name, {"damage": 1.1}, SPRING_COLOR)
+	Skills.add_mastery_buff(mastery_name, {"damage": 1.1, "knockback": 1.1, "miss_projectile": 0.1}, SPRING_COLOR)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:

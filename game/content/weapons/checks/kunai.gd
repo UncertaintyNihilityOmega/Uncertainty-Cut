@@ -129,6 +129,43 @@ func run(c) -> Array:
 		errs.append("the 2.5 m wide throw hit without homing (%.2f): the homing test proves nothing" % missed_dmg)
 	if homed <= 0.0:
 		errs.append("with Projectile Control a kunai thrown 2.5 m wide did not home into the scout")
+	# Projectile Control fix (playtest A6): 10 kunai thrown 30 deg off a Drone all hit it, on a weak spot;
+	# a seed bolt (is_projectile) close by is never chased
+	_clear(lvl)
+	_park(lvl)
+	Skills.add_buff("Projectile Control", 60.0, {"homing": 2.0}, Color("7fd8ff"))
+	var drone: Robot = st.spawn_robot("drone", st.to_world(Vector3(0, 0, -0.5)))
+	drone.active = false
+	drone.set_physics_process(false)
+	drone.max_hp = 999.0
+	drone.hp = 999.0
+	var bolt: Robot = st.spawn_robot("scout", st.to_world(Vector3(1.2, 0, 3.0)))
+	bolt.is_projectile = true
+	bolt.active = false
+	bolt.set_physics_process(false)
+	bolt.max_hp = 999.0
+	bolt.hp = 999.0
+	await c.frames(3)
+	var hand2: Vector3 = lvl.thrower.hand.global_position
+	var to_d: Vector3 = drone.global_position + Vector3.UP * 1.0 - hand2
+	var off: Vector3 = hand2 + to_d.rotated(Vector3.UP, deg_to_rad(30.0))
+	var landed := 0
+	var weak := 0
+	for i in 10:
+		var hb: float = drone.hp
+		await _throw(c, lvl, off, 80)
+		var dealt: float = hb - drone.hp
+		if dealt > 0.0:
+			landed += 1
+		if dealt >= w.damage * 1.9:
+			weak += 1
+	print("DATA kunai homing: %d of 10 kunai 30 deg off a Drone hit it, %d on a weak spot, bolt hp %.2f" % [landed, weak, bolt.hp])
+	if landed < 10:
+		errs.append("Projectile Control: only %d of 10 kunai thrown 30 deg off a Drone hit it" % landed)
+	if weak < 8:
+		errs.append("Projectile Control: only %d of 10 homing kunai hit the Drone's weak spot" % weak)
+	if bolt.hp < 998.9:
+		errs.append("a homing kunai chased an enemy bolt (hp %.2f)" % bolt.hp)
 	_clear(lvl)
 	await c.free_level(lvl)
 	return errs

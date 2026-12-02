@@ -54,7 +54,7 @@ func _init() -> void:
 	skill_text = "Every 5th attack: 2 small bombs. Every 15 kills: 20 s of Bloom Season, pollen splashes last 6 s and slow robots."
 	mastery_kills = 200
 	mastery_name = "Gardener"
-	mastery_text = "A pollen aura hurts robots near you; Brood sheds 4 bombs."
+	mastery_text = "A pollen aura, Brood sheds 4 bombs, +10% damage to splash areas."
 
 
 func build_mesh() -> Node3D:
@@ -131,11 +131,11 @@ func _splash(at: Vector3, radius: float, tick_damage: float) -> void:
 	if not hit.is_empty():
 		floor_y = float(hit.position.y)
 	var sp := Splash.new()
-	sp.radius = radius
+	sp.radius = radius * Skills.mult("area_size")   # engine keys: area_size, area_damage, splash_duration
 	sp.bloom = Skills.has_buff("Bloom Season")
-	sp.life = BLOOM_TIME if sp.bloom else SPLASH_TIME
+	sp.life = (BLOOM_TIME if sp.bloom else SPLASH_TIME) * Skills.mult("splash_duration")
 	sp.every = SPLASH_EVERY
-	sp.tick_damage = tick_damage
+	sp.tick_damage = tick_damage * Skills.mult("area_damage")
 	sp.weapon_id = id
 	sp.tint = SPLASH_COLOR
 	lvl.shots_root.add_child(sp)
@@ -223,7 +223,7 @@ func on_any_kill(_r: Robot, by: String) -> void:
 
 
 func on_mastery() -> void:
-	Skills.add_mastery_buff(mastery_name, {"aura_damage": 0.3, "aura_radius": 2.5, "aura_every": 2.0}, BLOOM_COLOR)
+	Skills.add_mastery_buff(mastery_name, {"aura_damage": 0.3, "aura_radius": 2.5, "aura_every": 2.0, "area_damage": 1.1}, BLOOM_COLOR)
 
 
 func on_skill_throw(_t: Thrower, shots: Array, _target: Vector3) -> void:

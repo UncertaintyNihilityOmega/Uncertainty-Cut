@@ -162,6 +162,15 @@ func _layers(c, lvl: Level) -> Array:
 		errs.append("Mastery did not give a permanent Tick-Tock (mastered %s, left %s)" % [mastered, perm])
 	if absf(dmg - 1.1) > 0.01:
 		errs.append("Tick-Tock damage x%.2f (expected 1.1)" % dmg)
+	var kb := Skills.mult("knockback")
+	var miss := Skills.miss_chance(true)
+	print("DATA mallet Tick-Tock: knockback x%.2f, projectile miss %.2f, physical miss %.2f" % [kb, miss, Skills.miss_chance(false)])
+	if absf(kb - 1.1) > 0.01:
+		errs.append("Tick-Tock knockback x%.2f (expected 1.1)" % kb)
+	if miss < 0.1 - 0.001 or miss > 0.1 + 0.001:
+		errs.append("Tick-Tock projectile miss chance %.2f (expected 0.10)" % miss)
+	if Skills.miss_chance(false) > 0.001:
+		errs.append("Tick-Tock gave a physical miss chance (%.2f)" % Skills.miss_chance(false))
 	Skills.put("mallet", "throws", 2)
 	var third := _wound(lvl)
 	Skills.put("mallet", "throws", 3)

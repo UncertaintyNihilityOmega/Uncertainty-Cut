@@ -69,6 +69,87 @@ func on_mastery() -> void:
 	Skills.add_mastery_buff(mastery_name, NINJA_MULTS, NINJA_COLOR)
 
 
+# ---------------------------------------------------------------- Projectile Control (homing)
+## The engine homing (Projectile._homing) chases the NEAREST robot's chest, enemy bolts included, and
+## orbits small robots. The kunai takes it over (playtest A6): it picks real robots only (never
+## is_projectile), the one it points at best, aims at the robot's weak spot (its chest when it has
+## none) and steers harder the closer it gets, then locks on, so a Drone or a Mite is hit.
+const HOME_RATE := 14.0      # rad/s far away
+const HOME_NEAR := 8.0       # m: from here the turn rate climbs
+const HOME_LOCK := 2.5       # m: from here the kunai flies straight at the point
+
+
+func on_throw(p: Projectile) -> void:
+	p.data["kh"] = p._homing   # the buff was up when it left the hand
+	p._homing = false          # the engine's own chase stays off for the kunai
+
+
+func on_tick(p: Projectile, dt: float) -> void:
+	if not p.data.get("kh", false) or p.spent or p.stuck or p.age <= 0.08:
+		return
+	var r: Robot = _home_target(p)
+	if r == null:
+		return
+	var aim := _aim_point(r, p.global_position)
+	var to := aim - p.global_position
+	var d := to.length()
+	if d < 0.05:
+		return
+	p.steer_to(aim, HOME_RATE + clampf(HOME_NEAR - d, 0.0, HOME_NEAR) * 6.0, dt)
+	if d < HOME_LOCK:
+		p.vel = to / d * p.vel.length()
+	p.vel.y += p.gravity * dt   # no drop while homing (the engine adds the drop right after)
+
+
+## The locked robot, else the real robot the kunai points at best (angle first, distance as tie-break).
+func _home_target(p: Projectile) -> Robot:
+	var t: Variant = p.data.get("ht", null)
+	if t != null and is_instance_valid(t) and not t.dead:
+		return t
+	var best: Robot = null
+	var bs := INF
+	if Game.level == null or p.vel.length() < 0.1:
+		return null
+	var dir := p.vel.normalized()
+	for r in Game.level.robots():
+		if r.is_projectile:
+			continue
+		var to := Projectile.chest(r) - p.global_position
+		var d := to.length()
+		if d > 40.0 or d < 0.01:
+			continue
+		var score := dir.angle_to(to / d) + d * 0.02
+		if score < bs:
+			bs = score
+			best = r
+	if best:
+		p.data["ht"] = best
+	return best
+
+
+## The weak spot closest to the kunai (a part flagged weakspot), else the chest. The weak collision
+## shapes are listed once per robot.
+func _aim_point(r: Robot, from: Vector3) -> Vector3:
+	if not r.has_meta("kunai_weak"):
+		var list: Array = []
+		for mi in r.parts:
+			for ch in mi.get_children():
+				if ch is Area3D and ch.get_meta("weakspot", false) and ch.get_child_count() > 0:
+					list.append(ch.get_child(0))
+		r.set_meta("kunai_weak", list)
+	var best := Projectile.chest(r)
+	var bd := INF
+	for cs in r.get_meta("kunai_weak"):
+		if not is_instance_valid(cs):
+			continue
+		var at: Vector3 = (cs as Node3D).global_position
+		var d := at.distance_squared_to(from)
+		if d < bd:
+			bd = d
+			best = at
+	return best
+
+
 func build_mesh() -> Node3D:
 	var root := Node3D.new()
 	# leaf blade: two flattened prisms back to back, tip toward -Z

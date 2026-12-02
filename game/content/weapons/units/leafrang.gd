@@ -51,7 +51,7 @@ func _init() -> void:
 	skill_text = "Every 3rd/6th/12th attack: 3 blades, 6 blades, a spinning line. Every 30 hits: 20 s of Tailwind, +20% move speed and projectile speed."
 	mastery_kills = 200
 	mastery_name = "Evergreen"
-	mastery_text = "+10% move speed for good; the 12th-attack line spins 5 times."
+	mastery_text = "+10% move speed and weapon size; the 12th-attack line spins 5 times."
 
 
 func build_mesh() -> Node3D:
@@ -174,7 +174,7 @@ func on_hit(_p: Projectile, h: Dictionary) -> void:
 
 
 func on_mastery() -> void:
-	Skills.add_mastery_buff(mastery_name, {"move_speed": 1.1}, TAIL_COLOR)
+	Skills.add_mastery_buff(mastery_name, {"move_speed": 1.1, "weapon_size": 1.1}, TAIL_COLOR)
 
 
 func on_skill_throw(t: Thrower, shots: Array, _target: Vector3) -> void:
