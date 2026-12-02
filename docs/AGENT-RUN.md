@@ -79,3 +79,6 @@ session for <Pn>. Follow CLAUDE.md." (FIX, REVIEW <Pa>-<Pd>, REVIEW FINAL, READE
 - 2026-12-02 | enemies P5 done (sonnet, 162k, 9 min) | weapons P18 done (sonnet, 156k, 11 min) | worlds REVIEW P10 + LEAD done (opus, 207k, 10 min)
 - 2026-12-02 | weapons WRITE P19 + worlds WRITE P11 (sonnet x2) | 5h 33% wk 17% | none before
 - 2026-12-02 | weapons P19 done (sonnet, 161k, 6.5 min) | weapons WRITE P20 (sonnet) | 5h 47% wk 19% | worlds P11 running
+- 2026-12-02 | worlds P11 done (sonnet, 246k, 15 min) | 20/20 worlds checks
+- 2026-12-02 | weapons P20 done (sonnet, 192k, 10 min) | area 30/31: beehive Swarm flaky only in full-area order
+- 2026-12-02 | weapons WRITE P21 (sonnet) | 5h 65% wk 22% | none running
