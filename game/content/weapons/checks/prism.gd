@@ -3,7 +3,7 @@ extends RefCounted
 ## arc, it gives a shield heart that takes a hit, and (Rainbow Edge) with a full charge the next swing
 ## reaches a scout at 3.4 m for double damage and the robots it scraps charge the next one.
 ## v0.6: the swing is 120 degrees at 2.4 m (a scout 55 degrees off is cut, one at 70 is not); Glint: the
-## 10th hit brings back a broken shield heart; Mastery "Spectrum": damage_taken x0.85 and Rainbow Edge after 4 kills.
+## 10th hit brings back a broken shield heart; Mastery "Spectrum": +15% miss chance, +1 shield heart without the sword, and Rainbow Edge after 4 kills.
 
 
 func _park(lvl: Level) -> void:
@@ -198,8 +198,16 @@ func run(c) -> Array:
 	await _swing(lvl, c)
 	var mastered: bool = Skills.has_mastery("prism")
 	var perm: float = Skills.buff_left("Spectrum")
-	var taken: float = Skills.mult("damage_taken")
+	var taken: float = Skills.miss_chance(false)
+	var taken_p: float = Skills.miss_chance(true)
 	var need_after: int = w._needed()
+	await c.frames(3)
+	var shield_slotted: int = lvl.shield_max
+	Save.data.loadout = ["kunai", "", ""]
+	await c.frames(3)
+	var shield_free: int = lvl.shield_max
+	Save.data.loadout = ["prism", "", ""]
+	await c.frames(3)
 	Skills.put("prism", "charge", 3)
 	var ring3: float = w.skill_progress()
 	var v2: Robot = _at_angle(st, feet, fwd, 0.0, 1.5)
@@ -209,11 +217,13 @@ func run(c) -> Array:
 	await _swing(lvl, c)
 	var charge4: int = Skills.count("prism", "charge")
 	var ring4: float = w.skill_progress()
-	print("DATA prism mastery: lifetime %d mastered %s, Spectrum left %s damage_taken x%.2f, kills needed %d -> %d, ring at 3 kills %.2f, charge after the 4th kill %d (ring %.2f)" % [Skills.lifetime_kills("prism"), str(mastered), str(perm), taken, need_before, need_after, ring3, charge4, ring4])
+	print("DATA prism mastery: lifetime %d mastered %s, Spectrum left %s miss %.2f / %.2f, shield_max %d with the sword slotted and %d with a kunai instead, kills needed %d -> %d, ring at 3 kills %.2f, charge after the 4th kill %d (ring %.2f)" % [Skills.lifetime_kills("prism"), str(mastered), str(perm), taken, taken_p, shield_slotted, shield_free, need_before, need_after, ring3, charge4, ring4])
 	if not mastered or perm != INF:
 		errs.append("Mastery did not give a permanent Spectrum (mastered %s, left %s)" % [str(mastered), str(perm)])
-	if absf(taken - 0.85) > 0.01:
-		errs.append("Spectrum damage_taken is x%.2f (expected 0.85)" % taken)
+	if absf(taken - 0.15) > 0.01 or absf(taken_p - 0.15) > 0.01:
+		errs.append("Spectrum miss chance is %.2f / %.2f (expected 0.15)" % [taken, taken_p])
+	if shield_free < 1 or shield_slotted < shield_free + 1:
+		errs.append("Spectrum shield: shield_max %d with a kunai in the slots (expected 1+), %d with the sword slotted (expected one more)" % [shield_free, shield_slotted])
 	if need_before != 6 or need_after != 4:
 		errs.append("Rainbow Edge needs %d kills before and %d after Mastery (expected 6 and 4)" % [need_before, need_after])
 	if charge4 < 4 or ring4 < 0.99:

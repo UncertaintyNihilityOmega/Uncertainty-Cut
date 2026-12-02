@@ -5,7 +5,7 @@ extends WeaponDef
 ## Skills v0.6:
 ##   Rhythm  "Glint": every 10 hits a broken shield heart comes back at once
 ##   Surge   "Rainbow Edge" (the user's design): after 6 kills the next swing has 3x area and 2x damage
-##   Mastery "Spectrum": +15% miss chance for good, and Rainbow Edge needs only 4 kills
+##   Mastery "Spectrum": +15% miss chance and a permanent shield heart (no weapon needed), and Rainbow Edge needs only 4 kills
 
 const BEAM_TARGETS := 3
 const BEAM_RANGE := 9.0       # metres from the robot that was cut
@@ -21,7 +21,8 @@ const RAINBOW_DAMAGE := 2.0
 const GLINT_EVERY := 10       # hits
 const GLINT_COLOR := Color("9be8ff")
 # mastery: Spectrum
-const SPECTRUM_MULTS := {"damage_taken": 0.85}
+# shield_bonus 1: the heart stays without the sword in a slot (the slotted sword adds its own on top)
+const SPECTRUM_MULTS := {"miss_physical": 0.15, "miss_projectile": 0.15, "shield_bonus": 1}
 const SPECTRUM_COLOR := Color("b48cff")
 const RAINBOW_COLORS := [Color("ff5a5a"), Color("ffb13b"), Color("ffe94d"), Color("6dff7a"), Color("5aa8ff"), Color("b48cff")]
 
@@ -57,7 +58,7 @@ func _init() -> void:
 	skill_text = "Every 10 hits: a broken shield heart returns at once. After 6 kills: the next swing is Rainbow Edge, three times the area and double damage."
 	mastery_kills = 200
 	mastery_name = "Spectrum"
-	mastery_text = "+15% miss chance for good; Rainbow Edge after 4 kills."
+	mastery_text = "+15% miss chance and +1 shield heart for good; Rainbow Edge after 4 kills."
 
 
 # ---------------------------------------------------------------- skill

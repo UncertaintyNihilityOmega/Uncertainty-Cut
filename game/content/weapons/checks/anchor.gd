@@ -1,8 +1,9 @@
 extends RefCounted
 ## An anchor dropped between three scouts: the floor crash must hurt at least two of them.
-## Surge "Deep Anchor": the 15th kill gives damage_taken x0.7 for 20 s and a 3.5 m shockwave (a scout
+## Surge "Deep Anchor": the 15th kill gives +30% miss chance for 20 s and a 3.5 m shockwave (a scout
 ## 3.7 m from the impact is hurt only with the buff; the engine adds 0.5 m slack to every radius).
-## Mastery "Moss Heart": the 200th kill gives damage_taken x0.9 for good and Undertow every 3rd anchor.
+## Mastery "Moss Heart": the 200th kill gives +10% miss chance and +1 shield heart for good and Undertow every 3rd anchor.
+## A direct hit starts the quake at the hit robot's feet: a second scout 2 m away is hurt.
 
 
 func _park(lvl: Level) -> void:
@@ -135,7 +136,8 @@ func run(c) -> Array:
 	var ring14: float = w.skill_progress()
 	await _kill_with_anchor(c, lvl, st, st.to_world(Vector3(0, 0, -3.0)))
 	var kills_now: int = Skills.count("anchor", "kills")
-	var taken: float = Skills.mult("damage_taken")
+	var taken: float = Skills.miss_chance(false)
+	var taken_p: float = Skills.miss_chance(true)
 	var left_d: float = Skills.buff_left("Deep Anchor")
 	# the anchor lands on the aimed floor point: put a scout 3.7 m from it (a first throw lets the floor settle)
 	var aim3: Vector3 = st.to_world(Vector3(0, 0, -2.5))
@@ -155,11 +157,11 @@ func run(c) -> Array:
 	Skills.add_buff("Deep Anchor", w.DEEP_SECS, w.DEEP_MULTS, w.DEEP_COLOR)
 	await _throw_at(c, lvl, aim3)
 	var loss_deep: float = 99.0 - edge.hp
-	print("DATA anchor surge: ring at 14 kills %.2f, kills %d, damage_taken x%.2f, buff %.1f s, scout %.2f m from the impact lost %.2f without the buff and %.2f with it" % [ring14, kills_now, taken, left_d, d_edge, loss_plain, loss_deep])
+	print("DATA anchor surge: ring at 14 kills %.2f, kills %d, miss %.2f / %.2f, buff %.1f s, scout %.2f m from the impact lost %.2f without the buff and %.2f with it" % [ring14, kills_now, taken, taken_p, left_d, d_edge, loss_plain, loss_deep])
 	if kills_now != 15:
 		errs.append("the test kill left %d kills (expected 15)" % kills_now)
-	if absf(taken - 0.7) > 0.01 or left_d > 20.0 or left_d < 15.0:
-		errs.append("the 15th kill gave damage_taken x%.2f for %.1f s (expected 0.7 for 20)" % [taken, left_d])
+	if absf(taken - 0.3) > 0.01 or absf(taken_p - 0.3) > 0.01 or left_d > 20.0 or left_d < 15.0:
+		errs.append("the 15th kill gave miss chance %.2f / %.2f for %.1f s (expected 0.3 for 20)" % [taken, taken_p, left_d])
 	if loss_plain > 0.01:
 		errs.append("a scout %.2f m from the impact was hurt without Deep Anchor (%.2f)" % [d_edge, loss_plain])
 	if loss_deep <= 0.01:
@@ -174,23 +176,57 @@ func run(c) -> Array:
 	await _kill_with_anchor(c, lvl, st, st.to_world(Vector3(0, 0, -3.0)))
 	var mastered: bool = Skills.has_mastery("anchor")
 	var perm: float = Skills.buff_left("Moss Heart")
-	var taken_m: float = Skills.mult("damage_taken")
+	var taken_m: float = Skills.miss_chance(false)
+	var taken_mp: float = Skills.miss_chance(true)
+	await c.frames(3)
+	var shield_max: int = lvl.shield_max
 	var cyc_after: int = w._cycle()
 	Skills.put("anchor", "throws", 2)
 	var ring3: float = w.skill_progress()
 	lvl.thrower._next_ok = 0.0
 	var p3: Projectile = lvl.thrower.throw_toward(st.to_world(Vector3(0, 0, -2.5)))[0]
 	var third: bool = p3.data.get("undertow", false)
-	print("DATA anchor mastery: lifetime %d mastered %s, Moss Heart left %s damage_taken x%.2f, cycle %d -> %d, ring before the 3rd %.2f, 3rd anchor pulls %s" % [Skills.lifetime_kills("anchor"), str(mastered), str(perm), taken_m, cyc_before, cyc_after, ring3, str(third)])
+	print("DATA anchor mastery: lifetime %d mastered %s, Moss Heart left %s miss %.2f / %.2f, shield_max %d, cycle %d -> %d, ring before the 3rd %.2f, 3rd anchor pulls %s" % [Skills.lifetime_kills("anchor"), str(mastered), str(perm), taken_m, taken_mp, shield_max, cyc_before, cyc_after, ring3, str(third)])
 	if not mastered or perm != INF:
 		errs.append("Mastery did not give a permanent Moss Heart (mastered %s, left %s)" % [str(mastered), str(perm)])
-	if absf(taken_m - 0.9) > 0.01:
-		errs.append("Moss Heart damage_taken is x%.2f (expected 0.9)" % taken_m)
+	if absf(taken_m - 0.1) > 0.01 or absf(taken_mp - 0.1) > 0.01:
+		errs.append("Moss Heart miss chance is %.2f / %.2f (expected 0.1)" % [taken_m, taken_mp])
+	if shield_max < 1 or w.slot_shield != 0:
+		errs.append("Moss Heart gave shield_max %d without a shield weapon (expected 1+)" % shield_max)
 	if cyc_before != 4 or cyc_after != 3 or ring3 < 0.99:
 		errs.append("Undertow cycle %d -> %d, ring %.2f (expected 4 -> 3, ring 1.0)" % [cyc_before, cyc_after, ring3])
 	if not third:
 		errs.append("the 3rd anchor after Mastery did not pull (Undertow)")
 	await c.frames(40)
+	# ---- direct hit: the quake starts at the hit robot's feet (scout B, 2 m beside it, is hurt; B 99 hp)
+	_clear(lvl)
+	for r in lvl.robots():
+		if is_instance_valid(r) and r.global_position.y < 50.0:
+			r.global_position += Vector3(0, 80, 0)
+			r.set_physics_process(false)
+	var ha: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -3.0)))
+	var hb: Robot = st.spawn_robot("scout", st.to_world(Vector3(2.0, 0, -3.0)))
+	for r in [ha, hb]:
+		r.active = false
+		r.max_hp = 99.0
+		r.hp = 99.0
+		r.set_physics_process(false)
+	await c.frames(10)
+	var d_ab: float = ha.global_position.distance_to(hb.global_position)
+	lvl.thrower._next_ok = 0.0
+	lvl.thrower.throw_toward(Projectile.chest(ha))
+	await c.frames(80)
+	var loss_a: float = 99.0 - ha.hp if is_instance_valid(ha) else 99.0
+	var loss_b: float = 99.0 - hb.hp if is_instance_valid(hb) else 99.0
+	var quake_b: float = w.QUAKE_DAMAGE * clampf(1.0 - d_ab / (w.QUAKE_RADIUS + 0.5), 0.3, 1.0)
+	print("DATA anchor direct hit: A lost %.2f (direct), B %.2f m away lost %.2f (quake with falloff %.2f)" % [loss_a, d_ab, loss_b, quake_b])
+	if loss_a < 1.0:
+		errs.append("the anchor did not hit scout A directly (lost %.2f)" % loss_a)
+	if loss_b < quake_b * 0.8:
+		errs.append("a direct hit made no shockwave: scout B %.2f m away lost %.2f (expected about %.2f)" % [d_ab, loss_b, quake_b])
+	for r in [ha, hb]:
+		if is_instance_valid(r):
+			r.queue_free()
 	_clear(lvl)
 	await c.free_level(lvl)
 	return errs

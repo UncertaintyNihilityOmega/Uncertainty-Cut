@@ -163,7 +163,7 @@ func run(c) -> Array:
 	var la := hpa - (pa.hp if _alive(pa) else 0.0)
 	var lb := hpb - (pb.hp if _alive(pb) else 0.0)
 	var cleared := not _alive(pa) or str(pa.get_meta("bola_pole", "")) == ""
-	var want: float = w.damage * w.PAIR_DAMAGE
+	var want: float = w.BLAST_BASE * w.PAIR_DAMAGE
 	if not okA or not okB:
 		errs.append("the bola did not hit the polarity test scouts (blue %s, red %s)" % [okA, okB])
 	if marked != "blue":
@@ -235,7 +235,7 @@ func run(c) -> Array:
 		if blue_in < 3.0:
 			errs.append("a scout %.1f m from the hollow blue moved only %.2f m inward in 2 s (expected 3+)" % [bx0, blue_in])
 		if blue_loss < 0.6 or blue_loss > 1.4:
-			errs.append("hollow blue hurt a scout %.2f in 2 s (expected about %.2f)" % [blue_loss, w.damage * 0.2 * 2.0])
+			errs.append("hollow blue hurt a scout %.2f in 2 s (expected about %.2f)" % [blue_loss, w.BLAST_BASE * 0.2 * 2.0])
 		if bolt_moved > 0.1 or bolt_loss > 0.0:
 			errs.append("an enemy projectile inside the hollow moved %.2f m / lost %.2f (expected untouched)" % [bolt_moved, bolt_loss])
 		if absf(radius - 10.0) > 0.01:
@@ -314,6 +314,56 @@ func run(c) -> Array:
 			count_mh += 1
 	if fwd_kind != "blue" or back_kind != "red" or not still or count_mh != 1:
 		errs.append("Magnetic hollow: forward %s, backward %s, hidden when still %s, %d nodes (expected blue, red, true, 1)" % [fwd_kind, back_kind, still, count_mh])
+	# the hollow on the player hurts: walking forward, a scout 3 m ahead loses hp (and the base bola hit is 0.2)
+	for n in lvl.get_tree().get_nodes_in_group("bola_hollows"):
+		n.queue_free()      # the Surge hollows of the tests above would add their own ticks
+	await c.frames(3)
+	var aura_t: Robot = _spawn(st, _ahead(lvl, st, 3.0, 0.0), 99.0)
+	await c.frames(3)
+	var aura_hp0: float = aura_t.hp
+	var aura_fell: float = 0.0
+	for i in 70:
+		lvl.player.velocity = face * 5.0
+		w.mastery_tick(lvl, 0.016)
+		await c.frames(1)
+	var aura_loss: float = aura_hp0 - aura_t.hp
+	var aura_exp: float = w.BLAST_BASE * w.HOLLOW_TICK * 2.0     # a tick of BLAST_BASE x 0.1 per 0.5 s, about 2 ticks
+	print("DATA magnet_bola aura: scout 3 m ahead lost %.2f in 70 frames walking (about %.2f expected), base damage %.2f" % [aura_loss, aura_exp, w.damage])
+	if aura_loss < aura_exp * 0.5:
+		errs.append("the Magnetic hollow did not hurt a scout 3 m inside it (lost %.2f, expected about %.2f)" % [aura_loss, aura_exp])
+	if absf(w.damage - 0.2) > 0.001:
+		errs.append("the bola base damage is %.2f (expected 0.2)" % w.damage)
+	if is_instance_valid(aura_t):
+		aura_t.queue_free()
+	# area_size grows the hollow on the player (6 m -> 12 m with +100%)
+	Skills.add_buff("TestSize", 5.0, {"area_size": 2.0}, Color.WHITE)
+	lvl.player.velocity = face * 5.0
+	w.mastery_tick(lvl, 0.016)
+	var mh_radius: float = float(mh.radius)
+	Skills.remove_buff("TestSize")
+	lvl.player.velocity = Vector3.ZERO
+	w.mastery_tick(lvl, 0.016)      # standing still: the hollow hides
+	await c.frames(60)              # the player coasts to a stop first (the hollow would add its own ticks)
+	if absf(mh_radius - w.MAGNETIC_RADIUS * 2.0) > 0.01:
+		errs.append("the Magnetic hollow radius is %.1f with area_size x2 (expected %.1f)" % [mh_radius, w.MAGNETIC_RADIUS * 2.0])
+	# a single bola hit deals 0.2 (x2 only on a weak spot)
+	await _free_all(c, lvl)
+	var one: Robot = _spawn(st, _ahead(lvl, st, 8.0, 0.0), 99.0)
+	await c.frames(3)
+	var one0: float = one.hp
+	var hits0: int = Skills.count("magnet_bola", "hits")
+	for k in 3:
+		lvl.thrower._next_ok = 0.0
+		lvl.thrower.throw_toward(Projectile.chest(one))
+		await c.frames(40)
+		if Skills.count("magnet_bola", "hits") > hits0:
+			break
+	var one_loss: float = one0 - one.hp
+	print("DATA magnet_bola single hit: lost %.2f (base %.2f), hollow on the player r=%.1f with area_size x2" % [one_loss, w.damage, mh_radius])
+	if Skills.count("magnet_bola", "hits") <= hits0 or one_loss < 0.19 or one_loss > 0.41:
+		errs.append("a single bola hit dealt %.2f (expected 0.2, 0.4 on a weak spot)" % one_loss)
+	if is_instance_valid(one):
+		one.queue_free()
 	# hollow purple: 100 kills with any weapon
 	await _free_all(c, lvl)
 	var feet: Vector3 = lvl.player_feet()

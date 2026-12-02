@@ -19,7 +19,10 @@ const PAIR_BOSS_SPEED := 4.0
 const PAIR_MAX_SECS := 3.0
 const PAIR_MEET := 1.2            # they explode when closer than this
 const PAIR_RADIUS := 3.0
-const PAIR_DAMAGE := 1.5          # x bola damage (LEAD numbers: the user gave none)
+# P20: the bola itself hits for 0.2 (the pair is the point, user design); every blast, hollow and purple keeps the
+# old 2.2 through this constant, so none of them scale down with the base damage. They read area_damage / area_size.
+const BLAST_BASE := 2.2
+const PAIR_DAMAGE := 1.5          # x BLAST_BASE (LEAD numbers: the user gave none)
 const PAIR_KNOCK := 6.0
 const HOLLOW_BLUE_KILLS := 10
 const HOLLOW_RED_KILLS := 20
@@ -28,14 +31,14 @@ const HOLLOW_SECS := 20.0
 const HOLLOW_PULL := 3.0          # m/s, robots stop 1 m from the centre
 const HOLLOW_PUSH := 4.0          # m/s, robots are pushed out past the radius
 const HOLLOW_STOP := 1.0
-const HOLLOW_TICK := 0.1          # x bola damage per 0.5 s (= 20% of the damage per second)
+const HOLLOW_TICK := 0.1          # x BLAST_BASE per 0.5 s (= 20% of the damage per second)
 const HOLLOW_MAX := 2             # hollows alive at once (the oldest is freed)
 const MAGNETIC_RADIUS := 6.0
 const PURPLE_EVERY := 100         # kills with any weapon
 const PURPLE_RADIUS := 10.0
 const PURPLE_SPEED := 30.0
 const PURPLE_RANGE := 200.0
-const PURPLE_DAMAGE := 66.66      # x bola damage (6666%), once per robot touched
+const PURPLE_DAMAGE := 66.66      # x BLAST_BASE (6666%), once per robot touched
 
 
 func _init() -> void:
@@ -48,7 +51,7 @@ func _init() -> void:
 	sharp = 0
 	speed = 30.0
 	gravity = 6.0
-	damage = 2.2                # single target 3.7 dps
+	damage = 0.2                # single target 0.33 dps: the bola is only the marker, the pair blast (3.3 each) is the point (user design)
 	knockback = 0.0
 	cooldown = 0.6
 	lifetime = 3.0
@@ -129,6 +132,13 @@ class BolaHollow extends Node3D:
 			m.albedo_color = Color(c.r, c.g, c.b, alpha)
 			_mats[key] = m
 		_mi.material_override = _mats[key]
+
+	## area_size changes the radius while the node lives (the Magnetic hollow): rescale the one mesh.
+	func set_radius(rad: float) -> void:
+		if absf(rad - radius) < 0.001:
+			return
+		radius = rad
+		_mi.scale = Vector3.ONE * rad
 
 	func set_enabled(on: bool) -> void:
 		enabled = on
@@ -340,7 +350,7 @@ func on_hit(p: Projectile, h: Dictionary) -> void:
 			best = d
 			partner = o
 	if partner != null:
-		_pair(lvl, r, partner, damage * p.damage_mult * PAIR_DAMAGE)
+		_pair(lvl, r, partner, BLAST_BASE * p.damage_mult * PAIR_DAMAGE * Skills.mult("area_damage"))
 	else:
 		_mark(r, pole)
 
@@ -380,7 +390,7 @@ func _pair(lvl: Level, a: Robot, b: Robot, dmg: float) -> void:
 	pr.boss_speed = PAIR_BOSS_SPEED
 	pr.meet = PAIR_MEET
 	pr.max_secs = PAIR_MAX_SECS
-	pr.radius = PAIR_RADIUS
+	pr.radius = PAIR_RADIUS * Skills.mult("area_size")
 	pr.knock = PAIR_KNOCK
 	pr.name = "MagnetPair"
 	lvl.shots_root.add_child(pr)
@@ -443,9 +453,9 @@ func _open_hollow(lvl: Level, kind: String, at: Vector3, dmg_mult: float) -> Bol
 		alive[0].queue_free()
 		alive.remove_at(0)
 	var h := BolaHollow.new()
-	h.setup(kind, HOLLOW_RADIUS, 0.12)
+	h.setup(kind, HOLLOW_RADIUS * Skills.mult("area_size"), 0.12)
 	h.life = HOLLOW_SECS
-	h.dmg = damage * dmg_mult * HOLLOW_TICK
+	h.dmg = BLAST_BASE * dmg_mult * HOLLOW_TICK * Skills.mult("area_damage")
 	h.pull = HOLLOW_PULL
 	h.push = HOLLOW_PUSH
 	h.stop = HOLLOW_STOP
@@ -487,7 +497,8 @@ func mastery_tick(lvl: Level, _dt: float) -> void:
 	var face := lvl.thrower.facing() if lvl.thrower != null else Vector3.FORWARD
 	var along := v.dot(face)
 	hol.global_position = lvl.player_feet() + Vector3.UP * 1.0
-	hol.dmg = damage * Skills.mult("damage") * HOLLOW_TICK
+	hol.set_radius(MAGNETIC_RADIUS * Skills.mult("area_size"))
+	hol.dmg = BLAST_BASE * Skills.mult("damage") * HOLLOW_TICK * Skills.mult("area_damage")
 	if along > 1.0:
 		hol.set_style("blue", 0.06)
 		hol.set_enabled(true)
@@ -527,9 +538,9 @@ func on_mastery_kill(_r: Robot, _by: String) -> void:
 	if lvl == null or not is_instance_valid(lvl) or lvl.shots_root == null or lvl.thrower == null:
 		return
 	var h := BolaHollow.new()
-	h.setup("purple", PURPLE_RADIUS, 0.2)
+	h.setup("purple", PURPLE_RADIUS * Skills.mult("area_size"), 0.2)
 	h.life = INF
-	h.dmg = damage * Skills.mult("damage") * PURPLE_DAMAGE
+	h.dmg = BLAST_BASE * Skills.mult("damage") * PURPLE_DAMAGE * Skills.mult("area_damage")
 	h.weapon_id = id
 	h.dir = lvl.thrower.facing()
 	h.speed = PURPLE_SPEED

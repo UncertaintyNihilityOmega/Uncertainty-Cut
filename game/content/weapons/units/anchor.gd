@@ -5,7 +5,7 @@ extends WeaponDef
 ## Skills v0.6:
 ##   Rhythm  "Undertow": every 4th attack drags robots within 5 m in before the shockwave
 ##   Surge   "Deep Anchor": every 15 kills, 20 s of +30% miss chance and a wider shockwave
-##   Mastery "Moss Heart": +10% miss chance for good, and Undertow comes every 3rd attack
+##   Mastery "Moss Heart": +10% miss chance and +1 shield heart (no weapon needed) for good, and Undertow every 3rd attack
 
 const QUAKE_RADIUS := 2.8     # metres, under the 3.5 m cap
 const QUAKE_DAMAGE := 1.5     # to every robot in range except the one the anchor hit
@@ -21,18 +21,18 @@ const MASTERY_CYCLE := 3      # Undertow every 3rd anchor once mastered
 # surge: Deep Anchor
 const DEEP_EVERY := 15        # kills
 const DEEP_SECS := 20.0
-const DEEP_MULTS := {"damage_taken": 0.7}
+const DEEP_MULTS := {"miss_physical": 0.3, "miss_projectile": 0.3}
 const DEEP_COLOR := Color("7f9a4a")
 const DEEP_RADIUS := 3.5      # min(3.5, QUAKE_RADIUS x 1.5)
 # mastery: Moss Heart
-const MOSS_MULTS := {"damage_taken": 0.9}
+const MOSS_MULTS := {"miss_physical": 0.1, "miss_projectile": 0.1, "shield_bonus": 1}
 
 
 func _init() -> void:
 	id = "anchor"
 	display_name = "Moss Anchor"
 	description = "A mossy ship anchor that falls like a dropped boulder. It crushes one robot and shakes the floor under its neighbours."
-	effects = ["Crash: landing on the floor sends a shockwave of %.1f damage to every robot within %.1f m" % [QUAKE_DAMAGE, QUAKE_RADIUS], "Shockwave knockback %d; the robot it hit directly is spared the quake" % QUAKE_KNOCKBACK, "Heavy: slow flight, very hard hit"]
+	effects = ["Crash: landing on the floor sends a shockwave of %.1f damage to every robot within %.1f m" % [QUAKE_DAMAGE, QUAKE_RADIUS], "Shockwave knockback %d; the robot it hit directly is spared (the quake starts at its feet)" % QUAKE_KNOCKBACK, "Heavy: slow flight, very hard hit"]
 	unlock_level = 25
 	category = "blunt"
 	sharp = 0
@@ -55,7 +55,7 @@ func _init() -> void:
 	skill_text = "Every 4th attack: robots within 5 m are dragged in before the shockwave. Every 15 kills: 20 s of Deep Anchor, +30% miss chance and a wider shockwave."
 	mastery_kills = 200
 	mastery_name = "Moss Heart"
-	mastery_text = "+10% miss chance for good; Undertow every 3rd anchor."
+	mastery_text = "+10% miss chance and +1 shield heart; Undertow every 3rd anchor."
 
 
 func build_mesh() -> Node3D:
@@ -82,9 +82,17 @@ func build_mesh() -> Node3D:
 	return root
 
 
-func on_hit(_p: Projectile, h: Dictionary) -> void:
+## A direct hit crashes too: the quake starts at the hit robot's feet and spares that robot.
+func on_hit(p: Projectile, h: Dictionary) -> void:
 	Fx.shake(0.2)
 	Fx.sparks(h.pos, color, 8, 4.0)
+	var r: Robot = h.robot
+	if r == null or not is_instance_valid(r) or r.is_projectile or p.data.get("quake", false):
+		return
+	p.data["quake"] = true
+	var ex: Array = p.hit_robots.duplicate()
+	ex.append(r)
+	_crash(p, r.global_position + Vector3.UP * 0.15, ex)
 
 
 # ---------------------------------------------------------------- skill
@@ -161,18 +169,21 @@ func _quake(at: Vector3, dmg: float, exclude: Array, radius: float) -> void:
 	Fx.shake(0.4)
 
 
-## The crash: once per anchor, at the point it touched down.
+## The crash: once per anchor, at the point it touched down (a direct robot hit does it from on_hit).
 func on_world_hit(p: Projectile, res: Dictionary) -> bool:
 	if p.data.get("quake", false) or p.spent:
 		return false
 	p.data["quake"] = true
-	var at: Vector3 = Vector3(res.position) + Vector3(res.normal) * 0.15
+	_crash(p, Vector3(res.position) + Vector3(res.normal) * 0.15, p.hit_robots)
+	return false
+
+
+## Pull (Undertow) then the shockwave at `at`; `ex` are spared. Fx.explode reads area_size / area_damage.
+func _crash(p: Projectile, at: Vector3, ex: Array) -> void:
 	var dmg: float = QUAKE_DAMAGE * p.damage_mult
 	var radius: float = DEEP_RADIUS if Skills.has_buff("Deep Anchor") else QUAKE_RADIUS
 	if p.data.get("undertow", false) and Game.level != null:
 		_pull(at)
-		var ex: Array = p.hit_robots
 		Game.level.get_tree().create_timer(PULL_LEAD, false).timeout.connect(func(): _quake(at, dmg, ex, radius))
 	else:
-		_quake(at, dmg, p.hit_robots, radius)
-	return false
+		_quake(at, dmg, ex, radius)

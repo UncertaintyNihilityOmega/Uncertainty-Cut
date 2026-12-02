@@ -2,7 +2,8 @@ extends RefCounted
 ## Cannon Coconut: a crack slows two scouts and shoves them; the 3rd coconut bounces
 ## and makes 3 splashes (a plain one only 1).
 ## Surge "Coconut Milk": the 15th kill gives damage x1.2 for 20 s and the splash then slows x0.4.
-## Mastery "Palm Shade": the 200th kill gives damage_taken x0.9 for good and Bounce every 2nd coconut.
+## Mastery "Palm Shade": the 200th kill gives +10% miss chance, +10% knockback, +2 bounces for good and Bounce every 2nd coconut
+## (a gear saw thrown afterwards has 2 more ricochets).
 
 
 func _park(lvl: Level) -> void:
@@ -195,7 +196,16 @@ func run(c) -> Array:
 	await _kill_with_coconut(c, lvl, st, st.to_world(Vector3(0, 0, -3.5)))
 	var mastered: bool = Skills.has_mastery("coconut")
 	var perm: float = Skills.buff_left("Palm Shade")
-	var taken: float = Skills.mult("damage_taken")
+	var taken: float = Skills.miss_chance(false)
+	var taken_p: float = Skills.miss_chance(true)
+	var kb_mult: float = Skills.mult("knockback")
+	var extra_b: float = Skills.sum("bounces")
+	var saw_def: WeaponDef = Registry.weapons["gearsaw"]
+	var saw: Projectile = lvl.thrower.launch(saw_def, lvl.player_eye(), lvl.thrower.facing() * 5.0 + Vector3.UP * 12.0)
+	var saw_bounces: int = saw.bounces_left if saw != null else -1
+	var saw_plain: int = saw_def.bounces
+	if saw != null:
+		saw.queue_free()
 	var cyc_after: int = w._cycle()
 	Skills.put("coconut", "throws", 0)
 	lvl.thrower._next_ok = 0.0
@@ -206,11 +216,15 @@ func run(c) -> Array:
 	lvl.thrower._next_ok = 0.0
 	var shots2: Array = lvl.thrower.throw_toward(spot)       # throws 1 -> 2: bounces
 	var second_bouncy: bool = shots2.size() > 0 and shots2[0].data.get("bouncy", false)
-	print("DATA coconut mastery: lifetime %d mastered %s, Palm Shade left %s damage_taken x%.2f, cycle %d -> %d, ring after a plain coconut %.2f, 1st bounces %s, 2nd bounces %s" % [Skills.lifetime_kills("coconut"), str(mastered), str(perm), taken, cyc_before, cyc_after, ring1, str(first_bouncy), str(second_bouncy)])
+	print("DATA coconut mastery: lifetime %d mastered %s, Palm Shade left %s miss %.2f / %.2f, knockback x%.2f, bounces +%d (gear saw %d ricochets, plain %d), cycle %d -> %d, ring after a plain coconut %.2f, 1st bounces %s, 2nd bounces %s" % [Skills.lifetime_kills("coconut"), str(mastered), str(perm), taken, taken_p, kb_mult, int(extra_b), saw_bounces, saw_plain, cyc_before, cyc_after, ring1, str(first_bouncy), str(second_bouncy)])
 	if not mastered or perm != INF:
 		errs.append("Mastery did not give a permanent Palm Shade (mastered %s, left %s)" % [str(mastered), str(perm)])
-	if absf(taken - 0.9) > 0.01:
-		errs.append("Palm Shade damage_taken is x%.2f (expected 0.9)" % taken)
+	if absf(taken - 0.1) > 0.01 or absf(taken_p - 0.1) > 0.01:
+		errs.append("Palm Shade miss chance is %.2f / %.2f (expected 0.1)" % [taken, taken_p])
+	if absf(kb_mult - 1.1) > 0.01 or int(extra_b) != 2:
+		errs.append("Palm Shade knockback x%.2f, bounces +%d (expected x1.1 and +2)" % [kb_mult, int(extra_b)])
+	if saw_plain <= 0 or saw_bounces != saw_plain + 2:
+		errs.append("a gear saw thrown after Palm Shade has %d ricochets (expected %d)" % [saw_bounces, saw_plain + 2])
 	if cyc_before != 3 or cyc_after != 2 or ring1 < 0.99:
 		errs.append("Bounce cycle %d -> %d, ring %.2f (expected 3 -> 2, ring 1.0)" % [cyc_before, cyc_after, ring1])
 	if first_bouncy or not second_bouncy:

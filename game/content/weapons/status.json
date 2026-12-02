@@ -94,6 +94,11 @@
       "state": "written",
       "when": "2026-12-02 10:39",
       "summary": "thornspear (Briar aura via mastery_tick, root as stun, 100-kill plant buff, area keys), gearsaw (projectile_damage 1.1, speed 1.1), bamboo_darts (poison_damage 1.2), riverstone (weapon_size 1.1, Flood ring x move_speed/area_size, area_damage), beehive (damage 1.1, permanent Swarm from mastery_tick, stagger, honey area keys). Review: beehive first-second<=1.0 impossible with 4 bees at 1/s, check asserts first 0.2 s; Briar uses root (no stun status); permanent Swarm stacks with the engine aura."
+    },
+    "P20": {
+      "state": "written",
+      "when": "2026-12-02 10:51",
+      "summary": "anchor (quake on direct hit, miss+shield_bonus), prism (shield_bonus), magnet_bola (base 0.2, BLAST_BASE 2.2, aura radius/area keys; aura damage worked headless, see notes), chakram (lotus 2x, alpha 0.45, area keys), coconut (bounces 2, knockback 1.1, area keys). Lotus blast 6 m exceeds the 3.5 m cap by user design."
     }
   },
   "reviews": [
@@ -190,6 +195,8 @@
     "2026-12-02 10:20 claim P18",
     "2026-12-02 10:30 done WRITE P18: kunai (own homing, check 10/10 Drone hits on weak spot), sunstar (permanent 4.5 m Halo from mastery_tick via reusable SunHalo node, own take_hit loop reading area_size/area_damage, kills carry weapon=sunstar, LEAD to confirm), leafrang (+weapon_size 1.1), mallet (+knockback 1.1, miss_projectile 0.1), seedbomb (+area_damage 1.1; splash reads area_size/area_damage/splash_duration). Engine request in REQUESTS.md for homing of other weapons.",
     "2026-12-02 10:33 claim P19",
-    "2026-12-02 10:39 done WRITE P19: thornspear (Briar aura via mastery_tick, root as stun, 100-kill plant buff, area keys), gearsaw (projectile_damage 1.1, speed 1.1), bamboo_darts (poison_damage 1.2), riverstone (weapon_size 1.1, Flood ring x move_speed/area_size, area_damage), beehive (damage 1.1, permanent Swarm from mastery_tick, stagger, honey area keys). Review: beehive first-second<=1.0 impossible with 4 bees at 1/s, check asserts first 0.2 s; Briar uses root (no stun status); permanent Swarm stacks with the engine aura."
+    "2026-12-02 10:39 done WRITE P19: thornspear (Briar aura via mastery_tick, root as stun, 100-kill plant buff, area keys), gearsaw (projectile_damage 1.1, speed 1.1), bamboo_darts (poison_damage 1.2), riverstone (weapon_size 1.1, Flood ring x move_speed/area_size, area_damage), beehive (damage 1.1, permanent Swarm from mastery_tick, stagger, honey area keys). Review: beehive first-second<=1.0 impossible with 4 bees at 1/s, check asserts first 0.2 s; Briar uses root (no stun status); permanent Swarm stacks with the engine aura.",
+    "2026-12-02 10:41 claim P20",
+    "2026-12-02 10:51 done WRITE P20: anchor (quake on direct hit, miss+shield_bonus), prism (shield_bonus), magnet_bola (base 0.2, BLAST_BASE 2.2, aura radius/area keys; aura damage worked headless, see notes), chakram (lotus 2x, alpha 0.45, area keys), coconut (bounces 2, knockback 1.1, area keys). Lotus blast 6 m exceeds the 3.5 m cap by user design."
   ]
 }

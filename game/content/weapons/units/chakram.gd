@@ -28,9 +28,12 @@ const ORBIT_EVERY := 0.3      # per robot, per orbiting chakram
 const ORBIT_TOUCH := 0.75     # metres of reach around an orbiting chakram
 const ORBIT_HEIGHT := 1.0     # above the player's feet
 const SKILL_GLOW := Color("a46bff")
-## Mastery "Lotus": a flat lotus 6 m across follows the player; robots scrapped on it explode.
-const LOTUS_RADIUS := 3.0
-const LOTUS_BOOM_DAMAGE := 1.2     # x chakram damage, to every other robot within LOTUS_RADIUS
+## Mastery "Lotus": a flat, see-through lotus 12 m across (P20: 2x) follows the player; robots scrapped on it
+## explode. The flower and the blast both reach LOTUS_RADIUS x area_size (user design: above the 3.5 m blast cap).
+const LOTUS_RADIUS := 6.0
+const LOTUS_BASE_RADIUS := 3.0     # the flower mesh is built 3 m per side and scaled by LOTUS_RADIUS / this
+const LOTUS_ALPHA := 0.45
+const LOTUS_BOOM_DAMAGE := 1.2     # x chakram damage x area_damage, to every other robot within the blast
 const LOTUS_BOOMS_PER_SEC := 4
 const LOTUS_COLOR := Color("ff9ed8")
 
@@ -60,7 +63,7 @@ func _init() -> void:
 	skill_text = "Every 8 kills: 2 chakrams circle you for 20 s. Every 24 kills: 6 chakrams circle you in a ring 3x wider for 30 s."
 	mastery_kills = 200
 	mastery_name = "Lotus"
-	mastery_text = "Lotus flower: kills on it explode. Circles last 2x, +20% projectile speed, 2x jump."
+	mastery_text = "Big lotus: kills on it explode. Circles last 2x, +20% projectile speed, 2x jump."
 	effects = ["Stops at the aimed spot and spins %.1f s: %.1f damage every %.1f s to every robot within %.1f m" % [HOVER_TIME, damage, HOVER_EVERY, HOVER_RADIUS]]
 
 
@@ -299,7 +302,7 @@ func on_mastery() -> void:
 	Skills.add_mastery_buff(mastery_name, {"projectile_speed": 1.2, "jump": 2.0}, LOTUS_COLOR)
 
 
-## ONE flat lotus (6 m across) under the player's feet, built once and moved every frame.
+## ONE flat lotus (12 m across, see-through) under the player's feet, built once and moved every frame.
 func mastery_tick(lvl: Level, dt: float) -> void:
 	if lvl == null or not is_instance_valid(lvl) or lvl.shots_root == null:
 		return
@@ -308,7 +311,8 @@ func mastery_tick(lvl: Level, dt: float) -> void:
 		flower = _build_flower()
 		lvl.shots_root.add_child(flower)
 	flower.global_position = lvl.player_feet() + Vector3.UP * 0.05
-	flower.rotate_y(dt * 0.4)
+	flower.rotation.y += dt * 0.4
+	flower.scale = Vector3.ONE * (LOTUS_RADIUS * Skills.mult("area_size") / LOTUS_BASE_RADIUS)
 
 
 ## The flower hides itself while "Weapon Mastery" is off (mastery_tick then stops moving it).
@@ -317,24 +321,46 @@ class LotusFlower extends Node3D:
 		visible = Skills.has_mastery("chakram")
 
 
+## A see-through material for the flower (alpha LOTUS_ALPHA); made once per flower, never per frame.
+func _flower_mat(c: Color, glow := 0.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(c.r, c.g, c.b, LOTUS_ALPHA)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.roughness = 0.6
+	if glow > 0.0:
+		m.emission_enabled = true
+		m.emission = c
+		m.emission_energy_multiplier = glow
+	return m
+
+
 func _build_flower() -> Node3D:
 	var f := LotusFlower.new()
 	f.name = "LotusFlower"
-	var pink := Color("f58ac0")
-	var white := Color("fff4f8")
-	for i in 6:     # six flat petals, tips reaching 3 m
+	var pink := _flower_mat(Color("f58ac0"))
+	var white := _flower_mat(Color("fff4f8"))
+	for i in 6:     # six flat petals, tips reaching 3 m (the node is scaled up to LOTUS_RADIUS)
 		var a := i * PI / 3.0
-		var petal := Mk.sphere(1.0, pink if i % 2 == 0 else white, Vector3(sin(a), 0.0, cos(a)) * 1.9, 10, 0.4, 0.6)
+		var petal := Mk.sphere(1.0, Color("f58ac0"), Vector3(sin(a), 0.0, cos(a)) * 1.9, 10, 0.4, 0.6)
 		petal.scale = Vector3(0.45, 0.02, 1.1)
 		petal.rotation_degrees.y = rad_to_deg(a)
+		petal.material_override = pink if i % 2 == 0 else white
+		petal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		f.add_child(petal)
-	f.add_child(Mk.cyl(0.9, 0.04, LOTUS_COLOR, Vector3(0, 0.02, 0), Vector3.ZERO, -1.0, 16, 0.5, 0.6))
-	f.add_child(Mk.glowing(Mk.cyl(0.4, 0.06, Color("f2b33d"), Vector3(0, 0.05, 0), Vector3.ZERO, -1.0, 12), Color("ffd34d"), 1.5))
+	var disc := Mk.cyl(0.9, 0.04, LOTUS_COLOR, Vector3(0, 0.02, 0), Vector3.ZERO, -1.0, 16, 0.5, 0.6)
+	disc.material_override = _flower_mat(LOTUS_COLOR)
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.add_child(disc)
+	var heart := Mk.glowing(Mk.cyl(0.4, 0.06, Color("f2b33d"), Vector3(0, 0.05, 0), Vector3.ZERO, -1.0, 12), Color("ffd34d"), 1.5)
+	heart.material_override = _flower_mat(Color("ffd34d"), 1.5)
+	heart.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	f.add_child(heart)
 	f.set_meta("booms", [])
 	return f
 
 
-## A robot scrapped on the flower explodes: 3 m, 1.2x damage to everyone else. Chains are allowed,
+## A robot scrapped on the flower explodes: 6 m x area_size, 1.2x damage x area_damage to everyone else. Chains are allowed,
 ## at most 4 explosions a second.
 func on_mastery_kill(r: Robot, _by: String) -> void:
 	var lvl: Level = Game.level
@@ -344,7 +370,8 @@ func on_mastery_kill(r: Robot, _by: String) -> void:
 	if flower == null:
 		return
 	var off := r.global_position - flower.global_position
-	if Vector2(off.x, off.z).length() > LOTUS_RADIUS:
+	var radius: float = LOTUS_RADIUS * Skills.mult("area_size")
+	if Vector2(off.x, off.z).length() > radius:
 		return
 	var now := Time.get_ticks_msec() / 1000.0
 	var booms: Array = flower.get_meta("booms")
@@ -354,13 +381,13 @@ func on_mastery_kill(r: Robot, _by: String) -> void:
 		return
 	booms.append(now)
 	var at := r.global_position + Vector3.UP * 0.5
-	Fx.burst(at, LOTUS_COLOR, LOTUS_RADIUS, 0.4)
+	Fx.burst(at, LOTUS_COLOR, minf(radius, 8.0), 0.4)
 	Fx.sparks(at, LOTUS_COLOR, 16, 6.0)
 	Audio.play("explode", at, -4.0)
-	for o in lvl.robots_near(at, LOTUS_RADIUS):
+	for o in lvl.robots_near(at, radius):
 		if o == r or not is_instance_valid(o) or o.dead:
 			continue
 		var d := o.global_position + Vector3.UP - at
 		o.take_hit({"pos": o.global_position + Vector3.UP, "dir": d.normalized(), "normal": -d.normalized(),
-			"damage": damage * LOTUS_BOOM_DAMAGE, "knockback": 2.0, "weakspot": false, "armor": 1.0,
+			"damage": damage * LOTUS_BOOM_DAMAGE * Skills.mult("area_damage"), "knockback": 2.0, "weakspot": false, "armor": 1.0,
 			"part": null, "robot": o, "projectile": null, "killed": false, "sharp": false, "weapon": id})

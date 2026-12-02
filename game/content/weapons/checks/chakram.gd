@@ -4,7 +4,8 @@ extends RefCounted
 ##  Rhythm  - Lotus Guard: the 8th kill makes exactly 2 orbiters (20 s) that hurt a robot 1.8 m away.
 ##  Surge   - Lotus Ring: the 24th kill makes 6 more (30 s), the farthest 5.4 m from the player.
 ##  Mastery - Lotus: the 200th lifetime kill gives the buff (projectile speed 1.2, jump 2.0); ONE
-##            flower follows the player; a robot scrapped on it explodes (3 m, 1.2x damage);
+##            flower follows the player (P20: 12 m across, alpha 0.45); a robot scrapped on it explodes
+##            (6 m, 1.2x damage; one 4.5 m from the flower centre counts, and so does its blast);
 ##            circles last 2x.
 
 
@@ -48,6 +49,8 @@ func _kill(c, lvl: Level, st: Station, at: Vector3) -> bool:
 	v.hp = 0.2
 	await c.frames(3)
 	for k in 3:
+		if not _alive(v):
+			return true      # the bigger lotus blast may scrap it first
 		lvl.thrower._next_ok = 0.0
 		lvl.thrower.throw_toward(Projectile.chest(v))
 		for i in 80:
@@ -239,6 +242,45 @@ func run(c) -> Array:
 		errs.append("a scout %.1f m from a robot scrapped on the flower lost %.2f (expected %.2f)" % [gap, boom, w.damage * w.LOTUS_BOOM_DAMAGE])
 	if nothing > 0.001:
 		errs.append("a robot scrapped OFF the flower still exploded (%.2f damage)" % nothing)
+
+	# P20: the flower is 2x (6 m radius), see-through (alpha 0.45); a kill 4.5 m from its centre explodes and the
+	# blast reaches a scout 4.5 m from the victim (both are outside the old 3 m)
+	w.mastery_tick(lvl, 0.016)
+	flower = lvl.shots_root.get_node_or_null("LotusFlower")
+	var f_scale: float = flower.scale.x if flower != null else 0.0
+	var f_alpha: float = 0.0
+	if flower != null:
+		for ch in flower.get_children():
+			if ch is MeshInstance3D and ch.material_override != null:
+				f_alpha = maxf(f_alpha, (ch.material_override as StandardMaterial3D).albedo_color.a)
+	var big_v: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -3.5)))
+	var big_w: Robot = st.spawn_robot("scout", st.to_world(Vector3(0, 0, -8.0)))
+	for r in [big_v, big_w]:
+		r.active = false
+		r.max_hp = 99.0
+		r.hp = 99.0
+		r.set_physics_process(false)
+	await c.frames(3)
+	var big_gap: float = big_v.global_position.distance_to(big_w.global_position)
+	var big_hp0: float = big_w.hp
+	var centre: Vector3 = big_v.global_position + Vector3(4.5, 0.0, 0.0)
+	flower = lvl.shots_root.get_node_or_null("LotusFlower")
+	if flower != null:
+		flower.global_position = centre
+	big_v.take_hit({"pos": big_v.global_position + Vector3.UP, "dir": Vector3.FORWARD, "normal": Vector3.UP, "damage": 999.0,
+		"knockback": 0.0, "weakspot": false, "armor": 1.0, "part": null, "robot": big_v, "projectile": null, "killed": false, "sharp": false, "weapon": "kunai"})
+	await c.frames(2)
+	var big_boom: float = big_hp0 - big_w.hp
+	print("DATA chakram lotus: flower scale %.2f (radius %.1f m), alpha %.2f, a kill 4.5 m from the centre blasts a scout %.1f m away for %.2f (expected %.2f)" % [f_scale, w.LOTUS_RADIUS, f_alpha, big_gap, big_boom, w.damage * w.LOTUS_BOOM_DAMAGE])
+	if absf(f_scale - w.LOTUS_RADIUS / w.LOTUS_BASE_RADIUS) > 0.01:
+		errs.append("the flower scale is %.2f (expected %.2f: 2x the old size)" % [f_scale, w.LOTUS_RADIUS / w.LOTUS_BASE_RADIUS])
+	if f_alpha < 0.3 or f_alpha > 0.6:
+		errs.append("the flower alpha is %.2f (expected about 0.45)" % f_alpha)
+	if absf(big_boom - w.damage * w.LOTUS_BOOM_DAMAGE) > 0.05:
+		errs.append("a robot scrapped 4.5 m from the flower centre made a blast that hurt a scout %.1f m away for %.2f (expected %.2f)" % [big_gap, big_boom, w.damage * w.LOTUS_BOOM_DAMAGE])
+	for r in [big_v, big_w]:
+		if is_instance_valid(r):
+			r.queue_free()
 
 	# circles last twice as long with the Mastery
 	Skills.put("chakram", "kills", 7)

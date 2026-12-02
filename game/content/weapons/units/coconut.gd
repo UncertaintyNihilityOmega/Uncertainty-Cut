@@ -5,7 +5,7 @@ extends WeaponDef
 ## Skills v0.6:
 ##   Rhythm  "Bounce": every 3rd attack bounces twice more, each bounce a small splash
 ##   Surge   "Coconut Milk": every 15 kills, 20 s of +20% damage and a milk splash that slows 60%
-##   Mastery "Palm Shade": +10% miss chance for good, and Bounce comes every 2nd attack
+##   Mastery "Palm Shade": +10% miss chance, +10% knockback and +2 bounces for bouncing weapons for good, and Bounce comes every 2nd attack
 
 const SPLASH_RADIUS := 3.0    # metres, under the 3.5 m cap
 const SPLASH_PUSH := 8.0      # knockback of the splash (robots shoved away from the crack)
@@ -28,7 +28,8 @@ const MILK_MULTS := {"damage": 1.2}
 const MILK_COLOR := Color("f5f0e1")
 const MILK_SLOW_FACTOR := 0.4     # 60% slower while Coconut Milk is up (still SLOW_TIME)
 # mastery: Palm Shade
-const PALM_MULTS := {"damage_taken": 0.9}
+# "bounces" is an engine sum key (only weapons that already bounce, e.g. the gear saw); knockback adds on the base
+const PALM_MULTS := {"miss_physical": 0.1, "miss_projectile": 0.1, "bounces": 2, "knockback": 1.1}
 
 
 func _init() -> void:
@@ -57,7 +58,7 @@ func _init() -> void:
 	skill_text = "Every 3rd attack: the coconut bounces twice more, each bounce a small splash. Every 15 kills: 20 s of Coconut Milk, +20% damage and the splash slows 60%."
 	mastery_kills = 200
 	mastery_name = "Palm Shade"
-	mastery_text = "+10% miss chance for good; every 2nd coconut bounces."
+	mastery_text = "+10% miss chance and knockback, +2 bounces; every 2nd coconut bounces."
 
 
 func build_mesh() -> Node3D:
@@ -140,6 +141,9 @@ func _splash(at: Vector3, radius: float, push: float, dmg: float, direct) -> voi
 	if lvl == null or not is_instance_valid(lvl) or lvl.shots_root == null:
 		return
 	var slow_factor: float = MILK_SLOW_FACTOR if Skills.has_buff("Coconut Milk") else SLOW_FACTOR
+	radius *= Skills.mult("area_size")
+	dmg *= Skills.mult("area_damage")
+	push *= Skills.mult("knockback")
 	var floor_y := at.y
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at + Vector3.DOWN * 4.0, 1)
 	var hit := lvl.get_world_3d().direct_space_state.intersect_ray(q)
