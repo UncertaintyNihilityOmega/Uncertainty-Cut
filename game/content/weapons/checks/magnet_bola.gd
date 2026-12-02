@@ -225,7 +225,13 @@ func run(c) -> Array:
 		var bpos := bolt.global_position
 		var xhp := xr.hp
 		var bhp := bolt.hp
-		await c.frames(120)
+		# 2 s of GAME time: a kill just before starts a hitstop (time_scale 0.06 for 0.045 s real) that ate
+		# frames under load (full area run: 0.44 instead of 0.88)
+		TimeCtl.reset()
+		var gt := 0.0
+		while gt < 2.0:
+			await c.frames(1)
+			gt += lvl.get_physics_process_delta_time()
 		blue_in = bx0 - _flat(xr.global_position, cpos)
 		blue_loss = xhp - xr.hp
 		bolt_moved = bolt.global_position.distance_to(bpos)

@@ -188,7 +188,9 @@ plan.json `units[].skill`). Infusions keep one effect, no skill, no mastery.
 - (REVIEW P14-P17) **Mastery auras are permanent without the weapon** (docs/PLAN.md Part 1 section 5): anything a
   Mastery adds that lives outside the throw (aura, ghost, flower, hollow, halo) runs from `mastery_tick` /
   `on_mastery_kill` whatever the loadout (held, slotted or not), and hides when `Skills.has_mastery(id)` is false.
-  PLAN: kills by an aura count for the weapon in your hand and its Mastery (LEAD to confirm per unit).
+  PLAN: kills by an aura count for the weapon in your hand and its Mastery: the aura's take_hit uses
+  `"weapon": Skills.held().id` (own id only when nothing is held). (REVIEW P18-P21: sunstar Halo, beehive Swarm, magnet
+  Magnetic credited themselves; fixed. A timed Surge buff aura keeps its own id.)
 - (REVIEW P14-P17) **Skill extras never recharge the layer that made them**: shower comets, flock swallows and
   other skill children may count as hits for stats, but the Rhythm crossing that spawned them ignores their hits
   (`p.data["child"]`), or a crowd keeps the special running forever (comet: a 5-comet shower on 5 robots = 25
@@ -196,3 +198,11 @@ plan.json `units[].skill`). Infusions keep one effect, no skill, no mastery.
 - (REVIEW P14-P17) Melee items with extra damage outside the swing (contact pricks, trails) block that extra on a
   robot until the next swing could land (`r.age + cooldown`), so swing-spam + extra stays inside the melee dps
   range (solar spear: sprint swings 8.0 + pricks 2.8 = 1.87x, now 1.38x).
+- (REVIEW P18-P21) **Checks measure time in GAME time, never in frames**: a projectile kill starts `TimeCtl.hitstop`
+  (time_scale 0.06 for 0.045 s REAL time), which under the load of the full area run eats a different number of physics
+  frames each run. Before a timed window call `TimeCtl.reset()` and wait `while gt < secs: await c.frames(1); gt +=
+  lvl.get_physics_process_delta_time()`. `mastery_tick` runs on real dt: a test that waits frames next to the player may
+  find the engine already ran the Mastery on its robots; reset their statuses and metas first. Seen in beehive, magnet_bola
+  and thornspear (each passed alone, failed in the full run).
+- (REVIEW P18-P21) Balance exception (user design, PLAN C): magnet_bola base damage 0.2 (single target 0.33 dps, under the
+  3.5 floor); the pair blasts (BLAST_BASE 2.2 x 1.5) are its damage.

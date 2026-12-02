@@ -282,6 +282,12 @@ func _briar(c, lvl: Level, w: WeaponDef) -> Array:
 	var near := Vector3(pp.x, a.global_position.y, pp.z - 4.0)
 	a.global_position = far
 	boss.global_position = far + Vector3(2.0, 0, 0)
+	# the engine's own mastery_tick (real time) may already have stunned them while _target waited
+	# frames next to the player (flaky in the full area run): start both clean
+	for r in [a, boss]:
+		r.statuses.erase("root")
+		r.set_meta("briar_in", false)
+		r.set_meta("briar_next", -1.0)
 	lvl.set_meta("briar_scan", 0.0)
 	w.mastery_tick(lvl, 0.2)
 	var far_stun: bool = a.has_status("root")

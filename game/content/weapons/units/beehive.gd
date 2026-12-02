@@ -263,9 +263,14 @@ class Swarm extends Node3D:
 				_stings[i] = float(i) * 0.25      # nothing near: the bees stay staggered, so they never sting all at once
 				continue
 			_stings[i] = SWARM_STING_EVERY
+			# the Swarm buff stings for the hive; the permanent (Mastery) swarm is an aura: its kills count for
+			# the weapon in your hand (PLAN Part 1 section 5)
+			var by := "beehive"
+			if not Skills.has_buff("Swarm") and Skills.held() != null:
+				by = Skills.held().id
 			best.take_hit({"pos": best.global_position + Vector3.UP, "dir": (best.global_position - feet).normalized(),
 				"normal": Vector3.UP, "damage": SWARM_STING, "knockback": 0.0, "weakspot": false, "armor": 1.0,
-				"part": null, "robot": best, "projectile": null, "killed": false, "sharp": false, "weapon": "beehive"})
+				"part": null, "robot": best, "projectile": null, "killed": false, "sharp": false, "weapon": by})
 
 
 ## A honey pool on the floor: slows every robot standing in it, then dries up.

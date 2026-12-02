@@ -222,6 +222,19 @@ func _layers(c, lvl: Level) -> Array:
 		errs.append("mastered Halo reached a scout 5.2 m away (lost %.2f; radius is 4.5 m)" % lost_far)
 	if ring == null:
 		errs.append("mastered Halo built no ring node")
+	# a Halo kill counts for the weapon in hand (PLAN Part 1 section 5), not for the Sunstar
+	var held_id: String = lvl.thrower.weapon().id
+	var k_held0 := Skills.count(held_id, "kills")
+	var k_star0 := Skills.count("sunstar", "kills")
+	near.hp = 0.2
+	var t3 := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - t3 < 1300 and is_instance_valid(near) and not near.dead:
+		await c.frames(5)
+	var k_held := Skills.count(held_id, "kills") - k_held0
+	var k_star := Skills.count("sunstar", "kills") - k_star0
+	print("DATA sunstar Sunlit kill: in hand %s, kills %s +%d, sunstar +%d" % [held_id, held_id, k_held, k_star])
+	if held_id == "sunstar" or k_held != 1 or k_star != 0:
+		errs.append("a Halo kill with %s in hand counted %d for it and %d for the sunstar (expected 1 / 0)" % [held_id, k_held, k_star])
 	Save.data.loadout = ["sunstar", "", ""]
 	await c.frames(10)
 	_clear(lvl)

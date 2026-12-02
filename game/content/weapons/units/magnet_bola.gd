@@ -499,6 +499,8 @@ func mastery_tick(lvl: Level, _dt: float) -> void:
 	hol.global_position = lvl.player_feet() + Vector3.UP * 1.0
 	hol.set_radius(MAGNETIC_RADIUS * Skills.mult("area_size"))
 	hol.dmg = BLAST_BASE * Skills.mult("damage") * HOLLOW_TICK * Skills.mult("area_damage")
+	var held: WeaponDef = Skills.held()
+	hol.weapon_id = held.id if held != null else id    # aura kills count for the weapon in your hand (PLAN 1.5)
 	if along > 1.0:
 		hol.set_style("blue", 0.06)
 		hol.set_enabled(true)

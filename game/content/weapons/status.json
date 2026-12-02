@@ -151,6 +151,17 @@
         "P16",
         "P17"
       ]
+    },
+    {
+      "when": "2026-12-02 11:22",
+      "step": "REVIEW P18-P21",
+      "summary": "Full area check 30/30 pass (3 full runs). Flaky beehive/magnet_bola/thornspear: real-time hitstop + real-dt mastery_tick vs frame-counted windows; checks now TimeCtl.reset + game-time windows, Briar test starts clean. Aura kills credit the held weapon (sunstar Halo, permanent Swarm, Magnetic hollow; sunstar check asserts). 7 P9-P17 items ticked; 6 new open items (chakram 2x area + credit, kunai redundant homing, spear ghost Flare/trail, bola single-target, Beekeeper aura size). BRIEF: game-time rule, aura credit rule, magnet_bola exception. REQUESTS: engine aura credit, checker hitstop.",
+      "packages": [
+        "P18",
+        "P19",
+        "P20",
+        "P21"
+      ]
     }
   ],
   "log": [
@@ -204,6 +215,7 @@
     "2026-12-02 10:41 claim P20",
     "2026-12-02 10:51 done WRITE P20: anchor (quake on direct hit, miss+shield_bonus), prism (shield_bonus), magnet_bola (base 0.2, BLAST_BASE 2.2, aura radius/area keys; aura damage worked headless, see notes), chakram (lotus 2x, alpha 0.45, area keys), coconut (bounces 2, knockback 1.1, area keys). Lotus blast 6 m exceeds the 3.5 m cap by user design.",
     "2026-12-02 10:53 claim P21",
-    "2026-12-02 11:03 done WRITE P21: caltrops, comet, solar_spear, wrench, solar (+ new checks/solar.gd). Spear: click dashes via on_attack, swing/lunge removed; player_speed counts the dash speed so the generic checker (autopilot) still sees damage; dps 5.29 = 0.92x kunai. Comet: mastery_tick strike every 30 s + event bar. See Writer's notes."
+    "2026-12-02 11:03 done WRITE P21: caltrops, comet, solar_spear, wrench, solar (+ new checks/solar.gd). Spear: click dashes via on_attack, swing/lunge removed; player_speed counts the dash speed so the generic checker (autopilot) still sees damage; dps 5.29 = 0.92x kunai. Comet: mastery_tick strike every 30 s + event bar. See Writer's notes.",
+    "2026-12-02 11:22 done REVIEW P18-P21: Full area check 30/30 pass (3 full runs). Flaky beehive/magnet_bola/thornspear: real-time hitstop + real-dt mastery_tick vs frame-counted windows; checks now TimeCtl.reset + game-time windows, Briar test starts clean. Aura kills credit the held weapon (sunstar Halo, permanent Swarm, Magnetic hollow; sunstar check asserts). 7 P9-P17 items ticked; 6 new open items (chakram 2x area + credit, kunai redundant homing, spear ghost Flare/trail, bola single-target, Beekeeper aura size). BRIEF: game-time rule, aura credit rule, magnet_bola exception. REQUESTS: engine aura credit, checker hitstop."
   ]
 }

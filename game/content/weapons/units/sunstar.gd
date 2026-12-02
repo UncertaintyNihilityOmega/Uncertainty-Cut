@@ -78,7 +78,7 @@ func on_mastery() -> void:
 # ---------------------------------------------------------------- Sunlit: the permanent Halo
 ## After the Mastery the Halo needs no weapon and no 60 hits: mastery_tick keeps one reusable ring under
 ## the player that hurts every robot within 4.5 m once a second (radius x area_size, damage x area_damage).
-## Kills by the aura count for the Sunstar (hit "weapon" = its id).
+## Kills by the aura count for the weapon in your hand (PLAN Part 1 section 5; the Sunstar when none).
 func mastery_tick(lvl: Level, dt: float) -> void:
 	if lvl == null or lvl.player == null or lvl.shots_root == null:
 		return
@@ -121,12 +121,14 @@ class SunHalo extends Node3D:
 		Fx.burst(global_position + Vector3.UP * 0.3, tint, rad, 0.3)
 		var at := lvl.player.global_position
 		var dmg := DAMAGE * Skills.mult("area_damage")
+		var held: WeaponDef = Skills.held()
+		var by: String = held.id if held != null else wid
 		for r in lvl.robots_near(at, rad):
 			if not is_instance_valid(r) or r.dead or r.global_position.distance_to(at) > rad:
 				continue
 			r.take_hit({"pos": r.global_position + Vector3.UP, "dir": (r.global_position - at).normalized(),
 				"normal": Vector3.UP, "damage": dmg, "knockback": 0.0, "weakspot": false, "armor": 1.0,
-				"part": null, "robot": r, "projectile": null, "killed": false, "sharp": false, "weapon": wid})
+				"part": null, "robot": r, "projectile": null, "killed": false, "sharp": false, "weapon": by})
 
 	## No mastery_tick for a moment (Mastery off, level over): the ring hides itself.
 	func _process(dt: float) -> void:

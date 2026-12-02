@@ -271,9 +271,17 @@ func run(c) -> Array:
 	sc.hp = 99.0
 	sc.set_physics_process(false)
 	sc.global_position = feet2 + Vector3(2.0, 0, 0)
-	await c.frames(12)
+	# measure in GAME time: the Mastery kill above starts a hitstop (Engine.time_scale 0.06 for 0.045 s REAL
+	# time); under load it ran into this window and the full area check saw 2.0-3.0 instead of ~4.5
+	TimeCtl.reset()
+	var gt := 0.0
+	while gt < 0.2:
+		await c.frames(1)
+		gt += lvl.get_physics_process_delta_time()
 	var first: float = 99.0 - sc.hp
-	await c.frames(120)
+	while gt < 2.2:
+		await c.frames(1)
+		gt += lvl.get_physics_process_delta_time()
 	var total: float = 99.0 - sc.hp
 	print("DATA beehive beekeeper: damage x%.2f, in hand %s, permanent swarm %s, scout 2 m away lost %.2f in the first 0.2 s and %.2f in 2.2 s" % [dmg_mult, held_id, str(perm_swarm), first, total])
 	if absf(dmg_mult - 1.1) > 0.001:
@@ -282,8 +290,8 @@ func run(c) -> Array:
 		errs.append("the permanent Swarm: in hand %s, one helper without a Swarm buff %s" % [held_id, str(perm_swarm)])
 	if first > 1.0:
 		errs.append("the bees stung all at once: %.2f in the first 0.2 s (expected <= 1.0)" % first)
-	if total < 3.5 or total > 5.5:
-		errs.append("the permanent Swarm stung a scout 2 m away for %.2f in 2.2 s (expected about 4.5)" % total)
+	if total < 4.0 or total > 6.0:
+		errs.append("the permanent Swarm stung a scout 2 m away for %.2f in 2.2 s (expected about 4.5 + 1-2 Beekeeper aura pulses of 0.5)" % total)
 	sc.global_position += Vector3(0, 80, 0)
 	# honey reads area_size and splash_duration
 	Skills.add_buff("TestHoney", 5.0, {"area_size": 1.5, "splash_duration": 2.0}, Color.WHITE)
