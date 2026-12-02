@@ -193,13 +193,13 @@ func shatter(robot: Robot, impulse: Vector3, at: Vector3) -> void:
 		rb.add_child(cs)
 		holder.add_child(rb)
 		var center := xf * (mi.mesh.get_aabb().get_center() if mi.mesh else Vector3.ZERO)
-		rb.global_transform = Transform3D(xf.basis.orthonormalized(), center)
+		rb.global_transform = Transform3D(_safe_basis(xf.basis), center)
 		mi.material_overlay = null
 		mi.reparent(rb, true)
 		var away := (center - at)
 		away = away.normalized() if away.length() > 0.01 else Vector3.UP
-		rb.linear_velocity = robot.vel * 0.5
-		rb.apply_central_impulse((impulse * 0.35 + away * 2.5 + Vector3.UP * 2.0) * rb.mass * randf_range(0.6, 1.2))
+		rb.linear_velocity = _finite(robot.vel) * 0.5
+		rb.apply_central_impulse((_finite(impulse) * 0.35 + away * 2.5 + Vector3.UP * 2.0) * rb.mass * randf_range(0.6, 1.2))
 		rb.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-8, 8), randf_range(-8, 8))
 		_add_scrap(rb)
 
@@ -279,16 +279,16 @@ func _cut_piece(holder: Node3D, src: MeshInstance3D, piece: MeshInstance3D, push
 	var size := (piece.mesh.get_aabb().size * sc).max(Vector3.ONE * 0.06)
 	rb.mass = clampf(size.x * size.y * size.z * 30.0, 0.15, 8.0)
 	holder.add_child(rb)
-	rb.global_transform = Transform3D(xf.basis.orthonormalized(), xf.origin)
+	rb.global_transform = Transform3D(_safe_basis(xf.basis), xf.origin)
 	piece.material_overlay = null   # no hit flash or status glow on scrap
 	if piece == src:
 		src.reparent(rb, true)
 	else:
 		piece.transform = Transform3D(Basis.from_scale(sc), Vector3.ZERO)
 		rb.add_child(piece)
-	rb.linear_velocity = robot_vel * 0.5
-	rb.apply_central_impulse((push * 3.0 + impulse * 0.25 + Vector3.UP * 1.4) * rb.mass * randf_range(0.8, 1.15))
-	rb.angular_velocity = push.cross(Vector3.UP) * randf_range(2.0, 5.0) + Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2))
+	rb.linear_velocity = _finite(robot_vel) * 0.5
+	rb.apply_central_impulse((_finite(push) * 3.0 + _finite(impulse) * 0.25 + Vector3.UP * 1.4) * rb.mass * randf_range(0.8, 1.15))
+	rb.angular_velocity = _finite(push).cross(Vector3.UP) * randf_range(2.0, 5.0) + Vector3(randf_range(-2, 2), randf_range(-2, 2), randf_range(-2, 2))
 	_add_scrap(rb)
 
 
@@ -375,3 +375,13 @@ func clear() -> void:
 	_scrap.clear()
 	trauma = 0.0
 
+
+## Scrap guards (run 8: NaN scrap made thousands of "axis must be normalized" errors): a part with zero scale
+## has no orthonormal basis, and a NaN push would poison the rigid body for good.
+static func _safe_basis(b: Basis) -> Basis:
+	var o := b.orthonormalized()
+	return o if o.is_finite() else Basis()
+
+
+static func _finite(v: Vector3) -> Vector3:
+	return v if v.is_finite() else Vector3.ZERO

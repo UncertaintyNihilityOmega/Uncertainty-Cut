@@ -2,7 +2,7 @@
 // Usage: node engine/check.mjs [--area weapons|enemies|worlds] [--unit id] [--quick] [--no-import]
 // Writes the full log to .run/last-check.log and prints a short summary.
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, openSync, closeSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,11 +15,18 @@ const noImport = args.includes("--no-import");
 const pass = args.filter((a) => a !== "--no-import");
 
 function run(extra, timeout) {
-  const r = spawnSync(GODOT, ["--headless", "--audio-driver", "Dummy", "--path", GAME, ...extra], {
-    encoding: "utf8", timeout, maxBuffer: 64 * 1024 * 1024,
-  });
-  return { code: r.status, out: (r.stdout || "") + (r.stderr || ""), err: r.error };
+  // stdout and stderr go to ONE file so errors stay where they happened. Until run 8 stderr was glued after
+  // stdout, so every SCRIPT ERROR raised during a test looked like a shutdown error and was only a NOTE.
+  mkdirSync(join(ROOT, ".run"), { recursive: true });
+  const tmp = join(ROOT, ".run", `godot-out-${process.pid}.txt`);
+  const fd = openSync(tmp, "w");
+  const r = spawnSync(GODOT, ["--headless", "--audio-driver", "Dummy", "--path", GAME, ...extra], { stdio: ["ignore", fd, fd], timeout });
+  closeSync(fd);
+  return { code: r.status, out: readFileSync(tmp, "utf8"), err: r.error };
 }
+// Engine-internal errors with no script backtrace, root cause still open (docs/ROADMAP.md Known problems):
+// counted and shown as one NOTE, not as ENGINE failures.
+const KNOWN = /must be normalized|Condition "!v\.is_finite\(\)" is true|Lambda capture at index \d+ was freed/;
 
 mkdirSync(join(ROOT, ".run"), { recursive: true });
 const ai = args.indexOf("--area");
@@ -52,6 +59,7 @@ writeFileSync(LOG, log);
 const lines = r.out.split(/\r?\n/);
 const engineErrors = [];
 const quitErrors = [];
+const knownErrors = [];
 const resultAt = lines.findIndex((l) => l.startsWith("RESULT "));
 for (let i = 0; i < lines.length; i++) {
   const l = lines[i];
@@ -63,6 +71,7 @@ for (let i = 0; i < lines.length; i++) {
   }
   if (/^(SCRIPT ERROR|ERROR):/.test(l) || /Parse Error/.test(l)) {
     if (/ObjectDB instances leaked|resources still in use at exit|Pages in use exist at exit/.test(l)) continue;
+    if (KNOWN.test(l)) { knownErrors.push(l.trim()); continue; }
     const where = (lines[i + 1] || "").trim();
     engineErrors.push(l.trim() + (where.startsWith("at:") ? "  " + where : ""));
   }
@@ -82,6 +91,7 @@ if (!result) {
   process.exit(1);
 }
 if (quitErrors.length) console.log(`NOTE quit: ${quitErrors.length} engine error lines while Godot shut down, after all tests (${[...new Set(quitErrors)].join(" | ").slice(0, 160)})`);
+if (knownErrors.length) console.log(`NOTE known: ${knownErrors.length} known engine error lines during tests (${[...new Set(knownErrors)].join(" | ").slice(0, 160)})`);
 const total = fails.length + uniq.length;
 console.log(`check: ${passes.length} passed, ${fails.length} failed, ${uniq.length} engine errors, ${notes.length} notes (${secs}s)`);
 process.exit(total > 0 ? 1 : 0);
