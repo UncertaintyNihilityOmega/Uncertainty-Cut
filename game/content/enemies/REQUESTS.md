@@ -12,3 +12,13 @@
   between dives instead of flying off (users saw drones circling instead of attacking). Engine: every robot's
   attack_cooldown x0.5 (Robot.ATTACK_RATE), melee hits need the player within reach_height() (1.5 m x scale)
   in height, flyers spawn 1.5 m above the island top inside its footprint (Station.spawn_robot).
+
+## Organizer → enemies (run 8, 2026-12-02): ally engine
+- Robots may now fight allies (docs/PLAN.md Part 1 section 6): an enemy fights the ally that hit it last.
+  The base `think()` already does it; a unit with its own `think()` must aim at `target_feet()` (not
+  `level.player_feet()`) and hit with `strike()` (not `attack_player()` directly) so it fights allies too.
+  New units do this from now on; old units (drone, brute, shieldbot, spitter, mite, stilt, bomber,
+  boss_harvester, mirror, thresher) get it in the next FIX or REVIEW. Ranged attacks (spitter bolts, the
+  mirror laser) keep aiming at the player for now. Allies are never in `level.robots()`.
+- Hacked Bots (weapons P22) turn any robot into an ally: `ally_think()` (robot.gd) drives it then, so a unit's
+  own `think()` is not used for allies; flyers may need their own `ally_think` later.
