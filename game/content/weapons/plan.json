@@ -417,6 +417,30 @@
       "title": "infusions: spore, bloom, rust",
       "units": ["spore", "bloom", "rust"],
       "extras": ["checks/spore.gd", "checks/bloom.gd", "checks/rust.gd"]
+    },
+    {
+      "id": "P18",
+      "title": "Mastery additions 1: kunai fix, sunstar, leafrang, mallet, seedbomb",
+      "units": ["kunai", "sunstar", "leafrang", "mallet", "seedbomb"],
+      "extras": ["checks/kunai.gd", "checks/sunstar.gd", "checks/leafrang.gd", "checks/mallet.gd", "checks/seedbomb.gd"]
+    },
+    {
+      "id": "P19",
+      "title": "Mastery additions 2: thornspear, gearsaw, bamboo_darts, riverstone, beehive",
+      "units": ["thornspear", "gearsaw", "bamboo_darts", "riverstone", "beehive"],
+      "extras": ["checks/thornspear.gd", "checks/gearsaw.gd", "checks/bamboo_darts.gd", "checks/riverstone.gd", "checks/beehive.gd"]
+    },
+    {
+      "id": "P20",
+      "title": "Mastery additions 3: anchor, prism, magnet_bola, chakram, coconut",
+      "units": ["anchor", "prism", "magnet_bola", "chakram", "coconut"],
+      "extras": ["checks/anchor.gd", "checks/prism.gd", "checks/magnet_bola.gd", "checks/chakram.gd", "checks/coconut.gd"]
+    },
+    {
+      "id": "P21",
+      "title": "Mastery additions 4: caltrops, comet, solar_spear dash, wrench, solar",
+      "units": ["caltrops", "comet", "solar_spear", "wrench", "solar"],
+      "extras": ["checks/caltrops.gd", "checks/comet.gd", "checks/solar_spear.gd", "checks/wrench.gd", "checks/solar.gd"]
     }
   ]
 }
