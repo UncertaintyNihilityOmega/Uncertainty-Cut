@@ -39,3 +39,4 @@
 
 - [ ] (REVIEW P18-P21, 2026-12-02) Skills.tick's engine aura (aura_damage / aura_radius / aura_every: Halo buff, Beekeeper, seedbomb Gardener) hits with `"weapon": "aura"`, so its kills count for no weapon. PLAN Part 1 section 5: aura kills count for the weapon in your hand and its Mastery: use `held().id` there.
 - [ ] (REVIEW P18-P21, optional) game/tools/check.gd: make `TimeCtl.hitstop` a no-op while checks run (or reset TimeCtl before each unit check). A test kill's real-time hitstop made frame-counted windows flaky in the full area run (beehive, magnet_bola); the weapons checks now measure game time, but other areas may hit the same.
+- 2026-12-02 Organizer (run 8): done. The engine aura (Skills.tick aura_damage) now passes the held weapon's id as "weapon", so aura kills count for the weapon in hand (PLAN Part 1 section 5).

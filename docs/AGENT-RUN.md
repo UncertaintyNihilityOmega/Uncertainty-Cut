@@ -84,3 +84,4 @@ session for <Pn>. Follow CLAUDE.md." (FIX, REVIEW <Pa>-<Pd>, REVIEW FINAL, READE
 - 2026-12-02 | weapons WRITE P21 (sonnet) | 5h 65% wk 22% | none running
 - 2026-12-02 | weapons P21 done (sonnet, 197k, 10 min) | area 30/31 (beehive order flake)
 - 2026-12-02 | weapons REVIEW P18-P21 (opus) | 5h 73% wk 22% | none running; last launch of this window
+- 2026-12-02 | weapons REVIEW P18-P21 done (opus, 214k, 18 min) | area 30/30

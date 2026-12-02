@@ -343,10 +343,13 @@ static func tick(lvl: Level, real_dt: float) -> void:
 			var rad := float(b.mults.get("aura_radius", 2.0))
 			var at := lvl.player.global_position
 			Fx.burst(at + Vector3.UP * 0.4, b.color, rad, 0.3)
+			# aura kills count for the weapon in hand (PLAN Part 1 section 5)
+			var hw: WeaponDef = held()
+			var wid := hw.id if hw != null else ""
 			for r in lvl.robots_near(at, rad):
 				r.take_hit({"pos": r.global_position + Vector3.UP, "dir": (r.global_position - at).normalized(),
 					"normal": Vector3.UP, "damage": dmg, "knockback": 0.0, "weakspot": false, "armor": 1.0,
-					"part": null, "robot": r, "projectile": null, "killed": false, "sharp": false, "weapon": "aura"})
+					"part": null, "robot": r, "projectile": null, "killed": false, "sharp": false, "weapon": wid})
 		lvl.aura_t[key] = timer
 	# shield hearts from slotted items (the prism): +1 every shield_regen s while below max
 	var want := int(sum("shield_bonus"))
