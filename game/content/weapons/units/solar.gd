@@ -22,13 +22,14 @@ func on_hit(p: Projectile, h: Dictionary) -> void:
 	var r: Robot = h.robot
 	if is_instance_valid(r) and not r.dead:
 		r.add_status("burn", 3.0, {"dps": 1.0})
-	Fx.burst(h.pos, color, 1.2, 0.3)
+	var area: float = Skills.mult("area_size")      # engine keys: the sunburst is an area (radius, damage)
+	Fx.burst(h.pos, color, 1.2 * area, 0.3)
 	var lvl: Level = Game.level
 	if lvl == null:
 		return
-	for other in lvl.robots_near(h.pos, 1.6):
+	for other in lvl.robots_near(h.pos, 1.6 * area):
 		if other != r:
-			other.add_status("burn", 2.0, {"dps": 0.8})
+			other.add_status("burn", 2.0, {"dps": 0.8 * Skills.mult("area_damage")})
 	Audio.play("sizzle", h.pos, -4.0)
 
 

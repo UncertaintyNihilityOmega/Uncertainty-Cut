@@ -41,7 +41,7 @@ func _clear(lvl) -> void:
 ## Ends every field now (their own clock run forward) and lets the frees happen.
 func _expire(c, lvl: Level) -> void:
 	for f in _fields(lvl):
-		f._process(11.0)
+		f._process(13.0)
 	await c.frames(3)
 
 
@@ -222,6 +222,20 @@ func run(c) -> Array:
 		errs.append("Mastery did not give a permanent Thistledown (mastered %s, left %s, kills %d)" % [str(mastered), str(perm), Skills.lifetime_kills("caltrops")])
 	elif absf(spd - 1.1) > 0.01:
 		errs.append("Thistledown move speed x%.2f (expected 1.10)" % spd)
+	# the added keys: jump +25%, spike time +20%; a field laid now lives 1.2x longer
+	var jump := Skills.mult("jump")
+	var sdur := Skills.mult("splash_duration")
+	await _expire(c, lvl)
+	_park(lvl)
+	await _scatter(c, lvl, st, 0)
+	var life_m := 0.0
+	for f in _fields(lvl):
+		life_m = f.life
+	if absf(jump - 1.25) > 0.01 or absf(sdur - 1.2) > 0.01:
+		errs.append("Thistledown keys wrong: jump x%.2f (expected 1.25), splash_duration x%.2f (expected 1.20)" % [jump, sdur])
+	if absf(life_m - w.FIELD_LIFE * 1.2) > 0.05:
+		errs.append("a field laid after Thistledown lives %.1f s (expected %.1f)" % [life_m, w.FIELD_LIFE * 1.2])
+	print("DATA caltrops addition: jump x%.2f, spike time x%.2f, field life %.1f s (plain %.1f)" % [jump, sdur, life_m, w.FIELD_LIFE])
 	# 11 trips plus one more trip charge the golden scatter (12 with the Mastery)
 	await _expire(c, lvl)
 	_park(lvl)

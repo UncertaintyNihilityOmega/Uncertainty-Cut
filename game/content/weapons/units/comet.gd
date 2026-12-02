@@ -5,7 +5,8 @@ extends WeaponDef
 ##   Rhythm  "Meteor Shower": every 8 hits (a blast hits every robot in it) the next comet comes
 ##           down as 5: the aimed one plus 4 around it, 0.15 s apart
 ##   Surge   "Starfall": every 25 kills, 20 s of +30% attack speed and comets fall after 0.3 s
-##   Mastery "Shooting Star": +10% damage for good; Meteor Shower comes down as 7
+##   Mastery "Shooting Star": +10% damage and area for good; Meteor Shower comes down as 7; every 30 s a comet
+##           falls on the nearest robot within 30 m, no weapon needed (mastery_tick, event bar "Comet")
 ## Balance: damage 4.3 / cooldown 1.2 = 3.6 dps on one robot (BRIEF floor 3.5). The comets of a
 ## shower after the aimed one hit at 60% so one robot caught in all of them stays under 1.3x.
 
@@ -29,8 +30,10 @@ const STARFALL_SECS := 20.0
 const STARFALL_MULTS := {"attack_speed": 1.3}
 const STARFALL_COLOR := Color("ff7a3d")
 # Mastery: Shooting Star
-const STAR_MULTS := {"damage": 1.1}
+const STAR_MULTS := {"damage": 1.1, "area_size": 1.1}   # engine keys: _boom and the ring read area_size
 const STAR_COLOR := Color("ffd34d")
+const STRIKE_EVERY := 30.0       # s: a comet falls on the nearest robot, no weapon needed
+const STRIKE_RANGE := 30.0       # m from the player
 
 
 func _init() -> void:
@@ -59,7 +62,7 @@ func _init() -> void:
 	skill_text = "Every 8 hits: the next comet comes down as 5. Every 25 kills: Starfall, 20 s of +30% attack speed and comets fall after 0.3 s."
 	mastery_kills = 200
 	mastery_name = "Shooting Star"
-	mastery_text = "+10% damage for good; Meteor Shower comes down as 7."
+	mastery_text = "+10% damage and area, 7-comet showers; a comet falls on a robot every 30 s."
 
 
 func build_mesh() -> Node3D:
@@ -238,7 +241,47 @@ func _launch_extra(t: Thrower, spot: Vector3, delay: float) -> void:
 	_glow(p)
 
 
-func _glow(p: Projectile) -> void:
-	var g := Mk.glow(SHOWER_COLOR, 2.0)
+## Runs every frame once mastered, whatever the loadout (real seconds): every 30 s one comet falls on the
+## nearest robot within 30 m. The timer waits (the bar stays full) while no robot is in range. The comet is a
+## skill child (full blast, the normal keys), so it never recharges Meteor Shower.
+func mastery_tick(lvl: Level, dt: float) -> void:
+	if lvl == null or not is_instance_valid(lvl) or lvl.player == null or lvl.thrower == null or lvl.preview or lvl.finished:
+		return
+	var t: float = minf(float(lvl.get_meta("comet_t", 0.0)) + dt, STRIKE_EVERY)
+	lvl.set_meta("comet_t", t)
+	if t < STRIKE_EVERY:
+		return
+	var feet: Vector3 = lvl.player_feet()
+	var best: Robot = null
+	var best_d := STRIKE_RANGE + 1.0
+	for r in lvl.robots_near(feet, STRIKE_RANGE):
+		if not is_instance_valid(r) or r.dead or r.is_projectile:
+			continue
+		var d: float = r.global_position.distance_to(feet)
+		if d <= STRIKE_RANGE and d < best_d:
+			best = r
+			best_d = d
+	if best == null:
+		return
+	lvl.set_meta("comet_t", 0.0)
+	var p: Projectile = lvl.thrower.launch(self, lvl.thrower.hand.global_position, Vector3.UP * 5.0)
+	p.data["child"] = true
+	p.data["skill"] = true
+	_arm(p, best.global_position, FALL_DELAY)
+	_glow(p, STAR_COLOR)
+	Audio.play("whoosh_big", feet, -4.0)
+
+
+## The Comet bar (Mastery): time since the last strike / 30 s; text = seconds left.
+func event_bars() -> Array:
+	var lvl: Level = Game.level
+	if not Skills.has_mastery(id) or lvl == null or not is_instance_valid(lvl):
+		return []
+	var t: float = float(lvl.get_meta("comet_t", 0.0))
+	return [{"name": "Comet", "icon": "*", "color": STAR_COLOR, "value": clampf(t / STRIKE_EVERY, 0.0, 1.0), "text": "%d s" % ceili(maxf(STRIKE_EVERY - t, 0.0))}]
+
+
+func _glow(p: Projectile, color: Color = SHOWER_COLOR) -> void:
+	var g := Mk.glow(color, 2.0)
 	for mi in p.visual.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).material_overlay = g

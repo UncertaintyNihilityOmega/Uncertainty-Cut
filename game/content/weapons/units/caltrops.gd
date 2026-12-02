@@ -19,7 +19,7 @@ const BURR_COLOR := Color("a46bff")
 ## the next scatter is 12 golden spikes that burst too.
 const GOLD_EVERY := 20
 const GOLD_EVERY_MASTERED := 12
-const THISTLEDOWN_MULTS := {"move_speed": 1.1}
+const THISTLEDOWN_MULTS := {"move_speed": 1.1, "jump": 1.25, "splash_duration": 1.2}   # engine keys; the field life reads splash_duration
 const THISTLEDOWN_COLOR := Color("ffd34d")
 const GOLD_SPIKES := 12
 const GOLD_BURST_RADIUS := 1.5
@@ -53,7 +53,7 @@ func _init() -> void:
 	skill_text = "Every 4 attacks: the scatter has 9 spikes instead of 6. Every 20 trips: the next scatter is 12 golden spikes that also burst."
 	mastery_kills = 200
 	mastery_name = "Thistledown"
-	mastery_text = "+10% move speed for good; Golden Thistle every 12 trips."
+	mastery_text = "+10% move speed, +25% jump, +20% spike time; Golden Thistle every 12 trips."
 
 
 func build_mesh() -> Node3D:
@@ -116,14 +116,14 @@ func _scatter(p: Projectile, at: Vector3) -> void:
 	var field := Field.new()
 	field.weapon_id = id
 	field.golden = golden
-	field.life = FIELD_LIFE
+	field.life = FIELD_LIFE * Skills.mult("splash_duration")   # Thistledown: +20%
 	field.trip_dist = TRIP_DIST
 	field.trip_damage = TRIP_DAMAGE * p.damage_mult
 	field.slow_factor = SLOW_FACTOR
 	field.slow_time = SLOW_TIME
 	field.trip_gap = TRIP_GAP
-	field.burst_radius = GOLD_BURST_RADIUS
-	field.burst_damage = GOLD_BURST_DAMAGE * p.damage_mult
+	field.burst_radius = GOLD_BURST_RADIUS * Skills.mult("area_size")
+	field.burst_damage = GOLD_BURST_DAMAGE * p.damage_mult * Skills.mult("area_damage")
 	field.centre = at
 	field.reach = SCATTER_RADIUS + TRIP_DIST + 1.5
 	lvl.shots_root.add_child(field)

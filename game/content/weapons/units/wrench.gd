@@ -122,7 +122,7 @@ func _plates(n: int) -> void:
 		Skills.add(id, "plates", n)
 
 
-## Everything armoured within STRIP_RADIUS of `at` loses it (once per wrench).
+## Everything armoured within STRIP_RADIUS (x area_size) of `at` loses it (once per wrench).
 func _strip_area(p: Projectile, at: Vector3) -> void:
 	if p.data.get("stripped", false):
 		return
@@ -130,16 +130,17 @@ func _strip_area(p: Projectile, at: Vector3) -> void:
 	var lvl: Level = Game.level
 	if lvl == null or not is_instance_valid(lvl):
 		return
+	var rad: float = STRIP_RADIUS * Skills.mult("area_size")     # engine key: area units read it
 	var total := 0
 	for r in lvl.robots():
 		if not is_instance_valid(r) or r.dead:
 			continue
 		var mid: Vector3 = r.global_position + Vector3.UP * 0.8 * r.scale_factor
-		if mid.distance_to(at) > STRIP_RADIUS * maxf(1.0, r.scale_factor):
+		if mid.distance_to(at) > rad * maxf(1.0, r.scale_factor):
 			continue
 		var away := Vector3(mid.x - at.x, 0.0, mid.z - at.z)
 		total += _strip(r, away.normalized() if away.length() > 0.05 else Vector3.FORWARD)
-	Fx.burst(at, SKILL_GLOW, STRIP_RADIUS, 0.4)
+	Fx.burst(at, SKILL_GLOW, rad, 0.4)
 	Audio.play("rumble", at, -4.0)
 	_plates(total)
 

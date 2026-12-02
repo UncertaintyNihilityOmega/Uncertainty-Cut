@@ -173,8 +173,49 @@ func run(c) -> Array:
 	var star := await _count_comets(c, lvl, Projectile.chest(t2), 170)
 	if star != 7:
 		errs.append("with Shooting Star the charged throw made %d comets (expected 7)" % star)
+	var area_k := Skills.mult("area_size")
+	if absf(area_k - 1.1) > 0.01:
+		errs.append("Shooting Star area_size x%.2f (expected 1.10)" % area_k)
 
-	print("DATA comet skill: landed %.2f s, ring %d, hurt %d of 3, charged %d, shower %d comets, Starfall %s atk %.2f fast landing %.2f s, Shooting Star %s dmg %.2f, charged %d comets" % [t_land, ring_up, hurt, charged, shower, starfall, atk, t_fast, mastered, dmg, star])
+	# review item: a shower (child) comet blast that crosses hits 8 leaves `charged` at 0
+	await c.frames(60)
+	_park(lvl)
+	var kid: Robot = _spawn(st, 0.0, 999.0)
+	await c.frames(3)
+	Skills.put("comet", "hits", 7)
+	Skills.put("comet", "charged", 0)
+	var cp: Projectile = lvl.thrower.launch(w, lvl.thrower.hand.global_position, Vector3.UP * 5.0)
+	cp.data["child"] = true
+	w._arm(cp, kid.global_position, w.FALL_DELAY)
+	await c.frames(70)
+	var kid_hits := Skills.count("comet", "hits")
+	var kid_charged := Skills.count("comet", "charged")
+	if kid_hits < 8:
+		errs.append("the child comet blast did not count as a hit (hits %d, expected 8+)" % kid_hits)
+	if kid_charged != 0:
+		errs.append("a shower comet blast at hits 7 charged Meteor Shower again (charged %d, expected 0)" % kid_charged)
+
+	# Mastery strike: another weapon in hand, 30 s later a comet falls on the nearest scout
+	Save.data.loadout = ["kunai", "", ""]
+	await c.frames(3)
+	_park(lvl)
+	var near: Robot = _spawn(st, 0.0, 999.0)
+	await c.frames(3)
+	lvl.set_meta("comet_t", 0.0)
+	var bar0: Array = w.event_bars()
+	w.mastery_tick(lvl, 15.0)
+	var bar_half: float = float(w.event_bars()[0]["value"]) if not w.event_bars().is_empty() else -1.0
+	var hp_n: float = near.hp
+	w.mastery_tick(lvl, 15.0)
+	var bar_after: float = float(w.event_bars()[0]["value"]) if not w.event_bars().is_empty() else -1.0
+	await c.frames(80)
+	var strike_dmg: float = hp_n - near.hp
+	if bar0.size() != 1 or absf(bar_half - 0.5) > 0.02 or bar_after > 0.05:
+		errs.append("the Comet bar is wrong: %d bars, %.2f after 15 s (expected 0.5), %.2f after the strike (expected 0)" % [bar0.size(), bar_half, bar_after])
+	if strike_dmg <= 0.0:
+		errs.append("30 s after the Mastery with a kunai in hand no comet hit the nearest scout (hp lost %.2f)" % strike_dmg)
+
+	print("DATA comet skill: landed %.2f s, ring %d, hurt %d of 3, charged %d, shower %d comets, Starfall %s atk %.2f fast landing %.2f s, Shooting Star %s dmg %.2f area x%.2f, charged %d comets; child blast hits %d charged %d; strike every %.0f s hit the nearest scout for %.2f" % [t_land, ring_up, hurt, charged, shower, starfall, atk, t_fast, mastered, dmg, area_k, star, kid_hits, kid_charged, w.STRIKE_EVERY, strike_dmg])
 	_clear(lvl)
 	await c.free_level(lvl)
 	return errs

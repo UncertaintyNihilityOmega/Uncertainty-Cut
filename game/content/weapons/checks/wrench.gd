@@ -125,6 +125,28 @@ func run(c) -> Array:
 		errs.append("the charged wrench did not strip both shieldbots (s1 shield %s, s2 shield %s)" % [str(_shield(s1)), str(_shield(s2))])
 	if w.hit_radius != 0.2 or w.gravity != 6.0:
 		errs.append("the shared def was changed at runtime")
+	# ---- the strip radius follows area_size: a shieldbot 1.15 radii away keeps its shield, with x1.5 it loses it
+	_park(lvl)
+	var probe := Projectile.new()
+	var far_bot: Robot = _bot(st, "shieldbot", Vector3(0, 0, -3.5))
+	await c.frames(10)
+	var sc: float = maxf(1.0, far_bot.scale_factor)
+	var mid: Vector3 = far_bot.global_position + Vector3.UP * 0.8 * far_bot.scale_factor
+	var spot: Vector3 = mid + Vector3(w.STRIP_RADIUS * sc * 1.15, 0.0, 0.0)
+	w._strip_area(probe, spot)
+	var kept_plain := _shield(far_bot)
+	probe.free()
+	var probe2 := Projectile.new()
+	Skills.add_buff("TestArea", 30.0, {"area_size": 1.5}, Color.WHITE)
+	w._strip_area(probe2, spot)
+	Skills.remove_buff("TestArea")
+	probe2.free()
+	var kept_wide := _shield(far_bot)
+	print("DATA wrench area: shieldbot %.1f m from the landing keeps its shield %s (plain radius %.1f), with area_size x1.5 keeps it %s" % [w.STRIP_RADIUS * sc * 1.15, str(kept_plain), w.STRIP_RADIUS * sc, str(kept_wide)])
+	if not kept_plain:
+		errs.append("the plain strip reached a shieldbot beyond STRIP_RADIUS (%.1f m)" % (w.STRIP_RADIUS * sc * 1.15))
+	if kept_wide:
+		errs.append("with area_size x1.5 the strip did not reach a shieldbot at %.1f m (radius ignores area_size)" % (w.STRIP_RADIUS * sc * 1.15))
 	# ---- Surge Overhaul: 19 kills + one wrench kill -> 20 s of damage x1.2 and attack speed x1.2
 	_park(lvl)
 	_clear(lvl)

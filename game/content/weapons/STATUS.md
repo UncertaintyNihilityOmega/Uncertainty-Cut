@@ -22,7 +22,7 @@
 | P18 | kunai, sunstar, leafrang, mallet, seedbomb | written | 2026-12-02 10:30 |
 | P19 | thornspear, gearsaw, bamboo_darts, riverstone, beehive | written | 2026-12-02 10:39 |
 | P20 | anchor, prism, magnet_bola, chakram, coconut | written | 2026-12-02 10:51 |
-| P21 | caltrops, comet, solar_spear, wrench, solar | open |  |
+| P21 | caltrops, comet, solar_spear, wrench, solar | written | 2026-12-02 11:03 |
 | P22 | wrench, swallow | open |  |
 
 ## Reviews
@@ -32,8 +32,6 @@
 - 2026-12-02 05:57: REVIEW P14-P17 — 11 units read, 30/30 checks passed before fixes. Fixed: comet endless self-charging showers + area_size/area_damage; solar_spear Solar Wind -> weapon_size key, no contact pricks between swings (1.87x -> 1.38x); swallow child 0.45 (1.30x); spore area_size/poison_damage; gale knockback key; anchor/coconut/prism texts damage taken -> miss chance. 5 BRIEF rules (additive buffs, engine buff keys, mastery auras permanent, extras never recharge own layer, melee extras). 6 open items in REVIEW.md; re-check pending: engine broken by in-progress Difficulty class.
 
 ## Log
-- 2026-11-29 01:25 done REVIEW P5-P8: 12 units read; user designs match P6/P8; fixed sunstar storm 3->2 s (1.36x->1.28x, cooldown keeps mults, ring), seedbomb splash no longer stacks, leafrang spin reset per 120 deg + fan keeps aim pitch, flaky magnet_bola check; bamboo 1.33x crowd-only accepted; 4 open items; 3 BRIEF rules
-- 2026-11-29 01:27 claim P9
 - 2026-11-29 01:37 done WRITE P9: chakram, coconut, wrench, caltrops: new units with skills. Deviations: chakram stops at the aimed distance (4-16 m); coconut damage 2.9 (spec 2.6, dps floor 3.5); wrench armour extra damage = damage x (1-1/armor). Chakram mesh petals/spokes not seen in an editor. See packages/P9.md notes.
 - 2026-11-29 01:41 done FIX P5-P8: mallet quake x damage_mult; anchor ring fills evenly; leafrang 12th-throw scout is knocked out of the circle (per-turn damage now printed); storm/frost/vine pairing test adds anchor + prism (5 of 5)
 - 2026-11-29 01:41 done FIX P5-P8: mallet quake x damage_mult; anchor ring fills evenly; leafrang 12th-throw scout is knocked out of the circle (per-turn damage printed); storm/frost/vine pairing test adds anchor + prism (5 of 5)
@@ -62,3 +60,5 @@
 - 2026-12-02 10:39 done WRITE P19: thornspear (Briar aura via mastery_tick, root as stun, 100-kill plant buff, area keys), gearsaw (projectile_damage 1.1, speed 1.1), bamboo_darts (poison_damage 1.2), riverstone (weapon_size 1.1, Flood ring x move_speed/area_size, area_damage), beehive (damage 1.1, permanent Swarm from mastery_tick, stagger, honey area keys). Review: beehive first-second<=1.0 impossible with 4 bees at 1/s, check asserts first 0.2 s; Briar uses root (no stun status); permanent Swarm stacks with the engine aura.
 - 2026-12-02 10:41 claim P20
 - 2026-12-02 10:51 done WRITE P20: anchor (quake on direct hit, miss+shield_bonus), prism (shield_bonus), magnet_bola (base 0.2, BLAST_BASE 2.2, aura radius/area keys; aura damage worked headless, see notes), chakram (lotus 2x, alpha 0.45, area keys), coconut (bounces 2, knockback 1.1, area keys). Lotus blast 6 m exceeds the 3.5 m cap by user design.
+- 2026-12-02 10:53 claim P21
+- 2026-12-02 11:03 done WRITE P21: caltrops, comet, solar_spear, wrench, solar (+ new checks/solar.gd). Spear: click dashes via on_attack, swing/lunge removed; player_speed counts the dash speed so the generic checker (autopilot) still sees damage; dps 5.29 = 0.92x kunai. Comet: mastery_tick strike every 30 s + event bar. See Writer's notes.
