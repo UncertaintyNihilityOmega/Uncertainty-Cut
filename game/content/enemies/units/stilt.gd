@@ -1,19 +1,22 @@
 extends Robot
 ## Stilt Picker. A fruit-picking robot on two very long telescopic legs, 2.6 m
-## tall, swinging a hooked picking pole. The thin lower legs are weak spots:
-## two leg hits snap them off and it topples to crawl on its belly at half
-## speed, head now at kunai height. The head is a weak spot too.
+## tall, swinging a hooked picking pole. Two lives: phase 1 is the tall walker
+## (5 hp). When its hp runs out, by any hit, blast, burn or poison, it does not
+## die: the legs snap off as scrap, the body drops to the floor and phase 2
+## starts, a legless crawler with 3 hp at half speed and head at kunai height.
+## Only phase 2's death is the kill. The head is a weak spot in both phases.
 
-const LEG_HITS := 2              # hits on the legs before it topples
+const PHASE1_HP := 5.0
+const PHASE2_HP := 3.0
 const HIP_Y := 1.62              # height of the leg pivots
 const TOPPLE_DROP := 1.3         # how far the upper body falls (m)
 const CRAWL_SPEED := 0.8
 
-var toppled := false
+var toppled := false             # true in phase 2
+var phase := 1
 var head: MeshInstance3D         # the head part, read by the unit check
 var _upper: Node3D               # everything above the hips; drops when the legs go
 var _leg_parts: Array[MeshInstance3D] = []
-var _leg_hits := 0
 var _step_sign := 1.0
 var _lean := 0.0                 # windup progress 0..1
 
@@ -21,10 +24,10 @@ var _lean := 0.0                 # windup progress 0..1
 func _init() -> void:
 	id = "stilt"
 	display_name = "Stilt Picker"
-	description = "Tall and wobbly. Hit its thin lower legs twice to topple it, or go for the head."
+	description = "Two lives: knock it off its stilts, then finish the crawler."
 	min_level = 14
-	threat = 1.8
-	max_hp = 5.0
+	threat = 2.4         # 5 + 3 hp over two phases (Organizer, P9 notes)
+	max_hp = PHASE1_HP
 	speed = 1.6
 	mass = 1.5
 	attack_range = 2.2
@@ -61,18 +64,18 @@ func build() -> void:
 		part(Mk.box(Vector3(0.08, 0.5, 0.08), joint, Vector3(0, -0.25, 0), Vector3.ZERO, 0.0, 0.5, 0.6), arm)
 		part(Mk.box(Vector3(0.06, 0.5, 0.06), shell, Vector3(0, -0.7, 0), Vector3.ZERO, 0.0, 0.6, 0.2), arm)
 		part(Mk.box(Vector3(0.16, 0.08, 0.1), rust, Vector3(0, -1.0, 0)), arm)
-	# telescopic stilts: fat upper tube, collar, thin lower leg (weak spot), foot
+	# telescopic stilts: fat upper tube, collar, thin lower leg, glowing joint, foot (no weak spots)
 	for side in [-1.0, 1.0]:
 		var leg := limb("stilt_l" if side < 0 else "stilt_r", Vector3(side * 0.1, HIP_Y, 0))
-		_leg_part(Mk.box(Vector3(0.2, 0.56, 0.16), joint, Vector3(0, -0.3, 0), Vector3.ZERO, 0.0, 0.5, 0.6), leg, false)
-		_leg_part(Mk.cyl(0.11, 0.07, rust, Vector3(0, -0.6, 0), Vector3.ZERO, -1.0, 10, 0.0, 0.7, 0.3), leg, false)
-		_leg_part(Mk.box(Vector3(0.13, 0.95, 0.1), shell, Vector3(0, -1.12, 0), Vector3.ZERO, 0.0, 0.5, 0.5), leg, true)
-		_leg_part(Mk.sphere(0.08, accent, Vector3(0, -0.85, -0.04), 8, 1.4), leg, true)
-		_leg_part(Mk.box(Vector3(0.16, 0.05, 0.28), rust, Vector3(0, -1.6, -0.04)), leg, false)
+		_leg_part(Mk.box(Vector3(0.2, 0.56, 0.16), joint, Vector3(0, -0.3, 0), Vector3.ZERO, 0.0, 0.5, 0.6), leg)
+		_leg_part(Mk.cyl(0.11, 0.07, rust, Vector3(0, -0.6, 0), Vector3.ZERO, -1.0, 10, 0.0, 0.7, 0.3), leg)
+		_leg_part(Mk.box(Vector3(0.13, 0.95, 0.1), shell, Vector3(0, -1.12, 0), Vector3.ZERO, 0.0, 0.5, 0.5), leg)
+		_leg_part(Mk.sphere(0.08, accent, Vector3(0, -0.85, -0.04), 8, 1.4), leg)
+		_leg_part(Mk.box(Vector3(0.16, 0.05, 0.28), rust, Vector3(0, -1.6, -0.04)), leg)
 
 
-func _leg_part(mi: MeshInstance3D, parent: Node3D, weak := false) -> void:
-	part(mi, parent, weak)
+func _leg_part(mi: MeshInstance3D, parent: Node3D) -> void:
+	part(mi, parent)
 	_leg_parts.append(mi)
 
 
@@ -122,30 +125,27 @@ func attack_player() -> void:
 		level.hurt_player(damage, self)
 
 
-## Thin pipes: a leg hit is soft, so legs never kill before they topple.
-func modify_damage(dmg: float, h: Dictionary) -> float:
-	var p = h.get("part", null)
-	if not toppled and p != null and _leg_parts.has(p):
-		return dmg * 0.5
-	return dmg
-
-
+## A hit that empties phase 1 starts phase 2 right here, before the base class checks hp, so the
+## hit never counts as a kill (excess damage is thrown away).
 func on_hit(h: Dictionary) -> void:
-	if toppled:
-		return
-	var p = h.get("part", null)
-	if p == null or not _leg_parts.has(p):
-		return
-	_leg_hits += 1
-	Audio.play("hit_metal", global_position, -4.0)
-	if _leg_hits >= LEG_HITS:
-		_topple(h)
+	if phase == 1 and hp <= 0.0:
+		_begin_phase2(h.get("dir", Vector3.FORWARD))
+		h["phase_change"] = true
 
 
-## The legs snap off as scrap; the upper body drops to the floor.
-func _topple(h: Dictionary) -> void:
+## Burn, poison and other deaths that skip take_hit: phase 1 never dies of them, only a fall does.
+func die(impulse: Vector3, how: String, at: Vector3) -> void:
+	if phase == 1 and how != "fall" and not dead:
+		_begin_phase2(impulse)
+		return
+	super.die(impulse, how, at)
+
+
+## The legs snap off as scrap; the upper body drops to the floor; 3 new hp.
+func _begin_phase2(dir_in: Vector3) -> void:
+	phase = 2
 	toppled = true
-	var dir: Vector3 = h.get("dir", Vector3.FORWARD)
+	var dir: Vector3 = dir_in
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length() > 0.01 else -global_transform.basis.z
 	for mi in _leg_parts:
@@ -158,14 +158,20 @@ func _topple(h: Dictionary) -> void:
 			(limbs[n] as Node3D).queue_free()
 			limbs.erase(n)
 	Fx.sparks(global_position + Vector3.UP * 1.0, accent, 20, 7.0)
-	Fx.popup(global_position + Vector3.UP * 2.2, "TOPPLED!", accent)
+	Fx.burst(global_position + Vector3.UP * 1.5, accent, 1.0, 0.25)
+	Fx.popup(global_position + Vector3.UP * 2.2, "SECOND FORM!", accent)
 	Fx.shake(0.3)
 	Audio.play("metal_heavy", global_position)
+	_flash_t = 0.2
+	set_overlay(Mk.glow(Color(1, 1, 1, 0.7), 2.0))
 	# crawling on its belly: slow, short reach, easier to push around
+	max_hp = PHASE2_HP
+	hp = PHASE2_HP
 	speed = CRAWL_SPEED
 	attack_range = 1.5
 	attack_windup = 0.9
 	mass = 1.0
+	_attack_t = -0.6          # a moment to breathe before the first crawler swing
 	_upper.rotation.z = 0.0
 
 
